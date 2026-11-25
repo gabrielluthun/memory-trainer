@@ -16,25 +16,29 @@ Couvre : EF01, EF08, EF10 · RG01, RG02, RG08, RG12, RG13, RG21
 
 ### US02 — S'entraîner à Cards
 Je veux mémoriser puis restituer l'ordre d'un jeu de cartes mélangé, afin de m'entraîner comme sur Memory League.
-Couvre : EF02, EF08, EF10 · RG01, RG03, RG08, RG12, RG13, RG21
+Couvre : EF02, EF08, EF10 · RG01, RG03, RG08, RG11, RG12, RG13, RG21
 - CA1 : un essai standard présente les 52 cartes d'un jeu, chacune une seule fois, dans un ordre aléatoire.
 - CA2 : au rappel, je reconstitue l'ordre en choisissant les cartes ; une carte déjà placée n'est plus proposée.
 - CA3 : le score vaut le nombre de cartes à la bonne position.
+- CA4 : par défaut, les cartes défilent trois par trois pendant la mémorisation ; le motif se règle dans les paramètres.
 
 ### US03 — S'entraîner à Images
 Je veux mémoriser une suite d'images puis la remettre dans l'ordre, afin de m'entraîner comme sur Memory League.
-Couvre : EF03, EF08, EF10 · RG01, RG04, RG08, RG12, RG13, RG21
+Couvre : EF03, EF08, EF10 · RG01, RG04, RG08, RG11, RG12, RG13, RG21
 - CA1 : un essai standard présente 30 images différentes, tirées au hasard.
 - CA2 : au rappel, les 30 images sont proposées dans le désordre et je les réordonne.
 - CA3 : le score vaut le nombre d'images à leur place d'origine.
 - CA4 : toutes les images sont chargées avant le début du chronomètre (ENF08).
+- CA5 : par défaut, les images défilent deux par deux pendant la mémorisation ; le motif se règle dans les paramètres.
 
 ### US04 — S'entraîner à Words
 Je veux mémoriser puis restituer une liste de mots dans la langue de mon choix, afin de m'entraîner comme sur Memory League.
-Couvre : EF04, EF08, EF10 · RG01, RG05, RG08, RG12, RG13, RG21
-- CA1 : avant l'essai, je choisis le français ou l'anglais ; l'essai présente 50 mots de cette langue, tous différents.
+Couvre : EF04, EF08, EF10 · RG01, RG05, RG08, RG12, RG13, RG21, RG43, RG44
+- CA1 : avant l'essai, je choisis le français ou l'anglais ; l'essai présente 50 noms concrets fréquents de cette langue, tous différents.
 - CA2 : au rappel, je saisis les mots dans l'ordre.
 - CA3 : le score vaut le nombre de mots corrects à la bonne position.
+- CA4 : pendant la mémorisation, les 50 mots s'affichent en colonnes de 15 ; le mot courant est surligné, et → le fait avancer.
+- CA5 : « foret » et « Forêt » sont comptés justes pour « forêt » ; « maizon » est compté faux pour « maison ».
 
 ### US05 — S'entraîner à Names
 Je veux associer des visages à des prénoms de la langue de mon choix, puis les retrouver, afin de m'entraîner comme sur Memory League.
