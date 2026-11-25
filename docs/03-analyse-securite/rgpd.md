@@ -89,13 +89,9 @@ Pour chaque source, on note le nom, l'adresse, la licence, la version et la date
 
 ### Sources candidates
 
-Ce ne sont que des pistes. La licence de chacune sera vérifiée au moment du choix.
+Ce ne sont que des pistes, sauf pour les lots déjà choisis. La licence de chacune est vérifiée au moment du choix.
 
-**Lot 2 — Words et Images**
-- Mots en français : Lexique 3 (CC BY-SA 4.0).
-- Mots en anglais : WordNet (licence permissive) ou une liste de fréquence sous licence libre, à trouver.
-- Images : Wikimedia Commons ou Openverse, en ne gardant que le CC0 et le domaine public ; ou des images générées par IA en local (licence du modèle à vérifier).
-- À éviter : Pexels et Unsplash. Leurs licences limitent la redistribution en masse, ce qui est probablement contraire à LIC01.
+**Lot 2 — Cards, Words et Images** : sources retenues dans l'[ADR 0033](../04-specifications/adr/0033-sources-des-contenus-lot-2.md) (jeu de cartes CC0 recoloré, Lexique 3.83 et wordfreq pour les mots, photos libres et images générées par IA). À éviter : Pexels et Unsplash, dont les licences limitent la redistribution en masse (LIC01).
 
 **Lot 3 — Names et International Names**
 - Prénoms français : fichier des prénoms de l'INSEE (Licence Ouverte Etalab 2.0).
