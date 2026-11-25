@@ -55,3 +55,7 @@ Choix du développeur :
 | Les cartes CC0 et les images n'exigent aucune attribution. | Une **page de crédits** dans l'application et un fichier de crédits dans le repo deviennent nécessaires (LIC03). |
 | Les images générées ne montrent aucune personne réelle. | Chaque image garde sa trace : source, auteur, licence, adresse, date (LIC07), dans le manifeste de la banque. |
 | Les sources sont gratuites. | Constitution de la banque d'images : plusieurs heures de tri et de génération, à outiller par des scripts. |
+
+## Complément : illustrations des épreuves
+
+Décision du développeur, prise avec les maquettes du lot 2 : chaque épreuve a une **illustration générée par IA**, avec FLUX.1 [schnell] (Apache 2.0), dans le style de la plateforme du développeur. Elles sont produites avec la banque d'images, sans personne réelle reconnaissable (LIC06), et décrites dans le même manifeste (LIC07).
