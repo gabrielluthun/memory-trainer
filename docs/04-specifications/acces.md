@@ -4,9 +4,9 @@ Amont : [MPD](bdd/mpd.md), [dictionnaire de données](bdd/dictionnaire.md), [exi
 
 ## En bref
 
-- **Un seul rôle humain** : le pratiquant, propriétaire de ses données. En base, il agit par le rôle **`authenticated`** de la Data API, avec son jeton Hanko.
+- **Un seul rôle humain** : le pratiquant, propriétaire de ses données. En base, il agit par le rôle **`authenticated`** de la Data API, avec son jeton Hanko. Ce jeton porte le champ fixe `role: "authenticated"`, réglé dans la console Hanko : sans lui, la Data API utilise `anonymous` et refuse tout (constaté en production à la 0.1.0).
 - **Quatre rôles en base** : `anonymous` (rien), `authenticated` (l'application), `backup_reader` (le Worker de sauvegarde, lecture seule) et le rôle de migration (la CI).
-- **Tout est refusé par défaut** : RLS est actif sur les 6 tables, et aucun droit n'est donné sans être écrit ici (ES04).
+- **Tout est refusé par défaut** : RLS est actif sur les 9 tables, et aucun droit n'est donné sans être écrit ici (ES04).
 - **L'application ne fait qu'insérer des essais et lire ses données.** Elle n'a aucun droit de modification ni de suppression. Ses paramètres ne s'écrivent que par `save_settings`.
 - **Le Worker de sauvegarde lit tout, par ses propres règles RLS**, et ne peut rien écrire.
 - Le SQL est dans `bdd/schema.sql` (section 8), ignoré par git. Il a été **testé sur PostgreSQL 16 : 31 cas, tous conformes** (section 6).
@@ -31,7 +31,7 @@ C = créer, L = lire, M = modifier, S = supprimer. « Ses lignes » = lignes don
 | **disciplines** | — | L (toutes) | L |
 | **trials** | — | C, L (ses lignes) | L |
 | **trial_items** | — | C, L (ses lignes) | L |
-| **trial_items_numbers** | — | C, L (ses lignes) | L |
+| **trial_items_numbers**, **trial_items_cards**, **trial_items_images**, **trial_items_words** | — | C, L (ses lignes) | L |
 | **discipline_settings** | — | L (ses lignes) | L |
 
 | Fonction | anonymous | authenticated | backup_reader |
@@ -51,10 +51,10 @@ Aucun rôle n'a le droit **M** ni **S** sur une table d'essai. Les écritures su
 | **trials_owner_insert** | trials | authenticated | Créer | `owner_id` = identité du jeton |
 | **trial_items_owner_read** | trial_items | authenticated | Lire | L'essai de l'élément appartient à l'identité du jeton |
 | **trial_items_owner_insert** | trial_items | authenticated | Créer | Même condition |
-| **trial_items_numbers_owner_read** | trial_items_numbers | authenticated | Lire | Même condition |
-| **trial_items_numbers_owner_insert** | trial_items_numbers | authenticated | Créer | Même condition |
+| **trial_items_numbers_owner_read**, **_cards_**, **_images_**, **_words_owner_read** | Les 4 tables de détail | authenticated | Lire | Même condition |
+| **trial_items_numbers_owner_insert**, **_cards_**, **_images_**, **_words_owner_insert** | Les 4 tables de détail | authenticated | Créer | Même condition |
 | **discipline_settings_owner_read** | discipline_settings | authenticated | Lire | `owner_id` = identité du jeton |
-| **…_backup_read** (une par table) | Les 6 tables | backup_reader | Lire | Toujours |
+| **…_backup_read** (une par table) | Les 9 tables | backup_reader | Lire | Toujours |
 
 Les tables d'éléments n'ont pas de colonne `owner_id` : leurs règles vérifient le propriétaire **de l'essai** (MLD, point ouvert fermé ici).
 
@@ -96,6 +96,8 @@ Exécutés le 2026-11-21 sur **PostgreSQL 16.4** (PGlite), avec les vrais rôles
 | `backup_reader` écrit, ou appelle une fonction | Refusé : pas de droit |
 | Tables sans RLS | Aucune |
 | Fonctions exécutables par `anonymous` | Aucune |
+
+Au lot 2, les tests de la base reprennent ces cas pour les trois nouvelles tables de détail ; le test « aucune table sans RLS » et « chaque table lisible par `backup_reader` » les couvre d'office, comme le test du Worker qui vérifie que chaque table lisible est dans la sauvegarde.
 
 Ces cas deviendront des tests automatiques de la CI (ES04 : « une requête sans connexion échoue sur chaque table, et un test liste les tables sans règle »).
 
