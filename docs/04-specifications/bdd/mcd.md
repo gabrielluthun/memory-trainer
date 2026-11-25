@@ -4,10 +4,10 @@ Amont : [dictionnaire de données](dictionnaire.md), [règles de gestion](../../
 
 ## En bref
 
-- **5 entités** pour le lot 1 : **COMPTE**, **DISCIPLINE**, **ESSAI**, **ÉLÉMENT** et sa sous-entité **ÉLÉMENT_NUMBERS**.
+- **8 entités** pour les lots 1 et 2 : **COMPTE**, **DISCIPLINE**, **ESSAI**, **ÉLÉMENT** et ses sous-entités **ÉLÉMENT_NUMBERS**, **ÉLÉMENT_CARDS**, **ÉLÉMENT_IMAGES** et **ÉLÉMENT_WORDS**.
 - **4 associations** : un compte **réalise** des essais, un essai **relève** d'une discipline, un essai **contient** ses éléments, un compte **règle** chaque discipline (motif d'affichage, pauses, derniers réglages de lancement).
-- **Les éléments sont spécialisés par discipline** : ÉLÉMENT porte ce qui est commun (position, juste ou non), ÉLÉMENT_NUMBERS porte les chiffres. Cards, Images, Words et Names ajouteront chacune leur sous-entité.
-- Les 22 données du dictionnaire sont toutes placées, une seule fois.
+- **Les éléments sont spécialisés par discipline** : ÉLÉMENT porte ce qui est commun (position, juste ou non), chaque sous-entité porte les valeurs de sa discipline : chiffres, cartes, images, mots. Names ajoutera la sienne au lot 3.
+- Les 32 données du dictionnaire sont toutes placées, une seule fois.
 - Ces trois choix de modélisation sont tracés dans l'[ADR 0015](../adr/0015-modele-conceptuel-donnees.md).
 - **Une vue cible de la v1.0** (section 6, indicative) montre les 14 entités prévues après le lot 6, pour vérifier que le lot 1 ne bloque pas la suite. Elle sera détaillée avant chaque lot.
 
@@ -19,14 +19,17 @@ Notation Merise : rectangle = entité, forme arrondie = association (un verbe), 
 flowchart LR
     COMPTE["<b>COMPTE</b><br/><u>owner_id</u><br/>interface_language<br/>settings_modified_at"]
     DISCIPLINE["<b>DISCIPLINE</b><br/><u>discipline</u>"]
-    ESSAI["<b>ESSAI</b><br/><u>trial_id</u><br/>sequence_number<br/>mode<br/>status<br/>started_at<br/>item_count<br/>memorization_limit_ms<br/>recall_limit_ms<br/>memorization_ms<br/>recall_ms<br/>score"]
+    ESSAI["<b>ESSAI</b><br/><u>trial_id</u><br/>sequence_number<br/>mode<br/>status<br/>started_at<br/>item_count<br/>memorization_limit_ms<br/>recall_limit_ms<br/>memorization_ms<br/>recall_ms<br/>content_language<br/>score"]
     ELEMENT["<b>ÉLÉMENT</b><br/><u>position</u> (R)<br/>is_correct"]
     ELEMENT_NUMBERS["<b>ÉLÉMENT_NUMBERS</b><br/>expected_digit<br/>answered_digit"]
+    ELEMENT_CARDS["<b>ÉLÉMENT_CARDS</b><br/>expected_card<br/>answered_card"]
+    ELEMENT_IMAGES["<b>ÉLÉMENT_IMAGES</b><br/>expected_image<br/>answered_image"]
+    ELEMENT_WORDS["<b>ÉLÉMENT_WORDS</b><br/>expected_word<br/>answered_word"]
 
     REALISER(["<b>RÉALISER</b>"])
     RELEVER(["<b>RELEVER DE</b>"])
     CONTENIR(["<b>CONTENIR</b>"])
-    REGLER(["<b>RÉGLER</b><br/>group_pattern<br/>pause_before_memorization_s<br/>pause_before_recall_s<br/>launch_mode<br/>custom_item_count<br/>custom_memorization_s"])
+    REGLER(["<b>RÉGLER</b><br/>group_pattern<br/>pause_before_memorization_s<br/>pause_before_recall_s<br/>launch_mode<br/>custom_item_count<br/>custom_memorization_s<br/>content_language"])
 
     COMPTE ---|"0,n"| REALISER
     REALISER ---|"1,1"| ESSAI
@@ -37,6 +40,9 @@ flowchart LR
     COMPTE ---|"0,n"| REGLER
     REGLER ---|"0,n"| DISCIPLINE
     ELEMENT_NUMBERS ==>|"est un (XT)"| ELEMENT
+    ELEMENT_CARDS ==>|"est un (XT)"| ELEMENT
+    ELEMENT_IMAGES ==>|"est un (XT)"| ELEMENT
+    ELEMENT_WORDS ==>|"est un (XT)"| ELEMENT
 ```
 
 ## 2. Entités
@@ -44,10 +50,13 @@ flowchart LR
 | Entité | Ce qu'elle représente | Identifiant | Propriétés |
 |---|---|---|---|
 | **COMPTE** | Le compte unique du pratiquant, créé chez Hanko. Ses paramètres généraux lui sont attachés | `owner_id` | `interface_language`, `settings_modified_at` |
-| **DISCIPLINE** | Une discipline de Memory League. Une seule au lot 1 : `numbers` | `discipline` | — |
-| **ESSAI** | Un essai clos : terminé, abandonné ou interrompu | `trial_id` | 11 propriétés : numéro d'ordre, mode, statut, début, format, temps utilisés, score |
+| **DISCIPLINE** | Une discipline de Memory League : `numbers` au lot 1, `cards`, `images` et `words` au lot 2 | `discipline` | — |
+| **ESSAI** | Un essai clos : terminé, abandonné ou interrompu | `trial_id` | 12 propriétés : numéro d'ordre, mode, statut, début, format, temps utilisés, langue du contenu (Words), score |
 | **ÉLÉMENT** | Un élément montré pendant un essai, et le résultat de sa réponse | Relatif : l'essai + `position` | `is_correct` |
 | **ÉLÉMENT_NUMBERS** | Sous-entité d'ÉLÉMENT pour Numbers : le chiffre montré et le chiffre répondu | Celui d'ÉLÉMENT | `expected_digit`, `answered_digit` |
+| **ÉLÉMENT_CARDS** | Pour Cards : la carte montrée et la carte placée | Celui d'ÉLÉMENT | `expected_card`, `answered_card` |
+| **ÉLÉMENT_IMAGES** | Pour Images : l'image montrée et l'image placée, par leur identifiant dans la banque | Celui d'ÉLÉMENT | `expected_image`, `answered_image` |
+| **ÉLÉMENT_WORDS** | Pour Words : le mot montré et le mot écrit | Celui d'ÉLÉMENT | `expected_word`, `answered_word` |
 
 ## 3. Associations
 
@@ -56,9 +65,9 @@ flowchart LR
 | **RÉALISER** | COMPTE et ESSAI | COMPTE 0,n — ESSAI 1,1 | Un compte peut n'avoir aucun essai. Un essai appartient à un seul compte. |
 | **RELEVER DE** | ESSAI et DISCIPLINE | ESSAI 1,1 — DISCIPLINE 0,n | Un essai relève d'une seule discipline. Une discipline peut n'avoir aucun essai. |
 | **CONTENIR** | ESSAI et ÉLÉMENT | ESSAI 1,n — ÉLÉMENT 1,1 (R) | Un essai contient au moins un élément. Un élément n'existe que dans son essai. |
-| **RÉGLER** | COMPTE et DISCIPLINE | COMPTE 0,n — DISCIPLINE 0,n | Pour chaque discipline réglée, le compte retient le motif d'affichage, les deux pauses, le dernier mode choisi et les réglages du mode personnalisé. L'association porte ces six données. |
+| **RÉGLER** | COMPTE et DISCIPLINE | COMPTE 0,n — DISCIPLINE 0,n | Pour chaque discipline réglée, le compte retient le motif d'affichage, les deux pauses, le dernier mode choisi, les réglages du mode personnalisé et, pour Words, la dernière langue choisie. L'association porte ces sept données. |
 
-**Spécialisation** : ÉLÉMENT_NUMBERS **est un** ÉLÉMENT. La contrainte **XT** (exclusion et totalité) dit que chaque élément appartient à **une et une seule** sous-entité. Au lot 1, il n'y en a qu'une.
+**Spécialisation** : ÉLÉMENT_NUMBERS **est un** ÉLÉMENT. La contrainte **XT** (exclusion et totalité) dit que chaque élément appartient à **une et une seule** sous-entité. Au lot 2, il y en a quatre : la discipline de l'essai dit laquelle.
 
 ## 4. Contraintes que le schéma ne montre pas
 
