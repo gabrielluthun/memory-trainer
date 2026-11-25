@@ -4,7 +4,7 @@ Amont : [architecture](../architecture.md), [séquences](sequences.md), [cas d'u
 
 ## En bref
 
-- **Le diagramme modélise le code du lot 1**, pas la base de données (le MCD viendra en S8). Seule la discipline Numbers est détaillée.
+- **Le diagramme modélise le code des lots 1 et 2**, pas la base de données (le MCD viendra en S8). Seule la discipline Numbers est détaillée.
 - **Le métier est écrit en classes**, et un essai est une **machine à états** : chaque phase a sa propre classe, qui n'offre que les actions permises. Démarrer le rappel avant la fin de la pause ne peut donc pas s'écrire : le code ne compile pas.
 - **Une interface `Discipline`** regroupe ce qui change d'une discipline à l'autre (tirage, saisie, correction). Numbers en est la première implémentation, les autres disciplines s'y ajouteront aux lots 2 et 3.
 - **La couche Application ne connaît que des interfaces** (dépôt d'essais, serveur, session, horloges). Dexie.js, la Data API et Hanko les implémentent dans l'Infrastructure. Les tests utilisent de fausses implémentations en mémoire.
@@ -110,8 +110,51 @@ classDiagram
         +createRecall()
         +score()
     }
+    class CardsDiscipline {
+        +standardFormat()
+        +draw()
+        +createRecall()
+        +score()
+    }
+    class ImagesDiscipline {
+        -pool [30..*] : ImageId
+        +standardFormat()
+        +draw()
+        +createRecall()
+        +score()
+    }
+    class WordsDiscipline {
+        +language [1] : ContentLanguage
+        -pool [50..*] : string
+        +standardFormat()
+        +draw()
+        +createRecall()
+        +score()
+        +normalize()$
+    }
     class RecallInput {
         <<interface>>
+        +answers()
+    }
+    class PlacementRecall {
+        -cells [0..*] : Answer
+        +selected [1] : number
+        +select()
+        +place()
+        +sendBack()
+        +insert()
+        +remove()
+        +available()
+        +answers()
+    }
+    class TextRecall {
+        -cells [0..*] : string
+        +selected [1] : number
+        +select()
+        +write()
+        +next()
+        +insert()
+        +remove()
         +answers()
     }
     class SequenceRecall {
@@ -176,8 +219,16 @@ classDiagram
     PendingDecision ..> TrialSnapshot : rebuilt from
     CompletedTrial "1" *-- "1..*" ItemResult : details
     Discipline <|.. NumbersDiscipline
+    Discipline <|.. CardsDiscipline
+    Discipline <|.. ImagesDiscipline
+    Discipline <|.. WordsDiscipline
     RecallInput <|.. SequenceRecall
+    RecallInput <|.. PlacementRecall
+    RecallInput <|.. TextRecall
     NumbersDiscipline ..> SequenceRecall : creates
+    CardsDiscipline ..> PlacementRecall : creates
+    ImagesDiscipline ..> PlacementRecall : creates
+    WordsDiscipline ..> TextRecall : creates
     Settings "1" o-- "0..*" PreparationPauses : keeps last per discipline
 ```
 
@@ -199,10 +250,15 @@ classDiagram
 | **PreparationPauses** | Les deux pauses : 0, 5, 10 ou 20 s | RG25 |
 | **Discipline** | Ce qui change d'une discipline à l'autre : format standard, tirage, saisie, correction | EF01 à EF06 |
 | **NumbersDiscipline** | 80 chiffres de 0 à 9 tirés au hasard, 1 point par chiffre juste à la bonne position | RG02, RG12, RG21 |
-| **SequenceRecall** | Taper, effacer à gauche, insérer une case (+), supprimer une case (−). Resservira pour Cards, Images et Words | RG10 |
+| **CardsDiscipline** | Les 52 cartes d'un jeu, mélangées ; une carte est un code de 2 caractères, valeur puis enseigne (« AS », « TD », « 7C ») | RG03, RG12, RG21 |
+| **ImagesDiscipline** | 30 images tirées sans remise dans la réserve qu'on lui donne : le lot d'images de l'appareil ([ADR 0034](../adr/0034-contenus-statiques-et-lot-d-images.md)) | RG04, RG12, RG21 |
+| **WordsDiscipline** | 50 mots tirés sans remise dans la liste de la langue choisie. `normalize()` retire accents, casse et espaces de début et de fin avant de comparer | RG05, RG12, RG21, RG43 |
+| **SequenceRecall** | Numbers : taper, effacer à gauche, insérer une case (+), supprimer une case (−) | RG10 |
+| **PlacementRecall** | Cards et Images : choisir une case, y poser un élément de la réserve (qui en sort), renvoyer un élément dans la réserve, insérer (+), supprimer (−) | RG10 |
+| **TextRecall** | Words : écrire un mot par case, Entrée passe au suivant, ↑ / ↓ changent de case, insérer (+), supprimer (−) ; mêmes colonnes de 15 que la mémorisation | RG10, RG44 |
 | **GroupNavigation** | Position dans les groupes, dont la taille est la somme du motif d'affichage (« 2 3 » : 5 éléments). `next()` signale la fin quand → est pressé deux fois rapidement sur le dernier groupe | RG09, RG11 |
 | **Stopwatch**, **Countdown** | Chronomètre et compte à rebours, sur l'horloge monotone (section 3) | ENF01, RG25 |
-| **Settings** | Langue, motif d'affichage, dernières pauses et derniers réglages de lancement (mode, nombre d'éléments et durée du mode personnalisé) par discipline. Chaque modification renvoie de nouveaux paramètres, datés par l'appareil | EF20, RG11, RG25, [ADR 0012](../adr/0012-conflits-parametres-heure-appareil.md) |
+| **Settings** | Langue, motif d'affichage, dernières pauses et derniers réglages de lancement (mode, nombre d'éléments et durée du mode personnalisé, langue des mots pour Words) par discipline. Chaque modification renvoie de nouveaux paramètres, datés par l'appareil | EF20, RG11, RG25, [ADR 0012](../adr/0012-conflits-parametres-heure-appareil.md) |
 
 `finishMemorization()` et `finishRecall()` sont appelées de deux façons : par le pratiquant (Finished, Entrée), ou par l'application quand le temps du format est écoulé.
 
@@ -291,6 +347,30 @@ classDiagram
         +isAppleMobile()
         +persist()
     }
+    class DisciplineCatalog {
+        +prepare()
+        +isAvailableOffline()
+    }
+    class ImageLotService {
+        +count [1] : number
+        +fill()
+        +renew()
+        +ids()
+    }
+    class ImageBank {
+        <<interface>>
+        +manifest()
+    }
+    class ImageLot {
+        <<interface>>
+        +ids()
+        +store()
+        +evict()
+    }
+    class WordList {
+        <<interface>>
+        +load()
+    }
     class TrialRepository {
         <<interface>>
         +saveSnapshot()
@@ -345,6 +425,11 @@ classDiagram
     }
 
     TrialSession "1" --> "1" TrialRepository : saves to
+    TrialSession "1" --> "1" DisciplineCatalog : gets its discipline from
+    DisciplineCatalog "1" --> "1" ImageLotService : draws images from
+    DisciplineCatalog "1" --> "1" WordList : loads words from
+    ImageLotService "1" --> "1" ImageBank : reads
+    ImageLotService "1" --> "1" ImageLot : fills and renews
     TrialSession "1" --> "1" Scheduler : paced by
     TrialSession ..> SyncService : triggers
     InterruptedTrialRecovery "1" --> "1" TrialRepository : reads
@@ -385,6 +470,10 @@ classDiagram
 | **ConnectionService** | À l'ouverture, en ligne et sans session, affiche l'écran de connexion ; « Continuer hors connexion » le ferme jusqu'à la prochaine ouverture ; suit la session et la déconnexion | CU16 | SEQ04 |
 | **AuthSession** | Session et jeton, sans savoir que c'est Hanko. La connexion elle-même se fait dans l'écran de Hanko ([ADR 0030](../adr/0030-connexion-hanko-elements.md)) : l'application lit la session et suit ses changements | — | SEQ04 |
 | **Network** | En ligne ou non. Simulable dans les tests | CU16 | SEQ01 |
+| **DisciplineCatalog** | Prépare la discipline d'un essai au lancement : réserve du lot d'images pour Images, liste de la langue choisie pour Words. Dit si une discipline est proposée hors connexion | CU01 | SEQ02 |
+| **ImageLotService** | Lot de 600 images de l'appareil : premier remplissage en ligne, puis après chaque partie, 30 images du lot remplacées au hasard par 30 de la banque ([ADR 0034](../adr/0034-contenus-statiques-et-lot-d-images.md)) | CU01 | — |
+| **ImageBank**, **ImageLot** | Manifeste de la banque publiée ; images gardées sur l'appareil | — | — |
+| **WordList** | Liste de 1 000 noms concrets d'une langue, gardée sur l'appareil | — | — |
 | **Scheduler** | Comptes à rebours, enregistrement régulier, relance de la synchronisation. Une tâche régulière se reprogramme elle-même. Simulable dans les tests | — | SEQ02, SEQ05 |
 
 ## 3. Couche Infrastructure
@@ -470,6 +559,18 @@ classDiagram
     class FetchAppVersion
     class PwaUpdater
     class BrowserInstallContext
+    class ImageBank {
+        <<interface>>
+    }
+    class ImageLot {
+        <<interface>>
+    }
+    class WordList {
+        <<interface>>
+    }
+    class StaticImageBank
+    class CacheStorageImageLot
+    class StaticWordList
     class AppContainer {
         +build()
     }
@@ -489,6 +590,9 @@ classDiagram
     AppVersion <|.. FetchAppVersion
     AppUpdater <|.. PwaUpdater
     InstallContext <|.. BrowserInstallContext
+    ImageBank <|.. StaticImageBank
+    ImageLot <|.. CacheStorageImageLot
+    WordList <|.. StaticWordList
     DexieTrialStore "1" --> "1" DexieDatabase : writes to
     DexieSettingsStore "1" --> "1" DexieDatabase : writes to
     DexieTrialStore "1" --> "1" TrialMapper : converts with
@@ -513,6 +617,9 @@ classDiagram
 | **ParaglideInterfaceLanguage** | Implémente `InterfaceLanguage` : la langue courante est une rune lue par Paraglide à chaque texte, recopiée sur l'appareil et dans l'attribut `lang` de la page ([ADR 0029](../adr/0029-langue-reactive.md)) | Paraglide JS, `localStorage` |
 | **FetchAppVersion** | Implémente `AppVersion` : version de `package.json` injectée au build, et fichier `version.json` publié avec le site, lu sans cache | `fetch` (`cache: 'no-store'`), Vite |
 | **PwaUpdater** | Implémente `AppUpdater` : enregistre le service worker en mode `prompt` ([ADR 0008](../adr/0008-service-worker-vite-plugin-pwa.md)) | `virtual:pwa-register` |
+| **StaticImageBank** | Implémente `ImageBank` : lit le manifeste publié avec le site, gardé sur l'appareil | `fetch`, fichier statique |
+| **CacheStorageImageLot** | Implémente `ImageLot` : range, liste et retire les images du lot | Cache Storage |
+| **StaticWordList** | Implémente `WordList` : liste JSON d'une langue, publiée avec le site et gardée sur l'appareil | `fetch`, fichier statique |
 | **BrowserInstallContext** | Implémente `InstallContext` : affichage `standalone`, appareil Apple tactile (l'iPad se présente comme un Mac), stockage persistant | `matchMedia`, `navigator.standalone`, `navigator.storage.persist()` |
 | **AppContainer** | Crée tous les objets au démarrage et les relie : c'est le seul endroit qui connaît les classes concrètes | — |
 
@@ -532,10 +639,12 @@ Le **Worker de sauvegarde** (SEQ06) est un programme à part, d'une seule foncti
 
 > Décision : seuls les appuis faits **sur le dernier groupe** comptent pour ce double appui. L'appui qui amène sur le dernier groupe ne compte pas : en faisant défiler vite, on ne peut pas arrêter sa mémorisation par erreur.
 
+> Décision : au lancement de Words, la langue proposée est la dernière choisie pour Words, et à défaut la langue de l'interface (comme les derniers réglages de lancement, US09 CA4).
+
 ## Points ouverts
 
 | Point | Pourquoi | Quand |
 |---|---|---|
 | ~~**Lien entre les cas d'usage et l'affichage Svelte**~~ | Tranché : runes Svelte dans la couche Application ([ADR 0025](../adr/0025-etat-des-cas-usage-runes-svelte.md)). | Fait |
-| **Interface `Discipline` face aux disciplines du lot 2** | Cards et Images se saisissent en plaçant des éléments, pas en tapant : `RecallInput` sera peut-être à enrichir. | Avant le lot 2 |
+| ~~**Interface `Discipline` face aux disciplines du lot 2**~~ | Tranché : `PlacementRecall` pour Cards et Images, `TextRecall` pour Words ; la réserve d'Images et de Words est donnée au lancement par `DisciplineCatalog`. | Fait |
 | **Types exacts** (`Item`, `Answer`, `TrialId`, `TrialStatus`, `OngoingPhase`) | Fixés avec le dictionnaire de données. | S7 |
