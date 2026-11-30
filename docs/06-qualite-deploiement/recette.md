@@ -7,7 +7,8 @@ Amont : [user stories](../01-besoin/user-stories.md) (critères d'acceptation), 
 - **La recette se fait en production**, juste après la publication de la version du lot, sur l'ordinateur, le téléphone et la tablette.
 - **Un test de recette (TR) par cas d'utilisation** du lot. Chaque TR indique les critères d'acceptation (CA) des user stories qu'il vérifie.
 - **Lot 1** : 13 tests, de **TR01** à **TR13** (12 cas d'utilisation et un contrôle de sécurité en production). **TR14**, sur la mise à jour de l'application, commence au lot 2.
-- **Un procès-verbal par lot**, dans ce fichier (section 5). Le lot est livré quand tous les TR sont réussis et que les 8 livrables sont là.
+- **Lot 2** : **TR15** à **TR20**, pour Cards, Images et Words, le lot d'images de l'appareil et les crédits ; plus un essai Numbers complet et les TR du lot 1 que le lot 2 touche (section 5).
+- **Un procès-verbal par lot**, dans ce fichier (section 6). Le lot est livré quand tous les TR sont réussis et que les 8 livrables sont là.
 - **Un défaut trouvé à la recette donne un hotfix** (`X.Y.1`), puis les TR concernés sont refaits.
 
 ## Décisions prises
@@ -18,6 +19,8 @@ Amont : [user stories](../01-besoin/user-stories.md) (critères d'acceptation), 
 | **Découpage** | Un TR par cas d'utilisation | Suit la chaîne cas d'utilisation → test de recette |
 | **Ordre dans un lot** | Code → tests → release → recette en production → lot livré | [Planning](../02-projet/planning.md) modifié, partie 2 revalidée sur ce point |
 | **Vrais appareils** | Vérifiés ici, à la main ; la CI se limite à l'émulation ([stratégie de tests](tests.md)) | Parade du risque R6 tenue par la recette |
+| **TR des nouvelles disciplines** (lot 2) | Un TR par cas d'utilisation, qui couvre Cards, Images et Words | Section 5 |
+| **Non-régression** (à partir du lot 2) | Un essai Numbers complet, plus les TR des lots précédents que le lot touche ; le reste est couvert par la CI | Section 5 |
 
 ## 1. Déroulé de la recette d'un lot
 
@@ -90,7 +93,40 @@ Le procès-verbal note, pour chaque appareil, son système et son navigateur ave
 
 Les CA qui concernent d'autres disciplines (Cards, Images, Words, Names) sont vérifiés à leur lot.
 
-## 5. Procès-verbaux
+## 5. Tests de recette du lot 2 (version 0.2)
+
+| Test de recette | Cas d'utilisation | Ce qui est vérifié | Appareils |
+|---|---|---|---|
+| **TR15** : Lancer un essai Cards, Images ou Words | CU01 | Standard : 52 cartes, 30 images, 50 mots, chacun une seule fois, différents à chaque essai. Words : choix du français ou de l'anglais, langue reprise à l'essai suivant. Mode personnalisé et pauses pour chaque discipline. Images : les 30 images sont affichées dès le début du chronomètre. | Tous |
+| **TR16** : Mémoriser | CU02 | Cards par 3 et Images par 2 sous le cadre fixe ; Words en colonnes de 15, mot courant surligné, → et ← qui le déplacent ; motif réglé dans les paramètres appliqué ; arrêt plus tôt. Sur téléphone : 2 colonnes de Words à la fois, images l'une sous l'autre. | Tous |
+| **TR17** : Restituer | CU03 | Cards et Images : poser un élément dans la case choisie, un élément posé n'est plus proposé, le renvoyer en bas, insertion et suppression. Words : saisie au clavier, ↑ et ↓, une colonne à la fois sur téléphone. Un mot saisi `<script>` s'affiche tel quel (ES12). | Tous |
+| **TR18** : Consulter le résultat | CU04 | Score égal au nombre d'éléments à la bonne place ; copie corrigée : carte fausse barrée et bonne carte en rouge, image attendue en encart, mot faux barré. « foret » et « Forêt » comptés justes pour « forêt », « maizon » faux pour « maison ». Note par ligne ou par colonne. | Ordinateur, téléphone |
+| **TR19** : Lot d'images de l'appareil | — ([ADR 0034](../04-specifications/adr/0034-contenus-statiques-et-lot-d-images.md)) | Premier remplissage en ligne jusqu'à 600 images. Hors ligne avant 30 images, Images n'est pas proposée et l'écran l'explique. Après une partie en ligne, le lot change de 30 images. En mode avion, un essai Images se fait avec les images de l'appareil. | Téléphone, tablette |
+| **TR20** : Consulter les crédits | — (LIC03) | Page ouverte depuis les paramètres ; cartes, mots, images, illustrations et polices cités avec leur licence ; lien vers le manifeste des images. | Ordinateur |
+
+**Non-régression** : un essai Numbers complet (TR01 à TR04 en version courte), puis les TR du lot 1 que le lot 2 touche :
+
+| TR repassé | Pourquoi |
+|---|---|
+| **TR07** : Historique | Filtres sur les 4 disciplines ; copie corrigée de chaque discipline |
+| **TR08** : Paramètres | Motif d'affichage et pauses de chaque nouvelle épreuve, retrouvés sur un autre appareil |
+| **TR10** : Synchroniser | Un essai de chaque nouvelle discipline, fait en mode avion, arrive une seule fois sur les autres appareils |
+| **TR12** : Sauvegarder | Les 3 nouvelles tables sont dans le fichier du lendemain |
+| **TR13** : Contrôles de sécurité | Aucune requête vers un site tiers, contenus compris |
+| **TR14** : Mettre à jour | Première vraie mise à jour, de 0.1 à 0.2 : file d'envoi convertie puis envoyée |
+
+### Critères d'acceptation couverts
+
+| User story | Critères d'acceptation | Vérifiés par |
+|---|---|---|
+| **US02** : S'entraîner à Cards | CA1 à CA4 | TR15 à TR18 |
+| **US03** : S'entraîner à Images | CA1 à CA3, CA5 | TR15 à TR18 |
+| | CA4 (images chargées avant le chronomètre) | TR15, TR19 |
+| **US04** : S'entraîner à Words | CA1 à CA5 | TR15 à TR18 |
+| **US08** : Saisir et corriger son rappel | CA1, CA2 (Cards, Images, Words), CA3 | TR17 |
+| **US20** : S'entraîner hors connexion | CA1, CA2 (nouvelles disciplines ; Images dès 30 images sur l'appareil, ADR 0034) | TR19, TR10 |
+
+## 6. Procès-verbaux
 
 Un procès-verbal par lot, ajouté ici au moment de la recette. Modèle :
 
@@ -113,3 +149,7 @@ Un procès-verbal par lot, ajouté ici au moment de la recette. Modèle :
 ### Procès-verbal — version 0.1.0 (lot 1)
 
 À remplir après la publication de la version 0.1.0.
+
+### Procès-verbal — version 0.2.0 (lot 2)
+
+À remplir après la publication de la version 0.2.0.
