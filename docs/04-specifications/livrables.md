@@ -7,7 +7,7 @@ Amont : [périmètre et lots](../02-projet/perimetre.md), [planning](../02-proje
 - **Chaque lot se termine par une version en production** : 0.1 à 0.5, puis 1.0 et 1.1. Le sprint 0 livre le socle, sans version fonctionnelle.
 - **Chaque livraison contient les mêmes 8 éléments** (section 1) : l'application en ligne, la base migrée, la spécification du lot, les tests, le procès-verbal de recette, une restauration testée, les notes de version et les ADR du lot.
 - **Notes de version** : un `CHANGELOG.md` dans le repo, recopié dans la release GitHub de la version.
-- **Le lot 1 est détaillé** (section 4), car il est spécifié. Les lots suivants restent au niveau des user stories, comme le veut la spécification progressive : leur tableau sera complété avant leur développement.
+- **Les lots 1 et 2 sont détaillés** (sections 4 et 5), car ils sont spécifiés. Les lots suivants restent au niveau des user stories, comme le veut la spécification progressive : leur tableau sera complété avant leur développement.
 
 ## 1. Ce que contient chaque livraison
 
@@ -70,10 +70,27 @@ La colonne « Base de données » reprend la [vue cible du MCD](bdd/mcd.md#6-vue
 | **Sauvegarde** | Worker quotidien vers R2, incrémental par numéro d'ordre | ES17 ; [SEQ06](uml/sequences.md) ; ADR 0009, 0011 |
 | **Première note de version** | `CHANGELOG.md` créé, section 0.1.0, recopiée dans la release GitHub `v0.1.0` | Section 1 |
 
+## 5. Lot 2 en détail (version 0.2)
+
+| Livrable | Contenu | Spécifié dans |
+|---|---|---|
+| **13 écrans** | Accueil à 4 épreuves, lancement de Words, lancement d'Images hors connexion, mémorisation, rappel et résultat de Cards, Images et Words, crédits ; sur ordinateur et mobile, en clair et en sombre | [Mock-ups du lot 2](maquettes/mockups.md#lot-2--cards-images-words) |
+| **Essai Cards** | 52 cartes tirées au hasard, carrousel par 3, rappel par placement (une carte posée n'est plus proposée), copie corrigée | RG01, RG03, RG08, RG10 à RG13, RG21 ; US02 |
+| **Essai Images** | 30 images tirées dans le lot de l'appareil, toutes chargées avant le chronomètre, carrousel par 2, rappel par placement, copie corrigée | RG01, RG04, RG08, RG10 à RG13, RG21 ; US03 ; ADR 0034 |
+| **Essai Words** | 50 noms concrets en français ou en anglais, colonnes de 15, saisie au clavier, correction sans tenir compte des accents ni de la casse | RG01, RG05, RG08, RG10, RG12, RG13, RG21, RG43, RG44 ; US04 |
+| **Contenus** | 52 cartes CC0 recolorées, deux listes de 1 000 noms, banque de 3 000 images sous Git LFS et son manifeste, 4 illustrations d'épreuves | ADR 0033, ADR 0034 |
+| **Lot d'images de l'appareil** | 600 images rangées dans Cache Storage, 30 renouvelées après chaque partie en ligne ; Images indisponible hors connexion sous 30 images | ADR 0034 |
+| **Crédits** | Page de crédits dans l'application, fichier `CREDITS.md` dans le dépôt | LIC03, LIC04, LIC07 |
+| **Paramètres** | Motif d'affichage et pauses de chaque nouvelle épreuve, dernière langue de Words, synchronisés | RG11, RG25, ADR 0028 |
+| **Base de données** | Migration du lot 2 : lignes `cards`, `images`, `words` dans `disciplines`, tables `trial_items_cards`, `trial_items_images`, `trial_items_words` avec leurs règles RLS et leur lecture par `backup_reader`, langue du contenu sur l'essai et sur les réglages | [MLD](bdd/mld.md), [MPD](bdd/mpd.md), [accès](acces.md) |
+| **Sauvegarde** | Les trois nouvelles tables exportées par le Worker, vérifiées par son test | ES17 ; ADR 0032 |
+| **Note de version** | Section 0.2.0 de `CHANGELOG.md`, recopiée dans la release GitHub `v0.2.0` | Section 1 |
+
 ## Points ouverts
 
 | Point | Pourquoi | Quand |
 |---|---|---|
 | **Forme du procès-verbal de recette** | Fixée avec la recette. | Q2 |
 | **Détail du pipeline** (outils de lint, sauvegarde avant migration, compatibilité des anciennes versions) | Fixés avec le déploiement. | Q3 |
-| **Sources des contenus** des lots 2 et 3 | Critères de licence fixés en A1, choix des sources avant chaque lot. | Avant les lots 2 et 3 |
+| ~~**Sources des contenus** du lot 2~~ | Tranché : [ADR 0033](adr/0033-sources-des-contenus-lot-2.md). | Fait |
+| **Sources des contenus** du lot 3 | Critères de licence fixés en A1, choix des sources avant le lot. | Avant le lot 3 |
