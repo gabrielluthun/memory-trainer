@@ -39,7 +39,7 @@ Amont : [introduction](introduction.md), [menaces](../03-analyse-securite/menace
 | Menace | Risque | Protections | Risque restant |
 |---|---|---|---|
 | **MEN04** : Vol du compte | Moyen | Passkey, qui résiste à l'hameçonnage ; sessions limitées et révocables ; double authentification sur GitHub | Faible |
-| **MEN05** : Injection de script (XSS) | Moyen | Aucun texte inséré comme du HTML ; politique de sécurité du contenu qui bloque les scripts non prévus | Faible |
+| **MEN05** : Injection de script (XSS) | Moyen | Aucun texte inséré comme du HTML ; politique de sécurité du contenu qui bloque les scripts non prévus ; au lot 2, contenus importés contrôlés et SVG des cartes nettoyés, affichés par `<img>` ([sécurité du front](front.md)) | Faible |
 | **MEN07** : Consommation anormale des quotas | Moyen | Aucun moyen de paiement hors de Cloudflare : le service s'arrête au lieu de facturer ; chez Cloudflare, alertes de facturation et clé R2 limitée au bucket ; alertes de consommation ; mode hors ligne en secours | Faible |
 | **MEN11** : Données réelles publiées par erreur | Moyen | Sauvegardes et exports hors du repo ; tests avec des données fictives ; relecture du diff avant `main` | Faible |
 | **MEN12** : Appareil perdu ou volé | Faible | Verrouillage de l'appareil ; révocation de toutes les sessions depuis un autre appareil | **Accepté** |
