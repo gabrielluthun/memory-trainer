@@ -58,4 +58,13 @@ Choix du développeur :
 
 ## Complément : illustrations des épreuves
 
-Décision du développeur, prise avec les maquettes du lot 2 : chaque épreuve a une **illustration générée par IA**, avec FLUX.1 [schnell] (Apache 2.0), dans le style de la plateforme du développeur. Elles sont produites avec la banque d'images, sans personne réelle reconnaissable (LIC06), et décrites dans le même manifeste (LIC07).
+Décision du développeur, prise avec les maquettes du lot 2 : chaque épreuve a une **illustration en dessin à l'encre bleue**, le style des [mock-ups](../maquettes/mockups.md#illustrations-des-épreuves). Chacune est choisie, épreuve par épreuve, entre des images **générées par IA** avec FLUX.1 [schnell] (Apache 2.0) et des gravures **CC0 ou du domaine public** trouvées dans les banques (Openverse).
+
+| Règle | Détail |
+|---|---|
+| **Valeurs vraies** | Ce que l'illustration montre doit être juste : les faux index ou faux mots de l'IA sont retouchés à la main |
+| **Teinte** | Une gravure de banque, noire, est teintée dans le bleu encre des illustrations IA (modification permise par CC0) |
+| **Personnes** | Aucune personne réelle reconnaissable (LIC06) |
+| **Traçabilité** | Origine, licence, prompt et graine, ou source et auteur, et retouche, dans le même manifeste que la banque (LIC07) |
+
+Au lot 2 : Numbers, Images et Words par IA (Words retouchée), Cards par une gravure du domaine public teintée.

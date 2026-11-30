@@ -60,6 +60,10 @@ Présentation pendant la mémorisation, donnée par le développeur (comportemen
 | **Words** | Mots affichés en colonnes de 15 | 2 |
 | **Names**, **International Names** | Visage courant en grand avec son prénom, et la colonne des visages suivants à droite | 3 |
 
+## Lot 2 : N/A
+
+Pas de wireframes pour Cards, Images et Words, par choix du développeur. Les écrans du lot 2 reprennent les dispositions du lot 1 (carrousel, feuille « Votre rappel », copie corrigée) et l'identité visuelle existe déjà : les [mock-ups du lot 2](mockups.md#lot-2--cards-images-words) servent directement à valider la disposition.
+
 ## Source
 
 Les PNG sont exportés depuis des pages HTML/CSS par Chrome sans interface, en résolution double. Les pages sources ne sont pas versionnées.
