@@ -11,6 +11,7 @@ Amont : [conventions et workflow Git](../02-projet/conventions.md), [architectur
 - **Migrations avec dbmate** : des fichiers SQL versionnés, appliqués en production **uniquement par la CI** (ES19).
 - **Mise à jour sur les appareils** : un encart « Nouvelle version » apparaît hors essai. Tant que la mise à jour n'est pas faite, la synchronisation attend ; la nouvelle version convertit la file d'envoi, puis l'envoie.
 - **Outils** : ESLint, Prettier et svelte-check pour le lint ; gitleaks pour le scan des secrets, en local et dans la CI.
+- **Lot 2** : la banque d'images (Git LFS) n'est téléchargée qu'à la mise en production ; les contenus sont testés à chaque push.
 
 ## Décisions prises
 
@@ -21,6 +22,7 @@ Amont : [conventions et workflow Git](../02-projet/conventions.md), [architectur
 | **Compatibilité avec les anciennes versions** | Mise à jour d'abord : la base n'accepte que le format courant, l'appareil se met à jour puis convertit sa file d'envoi | Section 5, [ADR 0023](../04-specifications/adr/0023-compatibilite-des-versions.md) |
 | **Installation d'une nouvelle version** | Encart hors essai | Section 5, [ADR 0023](../04-specifications/adr/0023-compatibilite-des-versions.md) |
 | **Scan des secrets** | gitleaks, avant chaque commit et dans la CI | Section 4 |
+| **Images de la banque** (lot 2) | Téléchargées par Git LFS **à la mise en production seulement** ; les contrôles s'en passent | Section 1, [ADR 0034](../04-specifications/adr/0034-contenus-statiques-et-lot-d-images.md) |
 
 Déjà décidé en amont : sauvegarde complète par `pg_dump` vers R2 avant chaque migration ([sécurité de la base](../05-securite/bdd.md)), puis publication par la CI après les migrations ([séquence de déploiement](../04-specifications/uml/sequences.md)). Ces deux décisions ferment deux points ouverts des séquences : la méthode de sauvegarde avant migration, et la compatibilité de la fonction d'envoi.
 
@@ -54,7 +56,7 @@ Déclenchés par chaque push (`develop`, `release/*`, `hotfix/*`) et par chaque 
 | **Installation** | `npm ci` (fichier de verrouillage, ES14) | Le fichier de verrouillage ne correspond pas |
 | **Lint et format** | ESLint, `prettier --check` | Une règle est enfreinte ou un fichier mal formaté |
 | **Types** | `svelte-check` | Une erreur de type |
-| **Tests** | Vitest (unitaires, intégration, base sur PGlite), avec le seuil de couverture du domaine | Un test échoue ou la couverture passe sous le seuil ([stratégie de tests](tests.md)) |
+| **Tests** | Vitest (unitaires, intégration, base sur PGlite, contenus au lot 2), avec le seuil de couverture du domaine | Un test échoue, un contenu est refusé, ou la couverture passe sous le seuil ([stratégie de tests](tests.md)) |
 | **Bout en bout** | Playwright : Chromium, Firefox, WebKit et appareils émulés | Un parcours échoue (la mesure de latence ne bloque pas) |
 | **Audit** | `npm audit` | Une vulnérabilité élevée ou critique |
 | **Secrets** | gitleaks sur les commits poussés | Un secret est trouvé |
@@ -70,7 +72,7 @@ Déclenchée par la fusion d'une pull request `release/X.Y.Z` ou `hotfix/X.Y.Z` 
 
 | Étape | Ce qu'elle fait | Secret utilisé |
 |---|---|---|
-| **1. Build** | Construit l'application depuis le commit fusionné | Aucun |
+| **1. Build** | Récupère le commit fusionné **avec les fichiers Git LFS** (banque d'images, au lot 2), puis construit l'application | Aucun |
 | **2. Export complet** | `pg_dump` de toute la base, envoyé dans l'espace privé de R2 ; le nom du fichier porte la date et la version. **Jusqu'à 3 tentatives** de l'ensemble, à 15 puis 30 s d'intervalle : une coupure passagère ou le réveil de Neon n'arrêtent pas la mise en production | Rôle de migration, écriture dans R2 |
 | **3. Migrations** | `dbmate up` : applique les migrations pas encore appliquées, chacune dans une transaction, sous un verrou qui fait attendre une autre exécution | Rôle de migration |
 | **4. Compte autorisé** | Enregistre le compte unique dans `accounts`, s'il n'y est pas déjà ([modèle physique](../04-specifications/bdd/mpd.md)) | Rôle de migration, identifiant du compte |
@@ -83,7 +85,7 @@ Les connexions à PostgreSQL sont chiffrées (TLS obligatoire). `pg_dump` doit a
 
 | Échec à l'étape | Effet | Que faire |
 |---|---|---|
-| **Build ou export** | Rien n'a changé : ni la base, ni le site | Corriger, puis relancer la tâche |
+| **Build ou export** | Rien n'a changé : ni la base, ni le site | Corriger, puis relancer la tâche. Si le quota mensuel de Git LFS est épuisé, attendre sa remise à zéro (section 7) |
 | **Migration** | La migration en échec est annulée par sa transaction ; les migrations précédentes du même lot restent appliquées ; **le site n'est pas publié** | Lire l'erreur, corriger par un hotfix ; restaurer depuis l'export de l'étape 2 seulement si une migration réussie a abîmé des données ([maintenance](maintenance.md)) |
 | **Publication** | La base est migrée, l'ancienne version du site reste en ligne | Relancer la tâche : les étapes 2 à 4 n'ont plus rien à faire ou sont sans effet |
 | **Worker** | Le site est publié ; l'ancien Worker continue ses sauvegardes | Relancer la tâche |
@@ -160,13 +162,15 @@ Contrôle du sprint 0 : un faux secret est bloqué par chacun des trois barrages
 - la migration de la base et la nouvelle version du site partent dans **la même mise en production** ;
 - TR14 vérifie la mise à jour à la [recette](recette.md), à partir de la version 0.2.
 
+Au lot 2, le format d'un essai change (langue du contenu, éléments de Cards, Images et Words) : la version 0.2 convertit les essais Numbers en attente enregistrés par la 0.1, avec son test d'intégration.
+
 ## 6. Procédure de mise en production
 
 **Release d'un lot** (version `X.Y.0`) :
 1. `git flow release start X.Y.0` depuis `develop`.
 2. Mettre à jour la version dans `package.json`, et ajouter la section `X.Y.0` au `CHANGELOG.md` ([livrables par lot](../04-specifications/livrables.md)).
 3. Pousser la branche `release/X.Y.0`, puis ouvrir la pull request vers `main`.
-4. Attendre que les contrôles soient verts, puis relire le diff : aucune donnée réelle, aucun secret (ES10).
+4. Attendre que les contrôles soient verts, puis relire le diff : aucune donnée réelle, aucun secret (ES10). Si la release touche la banque d'images, vérifier le quota restant de Git LFS (section 7).
 5. Fusionner la pull request. La mise en production démarre ; suivre son déroulé dans l'onglet Actions.
 6. En local : récupérer `main`, poser le tag signé `vX.Y.0`, le pousser, puis reporter `main` dans `develop` et pousser `develop` ([conventions](../02-projet/conventions.md)).
 7. Créer la release GitHub du tag, avec la section du `CHANGELOG.md`.
@@ -181,7 +185,10 @@ Contrôle du sprint 0 : un faux secret est bloqué par chacun des trois barrages
 | Service | Limite | Usage |
 |---|---|---|
 | **GitHub Actions** | Gratuit et sans limite de minutes pour un repo public | Une exécution des contrôles par push, une mise en production par release |
-| **Cloudflare Pages** | 500 publications par mois | Quelques-unes par mois |
+| **Cloudflare Pages** | 500 publications par mois ; 20 000 fichiers et 25 Mio par fichier | Quelques publications par mois ; au lot 2, environ 3 100 fichiers, aucun au-delà de 1 Mo |
+| **Git LFS** (lot 2) | 1 Go de stockage et 1 Go de téléchargement par mois, pour tout le repo | Environ 180 Mo stockés ; chaque mise en production télécharge environ 180 Mo, soit **5 releases par mois au plus**, moins si d'autres clonent le repo |
+
+> Décision : avant de fusionner une release qui touche la banque, vérifier le quota restant de Git LFS dans les réglages de GitHub. Un quota épuisé arrête la mise en production à l'étape 1, sans rien casser : le site en ligne reste celui d'avant.
 
 Détail dans les [contraintes techniques](../04-specifications/contraintes-techniques.md).
 
