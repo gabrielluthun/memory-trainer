@@ -21,7 +21,7 @@ Amont : [introduction](introduction.md), [défense en profondeur](defense-en-pro
 
 | Porte | Ce qu'un inconnu peut atteindre | Ce qui le limite |
 |---|---|---|
-| **Site** (Cloudflare Pages) | Les fichiers statiques de l'application, lisibles en entier | Aucun code serveur ; aucun secret dans les fichiers (ES08) ; en-têtes de sécurité ([sécurité du front](front.md)) |
+| **Site** (Cloudflare Pages) | Les fichiers statiques de l'application, lisibles en entier ; au lot 2, les contenus publics (cartes, mots, banque d'images et son manifeste, illustrations) | Aucun code serveur ; aucun secret dans les fichiers (ES08) ; en-têtes de sécurité ; contenus contrôlés à l'import ([sécurité du front](front.md)) |
 | **Data API** (Neon) | Les tables et les deux fonctions du schéma `public` | Sans jeton : rôle `anonymous`, aucun droit. Avec un jeton d'un autre compte : RLS et clé étrangère vers le compte unique ([accès aux données](../04-specifications/acces.md)) |
 | **Connexion** (Hanko) | La page de connexion par passkey | Inscription fermée (ES01), passkey seule |
 | **Repo** (GitHub, public) | Le code, la configuration, l'historique | Aucun secret ni donnée réelle (ES09, ES10) ; scan avant chaque commit et chaque push |
@@ -38,7 +38,8 @@ Amont : [introduction](introduction.md), [défense en profondeur](defense-en-pro
 | **Worker de sauvegarde** | Déclenché uniquement par le planificateur : aucune route web, sous-domaine `workers.dev` désactivé | Personne ne peut le déclencher ni l'interroger depuis internet | ES11, ES17 |
 | **R2** | Bucket privé : accès public et adresse `r2.dev` désactivés, aucun domaine personnalisé | Les sauvegardes ne sont lisibles que par le Worker et le développeur | ES17 |
 | **GitHub Actions** | Jeton par défaut en lecture seule, élargi tâche par tâche ; aucune machine d'exécution personnelle ; pas de secrets pour les pull requests venant de copies du repo ; actions tierces épinglées par empreinte de version | La CI ne peut faire que ce dont chaque tâche a besoin (A03 de l'OWASP) | ES11, ES14 |
-| **Dépendances** | Seulement celles du benchmark : SvelteKit, vite-plugin-pwa, Dexie.js, composants Hanko, outils de test et de lint. Chaque ajout est justifié | Moins de code tiers, moins de risque de dépendance piratée (MEN06) | ES14 |
+| **Dépendances** | Seulement celles du benchmark : SvelteKit, vite-plugin-pwa, Dexie.js, composants Hanko, outils de test et de lint. Chaque ajout est justifié ; au lot 2, sharp, en développement seulement ([sécurité du front](front.md)) | Moins de code tiers, moins de risque de dépendance piratée (MEN06) | ES14 |
+| **Contenus** (lot 2) | Aucun contenu chargé d'un site tiers par l'application : tout est importé, contrôlé, puis publié avec le site | Les sites sources ne sont jamais contactés par l'application (ES15) | ES12, ES15 |
 | **Données** | Rien d'autre que les essais et les paramètres ; ni e-mail, ni nom, ni date de réception en base | Moins de données, moins à protéger ([dictionnaire](../04-specifications/bdd/dictionnaire.md)) | ES15 |
 | **Poste du développeur** | **Aucun identifiant de production** ; le `.env` ne contient que ceux de la branche Neon de dev | Une erreur de commande ou un poste compromis ne touche jamais la production | ES09, ES19 |
 | **Comptes des fournisseurs** | Moyen de paiement chez Cloudflare seulement (exigé par R2) ; double authentification active sur GitHub | Facturation possible seulement chez Cloudflare, sous alertes ; compte le plus exposé protégé ([défense en profondeur](defense-en-profondeur.md)) | ES16 |
@@ -50,6 +51,7 @@ Amont : [introduction](introduction.md), [défense en profondeur](defense-en-pro
 | **Repo public** | Choix du projet : il donne gratuitement les Actions, la détection des secrets et le blocage des pushs qui en contiennent ([contraintes techniques](../04-specifications/contraintes-techniques.md)) | Faible : rien de privé n'y entre (STRAT02) |
 | **Data API accessible à tous** | Nécessaire pour que l'application fonctionne sans serveur maison | Faible : refus par défaut, testé dans l'[accès aux données](../04-specifications/acces.md) |
 | **Rôles à mot de passe de Neon** | Nécessaires à la CI et au Worker | Faible : mots de passe uniquement dans leurs secrets, changés en cas de doute ([sécurité de la base](bdd.md)) |
+| **Images sous Git LFS dans le repo public** (lot 2) | Choix de l'[ADR 0034](../04-specifications/adr/0034-contenus-statiques-et-lot-d-images.md) : dépôt léger | Faible : les clones par d'autres consomment le quota gratuit de LFS (1 Go par mois). Une release bloquée par le quota ne casse pas le site en ligne ; le [déploiement](../06-qualite-deploiement/deploiement.md) le surveille |
 
 ## 4. À vérifier au sprint 0
 
