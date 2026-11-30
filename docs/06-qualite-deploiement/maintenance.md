@@ -10,6 +10,7 @@ Version initiale, rédigée avant le développement. Elle sera **finalisée en p
 - **Sauvegarde quotidienne** et automatique (ES17), plus un export complet avant chaque migration. Restauration testée à chaque lot.
 - **Reprise de la base en production** : moins de 6 heures après l'incident, par l'historique de Neon ; au-delà, par une tâche de la CI lancée à la main, avec le rôle de migration.
 - **Reprise après une longue pause** (R1) : une courte liste de vérifications, sans rien à réparer, puisque les services se réveillent seuls.
+- **Contenus** (lot 2) : ajout, retrait et correction par le script d'import, contrôlés par les tests ; stockage Git LFS suivi à chaque lot.
 
 ## Décisions prises
 
@@ -70,6 +71,22 @@ Le détail est dans la [sécurité de la base](../05-securite/bdd.md), sections 
 
 La tâche suit la même règle que les migrations : elle s'arrête au premier échec, et chaque étape est visible dans l'onglet Actions.
 
+## 3 bis. Contenus (lot 2)
+
+Les contenus sont publics et versionnés avec le code ([ADR 0033](../04-specifications/adr/0033-sources-des-contenus-lot-2.md), [ADR 0034](../04-specifications/adr/0034-contenus-statiques-et-lot-d-images.md)).
+
+| Opération | Comment | Contrôle |
+|---|---|---|
+| **Ajouter ou remplacer une image** | Par le script d'import (sharp) : WebP 640 × 480, ligne du manifeste avec source, auteur, licence, adresse, date ; dans une branche de fonctionnalité | Tests des contenus dans la CI ; licence conforme aux critères LIC01 à LIC07 ([statut RGPD](../03-analyse-securite/rgpd.md)) |
+| **Retirer une image** (licence douteuse, personne reconnaissable) | Retirée du dossier et du manifeste | Tests des contenus |
+| **Corriger une liste de mots** | Modifier la liste, garder 1 000 mots sans doublon ; les essais passés gardent leurs mots (RG18) | Tests des contenus |
+| **Crédits** | Toute nouvelle source entre dans la page de crédits et dans `CREDITS.md` | Relecture du diff |
+| **Stockage Git LFS** | Une image remplacée reste dans le stockage LFS (1 Go gratuit) ; suivre l'espace utilisé dans les réglages de GitHub | À chaque lot |
+
+> Décision : une image retirée **reste sur les appareils** qui l'ont déjà, jusqu'à ce qu'un renouvellement du lot la remplace par hasard. Aucun code de plus : l'[ADR 0034](../04-specifications/adr/0034-contenus-statiques-et-lot-d-images.md) ne change pas.
+
+> Décision : si le stockage LFS approche 1 Go, on nettoie l'historique LFS ou on déplace la banque vers R2, par un nouvel ADR.
+
 ## 4. Reprise après une longue pause
 
 Neon et Hanko se mettent en veille, puis se réveillent seuls ([contraintes techniques](../04-specifications/contraintes-techniques.md)) : rien n'est à réparer. Au retour :
@@ -79,6 +96,7 @@ Neon et Hanko se mettent en veille, puis se réveillent seuls ([contraintes tech
 3. Vérifier dans la console Cloudflare que les sauvegardes quotidiennes ont continué.
 4. Relire et fusionner les pull requests de Dependabot en attente, en commençant par celles de sécurité.
 5. Lire les e-mails des fournisseurs : changement d'offre gratuite, quotas, fin de service (R4).
+6. À partir du lot 2 : vérifier le quota de Git LFS dans les réglages de GitHub avant la prochaine release.
 
 ## 5. Fin ou changement d'une offre gratuite (R4, MEN10)
 
