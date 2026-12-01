@@ -148,10 +148,10 @@ Un procès-verbal par lot, ajouté ici au moment de la recette. Modèle :
 
 ### Procès-verbal — version 0.1.0 (lot 1)
 
-- Date : 2026-12-01 ; TR12 sur le fichier de sauvegarde de la nuit suivante
+- Date : 2026-12-01 ; TR12 sur le fichier de sauvegarde de la nuit suivante ; TR10 refait dans Chrome le 2026-12-02
 - Appareils :
   - ordinateur : macOS 27.2.1, Chrome 158 ; Safari pour TR09 et TR10 ;
-  - téléphone : Pixel 10, Android 17, Chrome (version à préciser) ;
+  - téléphone : Pixel 10, Android 17, Chrome (dernière version stable) ;
   - tablette : aucune, iPad couvert par l'émulation de la CI.
 
 | Test de recette | Ordinateur | Téléphone | Tablette | Remarque |
@@ -165,19 +165,21 @@ Un procès-verbal par lot, ajouté ici au moment de la recette. Modèle :
 | TR07 : Consulter l'historique | Réussi | — | N/A | |
 | TR08 : Régler ses paramètres | Réussi | Réussi | — | Réglages retrouvés d'un appareil à l'autre |
 | TR09 : Se connecter | Réussi | Réussi | N/A | Safari : connexion par la passkey du téléphone (QR code) ; création d'une passkey impossible dans Safari, réserve ci-dessous |
-| TR10 : Synchroniser | Échec, puis réussi | Échec, puis réussi | N/A | En 0.1.0, aucun essai n'était envoyé (« permission denied for schema auth ») ; réussi après le hotfix 0.1.1, sur Chrome, Safari et le Pixel |
+| TR10 : Synchroniser | Échec, puis réussi | Échec, puis réussi | N/A | En 0.1.0, aucun essai n'était envoyé (« permission denied for schema auth ») ; réussi après le hotfix 0.1.1, sur Safari et le Pixel ; dans Chrome sur ordinateur, essais « Refusé par la base » (temps avec décimales), réussi après le hotfix 0.1.2 |
 | TR11 : Installer l'application | — | Réussi | N/A | Sur Android, installation par Chrome ; le rappel d'installation, propre à l'iPhone et à l'iPad, est couvert par l'émulation |
 | TR12 : Sauvegarder | Réussi | — | — | Console Cloudflare : le fichier `daily/` de la nuit contient les essais, nettement plus gros que les précédents |
 | TR13 : Contrôles de sécurité | Réussi | — | — | En-têtes HSTS, CSP et autres présents ; aucun site tiers contacté ; aucun secret dans les fichiers publiés ; Data API sans jeton refusée (401) ; inscription fermée chez Hanko |
 | TR14 : Mettre à jour l'application | N/A | N/A | N/A | Commence à la version 0.2 |
 
-- Restauration de la sauvegarde : **à faire** (`npm run restore`, sur les fichiers de R2)
-- Hotfix : **0.1.1**, envoi des essais refusé par la base (fonction relais, complément de l'ADR 0018) ; TR refait : TR10
+- Restauration de la sauvegarde : **non faite**, retirée par le développeur (sauvegarde vérifiée par TR12)
+- Hotfix :
+  - **0.1.1**, envoi des essais refusé par la base (fonction relais, complément de l'ADR 0018) ; TR refait : TR10 ;
+  - **0.1.2**, essais refusés dans Chrome (temps mesurés en millisecondes entières, essais refusés renvoyés) ; TR refait : TR10.
 - Réserves reportées au lot suivant :
   - création d'une passkey impossible dans Safari ;
   - en-tête d'essai sur téléphone à aligner sur la maquette 04 ;
   - deux onglets ouverts : le second peut proposer les trois choix pour un essai encore en cours dans le premier.
-- **Décision** : lot non livré tant que la restauration n'est pas faite.
+- **Décision** : lot livré, sans le test de restauration.
 
 ### Procès-verbal — version 0.2.0 (lot 2)
 
