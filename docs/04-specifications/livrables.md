@@ -74,7 +74,8 @@ La colonne « Base de données » reprend la [vue cible du MCD](bdd/mcd.md#6-vue
 
 | Livrable | Contenu | Spécifié dans |
 |---|---|---|
-| **13 écrans** | Accueil à 4 épreuves, lancement de Words, lancement d'Images hors connexion, mémorisation, rappel et résultat de Cards, Images et Words, crédits ; sur ordinateur et mobile, en clair et en sombre | [Mock-ups du lot 2](maquettes/mockups.md#lot-2--cards-images-words) |
+| **Identité « plateforme »** | Toute l'application : en-tête noir, couleurs par épreuve, 4 onglets, Accueil en tableau de bord (reprendre, cette semaine, régularité, derniers essais), page Disciplines en grille, « Mon espace » (synchronisation, déconnexion) | [Mock-ups du lot 2](maquettes/mockups.md#identité--plateforme-) |
+| **Écrans des nouvelles disciplines** | Lancement de Words, lancement d'Images hors connexion, mémorisation, rappel et résultat de Cards, Images et Words, crédits ; sur ordinateur et mobile, en clair et en sombre | [Mock-ups du lot 2](maquettes/mockups.md#lot-2--cards-images-words) |
 | **Essai Cards** | 52 cartes tirées au hasard, carrousel par 3, rappel par placement (une carte posée n'est plus proposée), copie corrigée | RG01, RG03, RG08, RG10 à RG13, RG21 ; US02 |
 | **Essai Images** | 30 images tirées dans le lot de l'appareil, toutes chargées avant le chronomètre, carrousel par 2, rappel par placement, copie corrigée | RG01, RG04, RG08, RG10 à RG13, RG21 ; US03 ; ADR 0034 |
 | **Essai Words** | 50 noms concrets en français ou en anglais, colonnes de 15, saisie au clavier, correction sans tenir compte des accents ni de la casse | RG01, RG05, RG08, RG10, RG12, RG13, RG21, RG43, RG44 ; US04 |
