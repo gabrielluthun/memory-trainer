@@ -103,6 +103,6 @@ Ces cas deviendront des tests automatiques de la CI (ES04 : « une requête sans
 
 | Point | Pourquoi | Quand |
 |---|---|---|
-| ~~**Rôles et schéma `auth` chez Neon**~~ | Vérifié au sprint 0 : `authenticated` et `anonymous` existent, `auth.user_id()` (extension `pg_session_jwt`) renvoie l'identité du jeton, en texte. | Fait |
+| ~~**Rôles et schéma `auth` chez Neon**~~ | Vérifié au sprint 0 : `authenticated` et `anonymous` existent, `auth.user_id()` (extension `pg_session_jwt`) renvoie l'identité du jeton, en texte. Mais `authenticated` n'a aucun droit sur le schéma `auth` : depuis le hotfix 0.1.1, l'identité passe par `app_private.current_owner()` ([ADR 0018](adr/0018-roles-et-regles-acces.md#complément--lidentité-passe-par-une-fonction-relais-hotfix-011)). | Fait |
 | **Mot de passe de `backup_reader`** | Fixé dans Neon une fois le rôle créé par les migrations ; rangé dans le secret `BACKUP_DATABASE_URL` de GitHub, envoyé au Worker par la CI ; jamais dans le repo. Changement en cas de fuite. | Release 0.1.0, SE4 |
 | **Nouvelle table à un lot suivant** | Chaque table devra avoir ses droits, ses règles pour `authenticated` et sa règle `_backup_read`. Le test « tables sans RLS » le rappellera. | Avant chaque lot |
