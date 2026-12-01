@@ -143,6 +143,17 @@ describe('backup_reader: reads everything, writes nothing', () => {
 	});
 });
 
+describe('identity of the signed-in owner (hotfix 0.1.1)', () => {
+	it('the app has no direct right on the auth schema of Neon, only on the relay', async () => {
+		const { rows } = await db.query<Record<string, boolean>>(
+			`SELECT has_schema_privilege('authenticated', 'auth', 'USAGE') AS auth_schema,
+			        has_function_privilege('authenticated', 'app_private.current_owner()', 'EXECUTE') AS relay,
+			        has_function_privilege('anonymous', 'app_private.current_owner()', 'EXECUTE') AS relay_anonymous`
+		);
+		expect(rows[0]).toEqual({ auth_schema: false, relay: true, relay_anonymous: false });
+	});
+});
+
 describe('global checks, run on every new table of the next lots', () => {
 	const publicTables = `
 		SELECT c.oid, c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
