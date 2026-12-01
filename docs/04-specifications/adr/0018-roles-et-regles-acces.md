@@ -41,3 +41,23 @@ Choix du développeur :
 | Aucune table n'échappe à RLS, pour aucun rôle de l'application ou de la sauvegarde. | Chaque nouvelle table devra recevoir sa règle `_backup_read`, sinon elle ne sera pas sauvegardée. Le test « tables sans RLS » ne suffit pas : il faudra aussi vérifier que chaque table est lisible par `backup_reader`. |
 | La règle « la plus récente gagne » est garantie par la base (testé : écriture directe refusée). | `save_settings` doit filtrer elle-même sur `auth.user_id()`, ce qu'elle fait ; toute évolution de la fonction doit garder ce filtre. |
 | Une fuite du mot de passe de sauvegarde ne permet que la lecture. | `submit_trial` (droits de l'appelant) et `save_settings` (droits du propriétaire) ne suivent pas le même modèle : à savoir en relisant le code. |
+
+## Complément : l'identité passe par une fonction relais (hotfix 0.1.1)
+
+**Contexte.** En production, aucun essai n'était envoyé : `submit_trial`, qui s'exécute avec les droits de l'appelant, répondait « permission denied for schema auth ». Chez Neon, le rôle `authenticated` n'a aucun droit sur le schéma `auth` où se trouve `auth.user_id()`. Seul le propriétaire des tables y accède : c'est pourquoi `save_settings` fonctionnait. Les tests ne l'avaient pas vu, car la base de test donnait le schéma `auth` à tous.
+
+**Options envisagées.**
+
+| Option | Points forts | Points faibles |
+|---|---|---|
+| Accorder à `authenticated` l'usage du schéma `auth` | Deux lignes, aucun changement de conception | Le schéma appartient à Neon : le droit d'accorder n'est pas garanti |
+| **Fonction relais** `app_private.current_owner()`, avec les droits du propriétaire | Ne dépend pas des droits de Neon ; même mécanisme que `save_settings`, déjà prouvé en production | Plus de SQL à changer |
+
+**Décision** (choix du développeur) : la fonction relais. Elle renvoie `auth.user_id()` et rien d'autre. Elle est rangée dans le schéma `app_private`, que la Data API n'expose pas : l'application n'appelle toujours que `submit_trial` et `save_settings`. `submit_trial` et les règles RLS de `authenticated` l'utilisent ; `submit_trial` garde les droits de l'appelant.
+
+**Conséquences.**
+
+| Positives | Négatives |
+|---|---|
+| L'envoi des essais fonctionne, sous RLS comme prévu. | Une règle ou une fonction nouvelle doit utiliser `app_private.current_owner()`, jamais `auth.user_id()` directement. |
+| La base de test reproduit Neon : un test vérifie que `authenticated` n'a aucun droit direct sur `auth`. | Un schéma de plus, `app_private`, réservé aux fonctions internes. |

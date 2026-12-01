@@ -38,12 +38,15 @@ export async function loadMigrations(): Promise<Migration[]> {
 /**
  * What Neon provides and the migrations rely on, simulated: the `auth` schema and
  * `auth.user_id()`. Here the identity comes from the `test.user_id` setting instead of a JWT.
+ *
+ * As on Neon, the app roles have no right on the `auth` schema: only the owner of the tables
+ * reads it (production, 0.1.0: "permission denied for schema auth" for `authenticated`).
  */
 export const neonPrerequisites = `
 	CREATE SCHEMA auth;
 	CREATE FUNCTION auth.user_id() RETURNS text LANGUAGE sql STABLE
 		AS $$ SELECT nullif(current_setting('test.user_id', true), '') $$;
-	GRANT USAGE ON SCHEMA auth TO PUBLIC;
+	REVOKE ALL ON SCHEMA auth FROM PUBLIC;
 `;
 
 /** Each migration runs in its own transaction, as with dbmate. */
