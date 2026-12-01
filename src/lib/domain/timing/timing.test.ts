@@ -12,6 +12,16 @@ describe('Stopwatch', () => {
 		expect(stopwatch.elapsedMs()).toBe(58_123);
 	});
 
+	it('ENF01 — gives whole milliseconds, even from a clock with fractions (Chrome)', () => {
+		const clock = new FakeMonotonicClock(1_000.3);
+		const stopwatch = Stopwatch.start(clock);
+
+		clock.advance(7_034.6);
+
+		expect(stopwatch.elapsedMs()).toBe(7_035);
+		expect(stopwatch.stop().elapsedMs()).toBe(7_035);
+	});
+
 	it('stops counting once stopped', () => {
 		const clock = new FakeMonotonicClock();
 		const running = Stopwatch.start(clock);

@@ -19,8 +19,9 @@ export class Stopwatch {
 		return new Stopwatch(this.clock, this.startedAtMs, this.clock.nowMs());
 	}
 
+	/** Whole milliseconds (ENF01): some browsers give fractions, which the database refuses. */
 	elapsedMs(): number {
-		return (this.stoppedAtMs ?? this.clock.nowMs()) - this.startedAtMs;
+		return Math.round((this.stoppedAtMs ?? this.clock.nowMs()) - this.startedAtMs);
 	}
 }
 

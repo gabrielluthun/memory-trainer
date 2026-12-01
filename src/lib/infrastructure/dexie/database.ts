@@ -48,5 +48,33 @@ export class MemoryTrainerDatabase extends Dexie {
 		this.version(2).stores({ ongoing: 'slot' });
 		// US21: the cursor of the trials received from the other devices (SEQ05).
 		this.version(3).stores({ meta: 'key' });
+		// Hotfix 0.1.2: Chrome measured times with fractions of a millisecond, which the database
+		// refuses (22P02). Times become whole, and the refused trials go back to the upload queue
+		// (ENF07); one refused for another reason is simply refused again.
+		this.version(4)
+			.stores({})
+			.upgrade(async (tx) => {
+				const refused: string[] = [];
+				await tx
+					.table<TrialRecord>('trials')
+					.toCollection()
+					.modify((trial) => {
+						trial.memorization_ms = Math.round(trial.memorization_ms);
+						trial.recall_ms = Math.round(trial.recall_ms);
+						if (trial.rejected) {
+							delete trial.rejected;
+							refused.push(trial.trial_id);
+						}
+					});
+				await tx.table<OutboxEntry>('outbox').bulkPut(refused.map((trial_id) => ({ trial_id })));
+				await tx
+					// Raw stored rows here: the snapshot is read-only in the domain.
+					.table<{ memorizationMs: number; recallMs: number }>('ongoing')
+					.toCollection()
+					.modify((ongoing) => {
+						ongoing.memorizationMs = Math.round(ongoing.memorizationMs);
+						ongoing.recallMs = Math.round(ongoing.recallMs);
+					});
+			});
 	}
 }
