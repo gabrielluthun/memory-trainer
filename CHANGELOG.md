@@ -2,6 +2,10 @@
 
 Ce qui change pour le pratiquant, version par version. Chaque section est recopiée dans la release GitHub de la version.
 
+## 0.1.2 — Correctif
+
+- **Essais refusés par la base** : dans Chrome, un essai terminé pouvait être marqué « Refusé par la base ». Les temps sont maintenant mesurés en millisecondes entières, et les essais déjà refusés repartent automatiquement après la mise à jour.
+
 ## 0.1.1 — Correctif
 
 - **Synchronisation** : les essais terminés partent bien vers les autres appareils. En 0.1.0, ils restaient sur l'appareil et le badge passait à « Non connecté » dès le premier essai à envoyer.
