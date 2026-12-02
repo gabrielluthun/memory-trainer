@@ -38,8 +38,11 @@
 	const week = $derived(weekSummary(trials ?? [], now, timeZone));
 	const calendar = $derived(regularity(trials ?? [], now, timeZone));
 	const target = $derived(
-		resumeTarget(trials ?? [], app.settings.current, (name) =>
-			app.session.standardFormatOf(name)
+		resumeTarget(
+			trials ?? [],
+			app.settings.current,
+			(name) => app.session.standardFormatOf(name),
+			(name) => app.catalog.isPlayable(name)
 		) ?? {
 			discipline: 'numbers' as const,
 			launch: null
