@@ -39,6 +39,8 @@ export interface App {
 	settings: SettingsService;
 	session: TrialSession;
 	history: HistoryQuery;
+	/** Which disciplines can be played (the menu of the header links only those). */
+	catalog: DisciplineCatalog;
 	/** At opening, the choice for a trial interrupted by an outside incident (CU06). */
 	recovery: InterruptedTrialRecovery;
 	/** Signing in (CU16): checked at opening, online only. */
@@ -103,6 +105,7 @@ function build(): App {
 	return {
 		settings,
 		session,
+		catalog,
 		history: new HistoryQuery(trials),
 		recovery: new InterruptedTrialRecovery({ catalog, clock, repository: closing }),
 		connection: new ConnectionService(auth, network),
