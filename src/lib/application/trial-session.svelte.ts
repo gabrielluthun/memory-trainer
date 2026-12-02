@@ -3,7 +3,7 @@ import type { DisciplineName } from '../domain/disciplines/discipline';
 import { Format } from '../domain/format';
 import type { DisplayPattern } from '../domain/navigation/display-pattern';
 import type { RandomSource } from '../domain/random';
-import type { SequenceRecall } from '../domain/recall/sequence-recall';
+import { SequenceRecall } from '../domain/recall/sequence-recall';
 import type { LaunchSettings, Settings } from '../domain/settings/settings';
 import type { MonotonicClock } from '../domain/timing/timing';
 import {
@@ -241,7 +241,7 @@ export class TrialSession {
 		const recalling = this.current;
 		if (recalling?.phase !== 'recalling') return;
 		const last = recalling.items.length - 1;
-		const recall = recalling.recall as SequenceRecall;
+		const recall = this.#sequenceRecall(recalling);
 		recall.select(Math.min(last, Math.max(0, recall.selected + delta)));
 		this.#syncRecall(recalling);
 	}
@@ -368,12 +368,20 @@ export class TrialSession {
 	#editRecall(edit: (recall: SequenceRecall) => void): void {
 		const recalling = this.current;
 		if (recalling?.phase !== 'recalling') return;
-		edit(recalling.recall as SequenceRecall);
+		edit(this.#sequenceRecall(recalling));
 		this.#syncRecall(recalling);
+	}
+
+	/** The grid of a sequence discipline; the session only drives those for now. */
+	#sequenceRecall(recalling: RecallingTrial<Digit, Digit>): SequenceRecall {
+		if (!(recalling.recall instanceof SequenceRecall)) {
+			throw new Error(`The ${recalling.disciplineName} recall is not a sequence recall`);
+		}
+		return recalling.recall;
 	}
 
 	#syncRecall(recalling: RecallingTrial<Digit, Digit>): void {
 		this.answers = recalling.recall.answers();
-		this.selected = (recalling.recall as SequenceRecall).selected;
+		this.selected = this.#sequenceRecall(recalling).selected;
 	}
 }
