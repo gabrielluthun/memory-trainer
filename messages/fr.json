@@ -35,7 +35,6 @@
 	"home_week_days": "jours entraînés",
 	"home_minutes": "{minutes} min",
 	"home_days_of_week": "{days} / 7",
-	"home_week_summary": "Cette semaine : {trials} essais, {minutes} minutes d'entraînement, {days} jours entraînés sur 7. La semaine dernière : {previousTrials} essais, {previousMinutes} minutes, {previousDays} jours.",
 	"home_regularity_title": "Régularité",
 	"home_streak_one": "Série : {days} jour",
 	"home_streak_many": "Série : {days} jours",
