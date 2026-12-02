@@ -439,6 +439,8 @@ BEGIN
 END;
 $$;
 
+-- Caution: this rollback fails (foreign key of trials) as soon as a Cards, Images or Words trial
+-- exists. It is meant for the local machine and for a dev branch without such trials.
 DELETE FROM discipline_settings WHERE discipline IN ('cards', 'images', 'words');
 ALTER TABLE discipline_settings DROP COLUMN content_language;
 DELETE FROM disciplines WHERE discipline IN ('cards', 'images', 'words');
