@@ -70,7 +70,10 @@
 		{#if !hasAny}
 			<div class="empty">
 				<p>{m.history_empty()}</p>
-				<a class="button button-primary" href={resolve('/train/numbers')}>
+				<a
+					class="button button-primary"
+					href={resolve('/train/[discipline]', { discipline: 'numbers' })}
+				>
 					<span aria-hidden="true">▶</span>
 					{m.launch_trial()}
 				</a>

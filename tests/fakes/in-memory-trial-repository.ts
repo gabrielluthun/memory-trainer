@@ -1,3 +1,4 @@
+import type { Digit } from '../../src/lib/domain/disciplines/numbers';
 import type {
 	ReceivedTrial,
 	TrialDetail,
@@ -12,22 +13,22 @@ import { TrialMapper } from '../../src/lib/infrastructure/trial-mapper';
  * trial in one slot. Reading goes through the real mapper, as on the device.
  */
 export class InMemoryTrialRepository implements TrialRepository {
-	readonly closed: ClosedTrial[] = [];
+	readonly closed: ClosedTrial<Digit, Digit>[] = [];
 	/** Trials received from the other devices, by id (SEQ05), and the reception cursor. */
 	readonly received = new Map<TrialId, ReceivedTrial>();
 	cursor = 0;
-	snapshot: TrialSnapshot | null = null;
+	snapshot: TrialSnapshot<Digit, Digit> | null = null;
 	/** Makes every save of the ongoing trial fail, as a full device would. */
 	failSnapshots = false;
 	readonly #mapper = new TrialMapper();
 
-	saveSnapshot(snapshot: TrialSnapshot): Promise<void> {
+	saveSnapshot(snapshot: TrialSnapshot<Digit, Digit>): Promise<void> {
 		if (this.failSnapshots) return Promise.reject(new Error('Storage full'));
 		if (!this.closed.some((trial) => trial.id === snapshot.id)) this.snapshot = snapshot;
 		return Promise.resolve();
 	}
 
-	loadSnapshot(): Promise<TrialSnapshot | null> {
+	loadSnapshot(): Promise<TrialSnapshot<Digit, Digit> | null> {
 		return Promise.resolve(this.snapshot);
 	}
 
@@ -36,7 +37,7 @@ export class InMemoryTrialRepository implements TrialRepository {
 		return Promise.resolve();
 	}
 
-	close(trial: ClosedTrial): Promise<void> {
+	close(trial: ClosedTrial<Digit, Digit>): Promise<void> {
 		this.closed.push(trial);
 		if (this.snapshot?.id === trial.id) this.snapshot = null;
 		return Promise.resolve();

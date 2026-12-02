@@ -9,6 +9,7 @@
 	import FateDialog from '#lib/presentation/components/fate-dialog.svelte';
 	import MemorizationCarousel from '#lib/presentation/components/memorization-carousel.svelte';
 	import RecallGrid from '#lib/presentation/components/recall-grid.svelte';
+	import { lookOf } from '#lib/presentation/disciplines.ts';
 	import TrialHeader from '#lib/presentation/components/trial-header.svelte';
 	import PauseCountdown from '#lib/presentation/components/pause-countdown.svelte';
 	import TrialResult from '#lib/presentation/components/trial-result.svelte';
@@ -141,7 +142,7 @@
 <svelte:window {onkeydown} />
 
 {#if trial?.phase === 'completed'}
-	<AppHeader />
+	<AppHeader band={lookOf(trial.discipline.name).edge} />
 	<main class="result">
 		<TrialResult
 			score={trial.score}
@@ -154,6 +155,7 @@
 	</main>
 {:else if trial}
 	<TrialHeader
+		discipline={trial.discipline.name}
 		phase={trial.phase === 'pending-decision' ? lastStep : trial.phase}
 		mode={trial.mode}
 	>
@@ -325,7 +327,8 @@
 		margin: 0 auto;
 	}
 	.clock {
-		color: var(--ink);
+		/* In the black header of the trial. */
+		color: #ffffff;
 		font-size: 2.6rem;
 		font-weight: 700;
 		font-variant-numeric: tabular-nums;
@@ -396,7 +399,7 @@
 		padding: 0.25rem 0.5rem;
 		border: none;
 		background: none;
-		color: var(--ink-muted);
+		color: #c9cde0;
 		font-size: 1.6rem;
 		cursor: pointer;
 	}

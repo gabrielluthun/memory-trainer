@@ -1,3 +1,4 @@
+import type { Digit } from '../../domain/disciplines/numbers';
 import Dexie, { type EntityTable } from 'dexie';
 import type { SettingsData } from '../../domain/settings/settings';
 import type { TrialSnapshot } from '../../domain/trial/trial';
@@ -12,7 +13,7 @@ export interface OutboxEntry {
  * The ongoing trial, saved every 2 s (SEQ02): one record at most, under a fixed key. It only
  * lives on the device and is never sent (CU06).
  */
-export interface OngoingRecord extends TrialSnapshot {
+export interface OngoingRecord extends TrialSnapshot<Digit, Digit> {
 	slot: 'current';
 }
 
@@ -74,6 +75,26 @@ export class MemoryTrainerDatabase extends Dexie {
 					.modify((ongoing) => {
 						ongoing.memorizationMs = Math.round(ongoing.memorizationMs);
 						ongoing.recallMs = Math.round(ongoing.recallMs);
+					});
+			});
+		// 0.2: the trials carry the language of their content, present for Words only (RG05). Every
+		// trial made before is a Numbers trial: its language is null, in the stored trials and in the
+		// ongoing trial. The queue only holds identifiers: the trial waiting in it is read from
+		// `trials`, so it is sent in the new form.
+		this.version(5)
+			.stores({})
+			.upgrade(async (tx) => {
+				await tx
+					.table<{ content_language?: null }>('trials')
+					.toCollection()
+					.modify((trial) => {
+						trial.content_language = null;
+					});
+				await tx
+					.table<{ contentLanguage?: null }>('ongoing')
+					.toCollection()
+					.modify((ongoing) => {
+						ongoing.contentLanguage = null;
 					});
 			});
 	}

@@ -17,6 +17,8 @@ export interface SettingsPayload {
 		launch_mode: string;
 		custom_item_count: number;
 		custom_memorization_s: number;
+		/** Words only (RG05): `fr` or `en`; null for the other disciplines, which the base refuses otherwise. */
+		content_language: string | null;
 	}[];
 }
 
@@ -38,7 +40,8 @@ export function settingsPayload(
 				pause_before_recall_s: pauses.beforeRecallMs / 1_000,
 				launch_mode: launch.mode,
 				custom_item_count: launch.custom.itemCount,
-				custom_memorization_s: launch.custom.memorizationMs / 1_000
+				custom_memorization_s: launch.custom.memorizationMs / 1_000,
+				content_language: launch.contentLanguage ?? null
 			};
 		})
 	};

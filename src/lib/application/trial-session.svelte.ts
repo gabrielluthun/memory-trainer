@@ -1,9 +1,9 @@
-import type { Digit, NumbersDiscipline } from '../domain/disciplines/numbers';
-import type { DisciplineName } from '../domain/disciplines/discipline';
+import type { Digit } from '../domain/disciplines/numbers';
+import type { Discipline, DisciplineName } from '../domain/disciplines/discipline';
 import { Format } from '../domain/format';
 import type { DisplayPattern } from '../domain/navigation/display-pattern';
 import type { RandomSource } from '../domain/random';
-import type { SequenceRecall } from '../domain/recall/sequence-recall';
+import { SequenceRecall } from '../domain/recall/sequence-recall';
 import type { LaunchSettings, Settings } from '../domain/settings/settings';
 import type { MonotonicClock } from '../domain/timing/timing';
 import {
@@ -15,10 +15,11 @@ import {
 	type PendingDecision,
 	type RecallingTrial
 } from '../domain/trial/trial';
+import type { DisciplineCatalog } from './discipline-catalog';
 import type { Cancel, IdGenerator, Scheduler, TrialRepository, WallClock } from './ports';
 
 export interface TrialSessionDependencies {
-	discipline: NumbersDiscipline;
+	catalog: DisciplineCatalog;
 	clock: MonotonicClock;
 	wallClock: WallClock;
 	random: RandomSource;
@@ -40,15 +41,16 @@ export interface TrialSessionDependencies {
 }
 
 export type TrialPhase =
-	| PausedBeforeMemorization
-	| MemorizingTrial
-	| PausedBeforeRecall
-	| RecallingTrial
-	| PendingDecision
-	| CompletedTrial;
+	| PausedBeforeMemorization<Digit, Digit>
+	| MemorizingTrial<Digit, Digit>
+	| PausedBeforeRecall<Digit, Digit>
+	| RecallingTrial<Digit, Digit>
+	| PendingDecision<Digit, Digit>
+	| CompletedTrial<Digit, Digit>;
 
 /** The phases saved on the device while they run (SEQ02). */
-type OngoingPhase = MemorizingTrial | PausedBeforeRecall | RecallingTrial;
+type OngoingPhase =
+	MemorizingTrial<Digit, Digit> | PausedBeforeRecall<Digit, Digit> | RecallingTrial<Digit, Digit>;
 
 /** The ongoing trial is saved every 2 s: at most 2 s lost after an interruption (SEQ02). */
 const SAVE_INTERVAL_MS = 2_000;
@@ -86,12 +88,17 @@ export class TrialSession {
 	constructor(private readonly deps: TrialSessionDependencies) {}
 
 	/**
-	 * US01, US09: a standard or custom trial. Without a choice, the last pauses and launch
+	 * US01, US09: a standard or custom trial of the named discipline, which must be playable.
+	 * Without a choice, the last pauses and launch
 	 * settings of the discipline are used (RG25, US09 CA4). Custom settings out of bounds are
 	 * refused before anything starts (RG15).
 	 */
-	start(options: { pauses?: PreparationPauses; launch?: LaunchSettings } = {}): void {
-		const { discipline, random, ids, wallClock, clock } = this.deps;
+	launch(
+		name: DisciplineName,
+		options: { pauses?: PreparationPauses; launch?: LaunchSettings } = {}
+	): void {
+		const { random, ids, wallClock, clock } = this.deps;
+		const discipline = this.#discipline(name);
 		const current = this.deps.settings.current;
 		const standard = discipline.standardFormat();
 		const launch = options.launch ?? current.launchFor(discipline.name, standard);
@@ -114,6 +121,7 @@ export class TrialSession {
 				format,
 				pauses,
 				displayPattern: this.displayPattern,
+				contentLanguage: null,
 				items: discipline.draw(format.itemCount, random),
 				startedAt: wallClock.now()
 			},
@@ -239,7 +247,8 @@ export class TrialSession {
 		const recalling = this.current;
 		if (recalling?.phase !== 'recalling') return;
 		const last = recalling.items.length - 1;
-		recalling.recall.select(Math.min(last, Math.max(0, recalling.recall.selected + delta)));
+		const recall = this.#sequenceRecall(recalling);
+		recall.select(Math.min(last, Math.max(0, recall.selected + delta)));
 		this.#syncRecall(recalling);
 	}
 
@@ -258,9 +267,17 @@ export class TrialSession {
 		this.#editRecall((recall) => recall.remove());
 	}
 
-	/** Format of a standard trial, shown on the launch screen (RG01). */
-	get standardFormat(): Format {
-		return this.deps.discipline.standardFormat();
+	/** Format of a standard trial of the discipline, shown on the launch screen (RG01). */
+	standardFormatOf(name: DisciplineName): Format {
+		return this.#discipline(name).standardFormat();
+	}
+
+	/**
+	 * The session only drives digit trials for now: Numbers is the only playable discipline, so
+	 * the catalog entry is read as one.
+	 */
+	#discipline(name: DisciplineName): Discipline<Digit, Digit> {
+		return this.deps.catalog.get(name) as Discipline<Digit, Digit>;
 	}
 
 	/**
@@ -355,7 +372,7 @@ export class TrialSession {
 		this.#cancelPending = this.deps.scheduler.after(delayMs, task);
 	}
 
-	#syncNavigation(memorizing: MemorizingTrial): void {
+	#syncNavigation(memorizing: MemorizingTrial<Digit, Digit>): void {
 		this.groupIndex = memorizing.navigation.current;
 		this.groupCount = memorizing.navigation.groupCount;
 		this.group = memorizing.currentGroup();
@@ -365,12 +382,20 @@ export class TrialSession {
 	#editRecall(edit: (recall: SequenceRecall) => void): void {
 		const recalling = this.current;
 		if (recalling?.phase !== 'recalling') return;
-		edit(recalling.recall);
+		edit(this.#sequenceRecall(recalling));
 		this.#syncRecall(recalling);
 	}
 
-	#syncRecall(recalling: RecallingTrial): void {
+	/** The grid of a sequence discipline; the session only drives those for now. */
+	#sequenceRecall(recalling: RecallingTrial<Digit, Digit>): SequenceRecall {
+		if (!(recalling.recall instanceof SequenceRecall)) {
+			throw new Error(`The ${recalling.disciplineName} recall is not a sequence recall`);
+		}
+		return recalling.recall;
+	}
+
+	#syncRecall(recalling: RecallingTrial<Digit, Digit>): void {
 		this.answers = recalling.recall.answers();
-		this.selected = recalling.recall.selected;
+		this.selected = this.#sequenceRecall(recalling).selected;
 	}
 }

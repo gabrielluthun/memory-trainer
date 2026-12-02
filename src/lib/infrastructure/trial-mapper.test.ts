@@ -1,7 +1,10 @@
+import type { SequenceRecall } from '../domain/recall/sequence-recall';
 import { describe, expect, it } from 'vitest';
 import { FakeMonotonicClock } from '../../../tests/fakes/fake-monotonic-clock';
+import type { ContentLanguage, Discipline, DisciplineName } from '../domain/disciplines/discipline';
 import { NumbersDiscipline } from '../domain/disciplines/numbers';
 import { PausedBeforeMemorization } from '../domain/trial/trial';
+import { as, createAccount, createDatabase } from '../../../tests/db/support/database';
 import { TrialMapper } from './trial-mapper';
 
 const completedTrial = () => {
@@ -14,6 +17,7 @@ const completedTrial = () => {
 			format: { itemCount: 2, memorizationMs: 60_000, recallMs: 240_000 },
 			pauses: { beforeMemorizationMs: 0, beforeRecallMs: 0 },
 			displayPattern: [2],
+			contentLanguage: null,
 			items: [7, 0],
 			startedAt: new Date('2026-11-22T10:00:00Z')
 		},
@@ -21,7 +25,7 @@ const completedTrial = () => {
 	).startMemorization();
 	clock.advance(40_000);
 	const recalling = memorizing.finishMemorization().startRecall();
-	recalling.recall.type(7);
+	(recalling.recall as SequenceRecall).type(7);
 	clock.advance(30_000);
 	return recalling.finishRecall();
 };
@@ -37,6 +41,7 @@ const abandonedTrial = () => {
 			format: { itemCount: 2, memorizationMs: 60_000, recallMs: 240_000 },
 			pauses: { beforeMemorizationMs: 0, beforeRecallMs: 0 },
 			displayPattern: [2],
+			contentLanguage: null,
 			items: [7, 0],
 			startedAt: new Date('2026-11-22T10:00:00Z')
 		},
@@ -44,7 +49,7 @@ const abandonedTrial = () => {
 	).startMemorization();
 	clock.advance(40_000);
 	const recalling = memorizing.finishMemorization().startRecall();
-	recalling.recall.type(7);
+	(recalling.recall as SequenceRecall).type(7);
 	clock.advance(10_000);
 	return recalling.abandon().keepOutOfStats();
 };
@@ -63,6 +68,7 @@ describe('TrialMapper', () => {
 			memorization_ms: 40_000,
 			recall_ms: 30_000,
 			score: 1,
+			content_language: null,
 			items: [
 				{ position: 1, expected_digit: 7, answered_digit: 7, is_correct: true },
 				{ position: 2, expected_digit: 0, answered_digit: null, is_correct: false }
@@ -88,6 +94,7 @@ describe('TrialMapper', () => {
 			itemCount: 2,
 			score: 1,
 			memorizationMs: 40_000,
+			recallMs: 30_000,
 			rejected: false
 		});
 	});
@@ -121,6 +128,154 @@ describe('TrialMapper', () => {
 				{ position: 2, expected_digit: 0, answered_digit: null, is_correct: null }
 			]
 		});
+	});
+});
+
+describe('TrialMapper — round trip of a Numbers trial, unchanged', () => {
+	it('keeps the digit columns and a null language, and reads the detail back', () => {
+		const mapper = new TrialMapper();
+
+		const record = mapper.toRecord(completedTrial());
+
+		expect(record.content_language).toBeNull();
+		expect(record.items[0]).toEqual({
+			position: 1,
+			expected_digit: 7,
+			answered_digit: 7,
+			is_correct: true
+		});
+		expect(mapper.toDetail(record).results).toEqual([
+			{ position: 1, expected: 7, answer: 7, correct: true },
+			{ position: 2, expected: 0, answer: null, correct: false }
+		]);
+	});
+});
+
+/** A discipline of text items, to follow the trial up to its stored form. */
+const textDiscipline = (name: DisciplineName): Discipline<string, string> => ({
+	name,
+	standardFormat: () => ({ itemCount: 2, memorizationMs: 60_000, recallMs: 240_000 }),
+	draw: () => [],
+	createRecall: () => ({ answers: () => ['', 'x'] }),
+	score: (items, answers) =>
+		items.map((expected, index) => ({
+			position: index + 1,
+			expected,
+			answer: answers[index] ?? null,
+			correct: answers[index] === expected
+		}))
+});
+
+const completedTextTrial = (
+	name: DisciplineName,
+	items: string[],
+	contentLanguage: ContentLanguage | null
+) => {
+	const clock = new FakeMonotonicClock();
+	const memorizing = PausedBeforeMemorization.begin(
+		{
+			id: '8e2a6f10-3c4b-4d5e-9f60-7a8b9c0d1e2f',
+			discipline: textDiscipline(name),
+			mode: 'standard',
+			format: { itemCount: 2, memorizationMs: 60_000, recallMs: 240_000 },
+			pauses: { beforeMemorizationMs: 0, beforeRecallMs: 0 },
+			displayPattern: [1],
+			contentLanguage,
+			items,
+			startedAt: new Date('2026-11-22T10:00:00Z')
+		},
+		clock
+	).startMemorization();
+	clock.advance(10_000);
+	const recalling = memorizing.finishMemorization().startRecall();
+	clock.advance(5_000);
+	return recalling.finishRecall();
+};
+
+describe('TrialMapper — the detail table of each discipline (data dictionary)', () => {
+	it('Cards — writes expected_card and answered_card, no language', () => {
+		const record = new TrialMapper().toRecord(completedTextTrial('cards', ['AS', 'xx'], null));
+
+		expect(record).toMatchObject({ discipline: 'cards', content_language: null });
+		expect(record.items).toEqual([
+			{ position: 1, expected_card: 'AS', answered_card: null, is_correct: false },
+			{ position: 2, expected_card: 'xx', answered_card: 'x', is_correct: false }
+		]);
+	});
+
+	it('Images — writes expected_image and answered_image', () => {
+		const record = new TrialMapper().toRecord(completedTextTrial('images', ['cat', 'dog'], null));
+
+		expect(record.items[0]).toEqual({
+			position: 1,
+			expected_image: 'cat',
+			answered_image: null,
+			is_correct: false
+		});
+	});
+
+	it('RG05 — Words writes expected_word, answered_word and the language of the content', () => {
+		const record = new TrialMapper().toRecord(completedTextTrial('words', ['pomme', 'x'], 'fr'));
+
+		expect(record.content_language).toBe('fr');
+		expect(record.items).toEqual([
+			{ position: 1, expected_word: 'pomme', answered_word: null, is_correct: false },
+			{ position: 2, expected_word: 'x', answered_word: 'x', is_correct: true }
+		]);
+	});
+
+	it('RG43 — a word left blank is stored as no answer, and the database accepts the trial', async () => {
+		const record = new TrialMapper().toRecord(completedTextTrial('words', ['pomme', 'x'], 'fr'));
+
+		expect(record.items).toEqual([
+			{ position: 1, expected_word: 'pomme', answered_word: null, is_correct: false },
+			{ position: 2, expected_word: 'x', answered_word: 'x', is_correct: true }
+		]);
+		const remote = await createDatabase();
+		await createAccount(remote, 'owner-1');
+		const answer = await as(remote, 'authenticated', 'owner-1', () =>
+			remote.query<{ submit_trial: string }>('SELECT submit_trial($1::jsonb)', [
+				JSON.stringify(record)
+			])
+		);
+		expect(answer.rows[0].submit_trial).toBe('inserted');
+		await remote.close();
+	});
+
+	it('RG19 — a Words trial received from the Data API comes back in its stored form', () => {
+		const record = new TrialMapper().fromApi({
+			trial_id: 'remote-w',
+			sequence_number: 3,
+			discipline: 'words',
+			mode: 'standard',
+			status: 'completed',
+			started_at: '2026-11-21T10:00:00+00:00',
+			item_count: 2,
+			memorization_limit_ms: 60_000,
+			recall_limit_ms: 240_000,
+			memorization_ms: 41_000,
+			recall_ms: 90_000,
+			score: 1,
+			content_language: 'en',
+			trial_items: [
+				{
+					position: 2,
+					is_correct: false,
+					trial_items_words: { expected_word: 'tree', answered_word: null }
+				},
+				{
+					position: 1,
+					is_correct: true,
+					trial_items_words: [{ expected_word: 'house', answered_word: 'house' }]
+				}
+			]
+		});
+
+		expect(record.content_language).toBe('en');
+		expect(record.items).toEqual([
+			{ position: 1, expected_word: 'house', answered_word: 'house', is_correct: true },
+			{ position: 2, expected_word: 'tree', answered_word: null, is_correct: false }
+		]);
 	});
 });
 
@@ -166,6 +321,7 @@ describe('TrialMapper — trials received from the Data API (SEQ05)', () => {
 			memorization_ms: 41_000,
 			recall_ms: 90_000,
 			score: 1,
+			content_language: null,
 			items: [
 				{ position: 1, expected_digit: 4, answered_digit: 4, is_correct: true },
 				{ position: 2, expected_digit: 7, answered_digit: null, is_correct: false }

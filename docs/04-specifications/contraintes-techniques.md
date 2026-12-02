@@ -6,7 +6,7 @@ Données vérifiées le **2026-11-20**. À revérifier au sprint 0.
 
 ## En bref
 
-- **Les offres gratuites suffisent largement** pour un seul utilisateur : l'usage mensuel reste très en dessous de chaque limite, et le stockage tient plus de 20 ans.
+- **Les offres gratuites suffisent largement** pour un seul utilisateur : l'usage mensuel reste très en dessous de chaque limite, et le stockage tient au moins 15 ans.
 - **Deux services se mettent en veille** après une période d'inactivité (Neon et Hanko), mais **se réveillent seuls** à la première requête. Après une longue pause, la première connexion est donc un peu plus lente, sans aucune action manuelle.
 - **La synchronisation ne peut pas tourner en arrière-plan** sur Safari et Firefox : elle se fait quand l'application est ouverte.
 - **Sur iPhone et iPad, l'application doit être installée** sur l'écran d'accueil pour que ses données locales ne soient pas effacées.
@@ -16,7 +16,7 @@ Données vérifiées le **2026-11-20**. À revérifier au sprint 0.
 
 | Service | Limite gratuite | Usage estimé | Si la limite est dépassée |
 |---|---|---|---|
-| **Neon** : stockage | 1 Go par projet | Environ 30 à 45 Mo par an (voir section 2) | Base en lecture seule ou calcul coupé jusqu'au mois suivant |
+| **Neon** : stockage | 1 Go par projet | Environ 40 à 65 Mo par an (voir section 2) | Base en lecture seule ou calcul coupé jusqu'au mois suivant |
 | **Neon** : calcul | 100 heures de calcul par mois ; veille après 5 minutes sans requête | Quelques heures par mois (séances, synchronisation, sauvegarde) | Calcul coupé jusqu'au mois suivant |
 | **Neon** : transfert | 5 Go par mois | Quelques Mo par mois | Calcul coupé jusqu'au mois suivant |
 | **Neon** : restauration | Historique de **6 heures** seulement | — | Au-delà, seule notre sauvegarde externe (ES17) permet de restaurer |
@@ -33,13 +33,20 @@ Conséquences pour la conception :
 
 ## 2. Volume de données
 
-Estimation à confirmer avec le MCD (S8).
+Mesuré le 2026-12-02 sur la base locale des tests (PGlite, même format de stockage que PostgreSQL) : 500 essais standard par discipline, envoyés par `submit_trial`. La taille compte l'essai, ses éléments et sa table de détail, index compris.
+
+| Discipline | Éléments | Taille d'un essai | Essais dans 1 Go |
+|---|---|---|---|
+| Numbers | 80 | **17,4 Kio** | Environ 60 000 |
+| Cards | 52 | **16,8 Kio** | Environ 62 000 |
+| Images | 30 | **11,0 Kio** | Environ 95 000 |
+| Words | 50 | **13,8 Kio** | Environ 76 000 |
 
 | Hypothèse | Volume |
 |---|---|
-| Un essai Numbers standard (80 éléments, une ligne par élément pour l'analyse des erreurs, index compris) | Environ **12 Ko** au plus |
-| 10 essais par jour, tous les jours | Environ **30 à 45 Mo par an** |
-| Capacité de Neon (1 Go) | Plus de **20 ans** à ce rythme |
+| Un élément d'essai | Environ 110 octets dans `trial_items`, autant dans sa table de détail |
+| 10 essais par jour, tous les jours | Environ **40 à 65 Mo par an** selon les disciplines |
+| Capacité de Neon (1 Go) | **15 à 24 ans** à ce rythme |
 | Images, visages, listes de mots et de prénoms | **Hors de la base** : fichiers statiques, décidés avant le lot 2 |
 
 Cloudflare Pages limite le site à **20 000 fichiers de 25 Mo au plus**. Les banques d'images et de visages (lots 2 et 3) devront respecter cette limite, ou être placées dans R2.
@@ -72,7 +79,7 @@ ENF09 vise les deux dernières versions de Chrome, Safari (macOS et iOS), Firefo
 | Fermer l'inscription dans Hanko Cloud | ES01 ; la parade en base s'applique de toute façon |
 | Brancher les clés publiques (JWKS) de Hanko sur la Data API de Neon | Hanko est absent de la liste de Neon : configuration générique, sans guide |
 | Délai de réveil de Neon et de Hanko après une pause | Confort de la première connexion ; aucun impact sur les données |
-| Place prise par les tables internes dans la base | Estimer précisément la marge de stockage |
+| Place prise par les tables internes dans la base | Estimer précisément la marge de stockage ; la taille d'un essai est mesurée (section 2) |
 
 ## Sources
 

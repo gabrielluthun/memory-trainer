@@ -56,7 +56,7 @@ describe('authenticated: each owner only sees their own rows', () => {
 
 	it('everyone signed in reads the disciplines (reference data)', async () => {
 		await as(db, 'authenticated', 'stranger', async () => {
-			expect(await count('SELECT * FROM disciplines')).toBe(1);
+			expect(await count('SELECT * FROM disciplines')).toBe(4);
 		});
 	});
 

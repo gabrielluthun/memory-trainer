@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import { getApp } from '#lib/app-container.ts';
 	import { onMount } from 'svelte';
 	import AppHeader from '#lib/presentation/components/app-header.svelte';
@@ -15,24 +16,32 @@
 	} from '#lib/presentation/custom-duration.ts';
 	import { formatCountdown } from '#lib/presentation/format.ts';
 	import { m } from '#lib/paraglide/messages.js';
+	import type { PageProps } from './$types';
 
+	let { data }: PageProps = $props();
+	// The route is only reached for a playable discipline (+page.ts); the page is mounted again
+	// for each address, so the name does not change during its life.
+	// svelte-ignore state_referenced_locally
+	const discipline = data.discipline;
 	const app = getApp();
-	const standard = app.session.standardFormat;
+	const standard = app.session.standardFormatOf(discipline);
 	let starting = $state(false);
 
 	// The last pauses, mode and custom settings of Numbers are proposed (RG25, US09 CA4).
-	let pauses = $state(app.settings.current.pausesFor('numbers'));
+	let pauses = $state(app.settings.current.pausesFor(discipline));
 	let mode = $state<Mode>('standard');
 	let itemCountText = $state('');
 	let durationText = $state('');
 	let changed = false;
 
 	function proposeLastLaunch() {
-		const launch = app.settings.current.launchFor('numbers', standard);
-		pauses = app.settings.current.pausesFor('numbers');
+		const launch = app.settings.current.launchFor(discipline, standard);
+		pauses = app.settings.current.pausesFor(discipline);
 		mode = launch.mode;
 		itemCountText = String(launch.custom.itemCount);
 		durationText = formatDurationField(launch.custom.memorizationMs / 1_000);
+		// "Mode personnalisé" on a card of the Disciplines page opens the launch in that mode.
+		if (page.url.searchParams.get('mode') === 'custom') mode = 'custom';
 	}
 	proposeLastLaunch();
 
@@ -113,11 +122,11 @@
 		starting = true;
 		await app.ready;
 		// In standard mode, the custom settings kept are the last valid ones (US09 CA4).
-		const last = app.settings.current.launchFor('numbers', standard).custom;
+		const last = app.settings.current.launchFor(discipline, standard).custom;
 		const custom = customValid
 			? { itemCount: itemCount ?? 0, memorizationMs: (durationS ?? 0) * 1_000 }
 			: last;
-		app.session.start({ pauses, launch: { mode, custom } });
+		app.session.launch(discipline, { pauses, launch: { mode, custom } });
 		await goto(resolve('/trial'));
 	}
 

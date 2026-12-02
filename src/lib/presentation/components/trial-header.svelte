@@ -1,10 +1,20 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { m } from '../../paraglide/messages';
+	import type { DisciplineName } from '../../domain/disciplines/discipline';
+	import { lookOf } from '../disciplines';
 
 	type Step = 'paused-before-memorization' | 'memorizing' | 'paused-before-recall' | 'recalling';
 
-	let { phase, mode, status }: { phase: Step; mode: string; status: Snippet } = $props();
+	let {
+		discipline,
+		phase,
+		mode,
+		status
+	}: { discipline: DisciplineName; phase: Step; mode: string; status: Snippet } = $props();
+
+	// The edge takes the colour of the discipline of the trial.
+	const look = $derived(lookOf(discipline));
 
 	const steps: { phase: Step; label: () => string }[] = [
 		{ phase: 'paused-before-memorization', label: m.step_pause },
@@ -15,9 +25,9 @@
 	const currentIndex = $derived(steps.findIndex((step) => step.phase === phase));
 </script>
 
-<header class="trial-header">
+<header class="trial-header" style:--edge={look.edge}>
 	<div class="title">
-		<strong>Numbers</strong>
+		<strong>{look.label}</strong>
 		<span class="badge">{mode === 'standard' ? m.mode_standard() : m.mode_custom()}</span>
 	</div>
 	<ol class="steps" aria-label={m.trial_steps()}>
@@ -43,8 +53,15 @@
 		align-items: center;
 		gap: 2rem;
 		padding: 0.9rem 2.5rem;
-		background: var(--sheet);
-		border-bottom: 1px solid var(--line);
+		/* Black in both themes; the edge below is the colour of the discipline (mock-up 04). */
+		background: var(--head);
+		border-bottom: 5px solid var(--edge);
+		color: #ffffff;
+	}
+	.badge {
+		border-color: #3a3f58;
+		background: #1c2033;
+		color: #e4e7f3;
 	}
 	.title {
 		display: flex;
@@ -59,7 +76,7 @@
 		margin: 0 0 0 1.5rem;
 		padding: 0;
 		list-style: none;
-		color: var(--ink-faint);
+		color: #8f94ab;
 		font-weight: 700;
 	}
 	.steps li {
@@ -70,25 +87,28 @@
 	.steps li + li::before {
 		content: '—';
 		margin-right: 0.4rem;
-		color: var(--line);
+		color: #3a3f58;
 	}
 	.pill {
 		padding: 0.35rem 0.9rem;
 		border-radius: 999px;
 	}
 	.steps li.done {
-		color: var(--ink-muted);
+		color: #c9cde0;
 	}
 	.steps li.current .pill {
-		background: var(--pen-wash);
-		color: var(--pen);
+		background: var(--edge);
+		color: #ffffff;
 	}
 	.status {
 		margin-left: auto;
 		display: flex;
 		align-items: baseline;
 		gap: 1rem;
-		color: var(--ink-muted);
+		color: #c9cde0;
+	}
+	.status :global(.button-quiet) {
+		color: #c9cde0;
 	}
 	@media (max-width: 900px) {
 		.trial-header {

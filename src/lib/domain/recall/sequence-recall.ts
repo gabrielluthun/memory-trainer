@@ -1,11 +1,12 @@
 import type { Digit } from '../disciplines/numbers';
+import type { RecallInput } from './recall-input';
 
 /**
  * Recall grid of a sequence discipline (RG10): one cell per item, a selected cell,
  * the typed digit goes into it and the selection moves on. Backspace, insert (+) and
  * remove (−) fix an omission without retyping the rest (US08). The grid keeps its size.
  */
-export class SequenceRecall {
+export class SequenceRecall implements RecallInput<Digit> {
 	private readonly cells: (Digit | null)[];
 	selected = 0;
 

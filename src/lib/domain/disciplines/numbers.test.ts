@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SeededRandomSource } from '../../../../tests/fakes/seeded-random-source';
 import { NumbersDiscipline } from './numbers';
+import { SequenceRecall } from '../recall/sequence-recall';
 import type { RandomSource } from '../random';
 
 /** Returns the given values in order: draws become hand-checkable. */
@@ -64,5 +65,12 @@ describe('NumbersDiscipline', () => {
 			false,
 			false
 		]);
+	});
+
+	it('NumbersDiscipline.createRecall returns a SequenceRecall of the item count', () => {
+		const recall = numbers.createRecall(5);
+
+		expect(recall).toBeInstanceOf(SequenceRecall);
+		expect(recall.answers()).toEqual([null, null, null, null, null]);
 	});
 });

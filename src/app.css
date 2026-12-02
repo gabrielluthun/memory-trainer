@@ -1,5 +1,6 @@
 /*
- * Visual identity "Cahier de correction" (docs/04-specifications/maquettes/mockups.md).
+ * Visual identity "Cahier de correction" (docs/04-specifications/maquettes/mockups.md), under the
+ * "plateforme" identity of 0.2: black header, edge and main action in the colour of the discipline.
  * Each colour has a fixed role, in both themes. Fonts are self-hosted (ADR 0020).
  */
 
@@ -51,6 +52,12 @@
 	--custom: #5e45a8;
 	--waiting: #8f5b00;
 
+	/* Platform: header, edge under it (outside a trial), main action, active tab. */
+	--head: #0b0d14;
+	--band: #2a2350;
+	--disc: #4f5bd5;
+	--tab: #8f83f5;
+
 	--ink-muted: color-mix(in srgb, var(--ink) 65%, var(--paper));
 	--ink-faint: color-mix(in srgb, var(--ink) 40%, var(--paper));
 	--line: color-mix(in srgb, var(--ink) 14%, var(--paper));
@@ -70,8 +77,8 @@
 	:root {
 		color-scheme: dark;
 		--ink: #e4eaf5;
-		--paper: #0e1525;
-		--sheet: #152036;
+		--paper: #0f1220;
+		--sheet: #1a1e2e;
 		--pen: #93b2ff;
 		--correction: #ff7b7b;
 		--right: #62d49c;
@@ -140,9 +147,10 @@ button {
 	text-decoration: none;
 	cursor: pointer;
 }
+/* Main action: the colour of the discipline (--disc), the platform blue outside a discipline. */
 .button-primary {
-	background: var(--ink);
-	color: var(--paper);
+	background: var(--disc);
+	color: #ffffff;
 }
 .button-secondary {
 	background: var(--sheet);

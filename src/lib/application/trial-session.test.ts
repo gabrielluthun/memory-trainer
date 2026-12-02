@@ -4,6 +4,8 @@ import { FakeScheduler } from '../../../tests/fakes/fake-scheduler';
 import { InMemoryTrialRepository } from '../../../tests/fakes/in-memory-trial-repository';
 import { SeededRandomSource } from '../../../tests/fakes/seeded-random-source';
 import { NumbersDiscipline, type Digit } from '../domain/disciplines/numbers';
+import { DisciplineCatalog } from './discipline-catalog';
+import type { SequenceRecall } from '../domain/recall/sequence-recall';
 import { Settings } from '../domain/settings/settings';
 import type { LaunchSettings } from '../domain/settings/settings';
 import type { PreparationPauses } from '../domain/trial/trial';
@@ -38,7 +40,7 @@ beforeEach(() => {
 	};
 	let id = 0;
 	session = new TrialSession({
-		discipline: new NumbersDiscipline(),
+		catalog: new DisciplineCatalog({ numbers: new NumbersDiscipline() }),
 		clock,
 		wallClock: { now: () => new Date('2026-11-22T10:00:00Z') },
 		random: new SeededRandomSource(7),
@@ -49,9 +51,45 @@ beforeEach(() => {
 	});
 });
 
+describe('TrialSession — recall input', () => {
+	it('refuses a recall that is not a sequence recall, with an explicit error', () => {
+		class OtherRecall extends NumbersDiscipline {
+			override createRecall(): SequenceRecall {
+				return { answers: () => [] } as unknown as SequenceRecall;
+			}
+		}
+		const other = new TrialSession({
+			catalog: new DisciplineCatalog({ numbers: new OtherRecall() }),
+			clock,
+			wallClock: { now: () => new Date('2026-11-22T10:00:00Z') },
+			random: new SeededRandomSource(7),
+			ids: { next: () => 'other' },
+			scheduler,
+			repository,
+			settings
+		});
+		other.launch('numbers');
+
+		expect(() => scheduler.advance(60_000)).toThrow('not a sequence recall');
+	});
+});
+
+describe('TrialSession — catalog', () => {
+	it('TrialSession launches the discipline given by its name', () => {
+		session.launch('numbers');
+
+		expect(session.current).toMatchObject({ disciplineName: 'numbers' });
+	});
+
+	it('refuses to launch a discipline that is not playable yet', () => {
+		expect(() => session.launch('cards')).toThrow('cards');
+		expect(session.current).toBeNull();
+	});
+});
+
 describe('TrialSession — US01, a standard Numbers trial', () => {
 	it('RG01, RG02 — starts a standard trial of 80 digits, memorization first', () => {
-		session.start();
+		session.launch('numbers');
 		scheduler.advance(0);
 
 		expect(session.current?.phase).toBe('memorizing');
@@ -60,15 +98,15 @@ describe('TrialSession — US01, a standard Numbers trial', () => {
 	});
 
 	it('RG21 — draws a new sequence for each trial', () => {
-		session.start();
+		session.launch('numbers');
 		const first = session.current?.items;
-		session.start();
+		session.launch('numbers');
 
 		expect(session.current?.items).not.toEqual(first);
 	});
 
 	it('RG01 — stops the memorization by itself after 1 minute, then starts the recall', () => {
-		session.start();
+		session.launch('numbers');
 
 		scheduler.advance(59_999);
 		expect(session.current?.phase).toBe('memorizing');
@@ -81,7 +119,7 @@ describe('TrialSession — US01, a standard Numbers trial', () => {
 	it('RG01 — a timer firing early never stops the memorization before 1 minute', () => {
 		const early = new FakeScheduler(clock);
 		const earlySession = new TrialSession({
-			discipline: new NumbersDiscipline(),
+			catalog: new DisciplineCatalog({ numbers: new NumbersDiscipline() }),
 			clock,
 			wallClock: { now: () => new Date('2026-11-22T10:00:00Z') },
 			random: new SeededRandomSource(7),
@@ -93,7 +131,7 @@ describe('TrialSession — US01, a standard Numbers trial', () => {
 			repository,
 			settings
 		});
-		earlySession.start();
+		earlySession.launch('numbers');
 
 		early.advance(59_999);
 		expect(earlySession.current?.phase).toBe('memorizing');
@@ -103,7 +141,7 @@ describe('TrialSession — US01, a standard Numbers trial', () => {
 	});
 
 	it('RG08 — the practitioner can finish the memorization earlier', () => {
-		session.start();
+		session.launch('numbers');
 		scheduler.advance(21_450);
 
 		session.finishMemorization();
@@ -114,7 +152,7 @@ describe('TrialSession — US01, a standard Numbers trial', () => {
 	});
 
 	it('RG08 — finishing early cancels the automatic stop', () => {
-		session.start();
+		session.launch('numbers');
 		scheduler.advance(10_000);
 		session.finishMemorization();
 
@@ -124,7 +162,7 @@ describe('TrialSession — US01, a standard Numbers trial', () => {
 	});
 
 	it('RG10 — typed digits fill the grid and move the selection', () => {
-		session.start();
+		session.launch('numbers');
 		scheduler.advance(0);
 		session.finishMemorization();
 		scheduler.advance(0);
@@ -137,7 +175,7 @@ describe('TrialSession — US01, a standard Numbers trial', () => {
 	});
 
 	it('RG01, RG12 — stops the recall by itself after 4 minutes, scores and stores the trial', async () => {
-		session.start();
+		session.launch('numbers');
 		scheduler.advance(0);
 		session.finishMemorization();
 		scheduler.advance(0);
@@ -155,7 +193,7 @@ describe('TrialSession — US01, a standard Numbers trial', () => {
 	});
 
 	it('RG12 — the practitioner can finish the recall earlier; the trial is stored once', async () => {
-		session.start();
+		session.launch('numbers');
 		scheduler.advance(0);
 		session.finishMemorization();
 		scheduler.advance(30_000);
@@ -173,7 +211,7 @@ describe('TrialSession — US01, a standard Numbers trial', () => {
 			repository.closed.push(trial);
 			return new Promise<void>((resolve) => (stored = resolve));
 		};
-		session.start();
+		session.launch('numbers');
 		scheduler.advance(0);
 		session.finishMemorization();
 		scheduler.advance(0);
@@ -193,7 +231,7 @@ describe('TrialSession — US01, a standard Numbers trial', () => {
 	});
 
 	it('RG19 — the stored trial is dated by the device clock', async () => {
-		session.start();
+		session.launch('numbers');
 		scheduler.advance(0);
 		session.finishMemorization();
 		scheduler.advance(0);
@@ -208,7 +246,7 @@ describe('TrialSession — US01, a standard Numbers trial', () => {
 describe('TrialSession — US07, navigating and finishing the memorization', () => {
 	const at = new Date('2026-11-22T11:00:00Z');
 	const memorizing = () => {
-		session.start();
+		session.launch('numbers');
 		scheduler.advance(0);
 	};
 
@@ -263,7 +301,7 @@ describe('TrialSession — US07, navigating and finishing the memorization', () 
 
 describe('TrialSession — choosing a recall cell', () => {
 	const recalling = () => {
-		session.start();
+		session.launch('numbers');
 		scheduler.advance(0);
 		session.finishMemorization();
 		scheduler.advance(0);
@@ -296,7 +334,7 @@ describe('TrialSession — choosing a recall cell', () => {
 
 describe('TrialSession — US08, fixing the recall', () => {
 	const recallingWith = (...digits: Digit[]) => {
-		session.start();
+		session.launch('numbers');
 		scheduler.advance(0);
 		session.finishMemorization();
 		scheduler.advance(0);
@@ -333,7 +371,7 @@ describe('TrialSession — US08, fixing the recall', () => {
 	});
 
 	it('US08 — outside the recall, the three gestures do nothing', () => {
-		session.start();
+		session.launch('numbers');
 		scheduler.advance(0);
 
 		session.backspace();
@@ -347,7 +385,7 @@ describe('TrialSession — US08, fixing the recall', () => {
 
 describe('TrialSession — launch screen', () => {
 	it('RG01 — gives the standard format of the discipline', () => {
-		expect(session.standardFormat).toEqual({
+		expect(session.standardFormatOf('numbers')).toEqual({
 			itemCount: 80,
 			memorizationMs: 60_000,
 			recallMs: 240_000
@@ -362,7 +400,7 @@ describe('TrialSession — US23, preparation pauses', () => {
 	});
 
 	it('US23 CA1, CA2 — counts down the chosen pause before showing the digits', () => {
-		session.start({ pauses: pauses(10_000, 0) });
+		session.launch('numbers', { pauses: pauses(10_000, 0) });
 
 		scheduler.advance(9_999);
 		expect(session.current?.phase).toBe('paused-before-memorization');
@@ -372,7 +410,7 @@ describe('TrialSession — US23, preparation pauses', () => {
 	});
 
 	it('US23 CA1, RG25 — the pauses chosen are kept for the next launch', () => {
-		session.start({ pauses: pauses(5_000, 20_000) });
+		session.launch('numbers', { pauses: pauses(5_000, 20_000) });
 
 		expect(settings.current.pausesFor('numbers')).toEqual(pauses(5_000, 20_000));
 	});
@@ -380,14 +418,14 @@ describe('TrialSession — US23, preparation pauses', () => {
 	it('RG25 — without a choice, uses the pauses of the settings', () => {
 		settings.current = Settings.defaults().withPauses('numbers', pauses(20_000, 0), new Date(0));
 
-		session.start();
+		session.launch('numbers');
 		scheduler.advance(19_999);
 
 		expect(session.current?.phase).toBe('paused-before-memorization');
 	});
 
 	it('US23 CA3 — the practitioner can cut a pause short, before memorization or before recall', () => {
-		session.start({ pauses: pauses(20_000, 20_000) });
+		session.launch('numbers', { pauses: pauses(20_000, 20_000) });
 
 		session.skipPause();
 		expect(session.current?.phase).toBe('memorizing');
@@ -399,7 +437,7 @@ describe('TrialSession — US23, preparation pauses', () => {
 	});
 
 	it('US23 CA3 — a pause cut short does not start the next phase a second time', () => {
-		session.start({ pauses: pauses(10_000, 0) });
+		session.launch('numbers', { pauses: pauses(10_000, 0) });
 		session.skipPause();
 		scheduler.advance(3_000);
 
@@ -410,7 +448,7 @@ describe('TrialSession — US23, preparation pauses', () => {
 	});
 
 	it('US23 CA5 — the pauses never count in the memorization and recall times', async () => {
-		session.start({ pauses: pauses(5_000, 10_000) });
+		session.launch('numbers', { pauses: pauses(5_000, 10_000) });
 		scheduler.advance(5_000);
 		scheduler.advance(20_000);
 		session.finishMemorization();
@@ -424,7 +462,7 @@ describe('TrialSession — US23, preparation pauses', () => {
 	});
 
 	it('US23 CA6 — abandoning during the first pause keeps nothing and asks nothing', () => {
-		session.start({ pauses: pauses(10_000, 0) });
+		session.launch('numbers', { pauses: pauses(10_000, 0) });
 
 		session.cancel();
 		scheduler.advance(600_000);
@@ -434,7 +472,7 @@ describe('TrialSession — US23, preparation pauses', () => {
 	});
 
 	it('US23 CA6 — once the digits are shown, cancel does nothing (abandon comes with US10)', () => {
-		session.start();
+		session.launch('numbers');
 		scheduler.advance(0);
 
 		session.cancel();
@@ -445,7 +483,7 @@ describe('TrialSession — US23, preparation pauses', () => {
 
 describe('TrialSession — US10, abandoning a trial (CU05)', () => {
 	const recallingWith = (...digits: Digit[]) => {
-		session.start();
+		session.launch('numbers');
 		scheduler.advance(0);
 		scheduler.advance(20_000);
 		session.finishMemorization();
@@ -455,7 +493,7 @@ describe('TrialSession — US10, abandoning a trial (CU05)', () => {
 	};
 
 	it('CU05 — abandoning stops the timers for good and waits for a choice', () => {
-		session.start();
+		session.launch('numbers');
 		scheduler.advance(0);
 		scheduler.advance(10_000);
 
@@ -472,7 +510,7 @@ describe('TrialSession — US10, abandoning a trial (CU05)', () => {
 			{ beforeMemorizationMs: 5_000, beforeRecallMs: 0 },
 			new Date('2026-11-22T12:00:00Z')
 		);
-		session.start();
+		session.launch('numbers');
 
 		session.abandon();
 
@@ -523,7 +561,7 @@ describe('TrialSession — US10, saving the ongoing trial (SEQ02, RG24)', () => 
 	const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 	const recalling = () => {
-		session.start();
+		session.launch('numbers');
 		scheduler.advance(0);
 		scheduler.advance(20_000);
 		session.finishMemorization();
@@ -536,7 +574,7 @@ describe('TrialSession — US10, saving the ongoing trial (SEQ02, RG24)', () => 
 			{ beforeMemorizationMs: 10_000, beforeRecallMs: 0 },
 			new Date('2026-11-22T12:00:00Z')
 		);
-		session.start();
+		session.launch('numbers');
 		scheduler.advance(5_000);
 		await flush();
 
@@ -544,7 +582,7 @@ describe('TrialSession — US10, saving the ongoing trial (SEQ02, RG24)', () => 
 	});
 
 	it('CU01 — saves the trial as soon as memorization starts', async () => {
-		session.start();
+		session.launch('numbers');
 		scheduler.advance(0);
 		await flush();
 
@@ -557,7 +595,7 @@ describe('TrialSession — US10, saving the ongoing trial (SEQ02, RG24)', () => 
 	});
 
 	it('SEQ02 — saves it again every 2 seconds', async () => {
-		session.start();
+		session.launch('numbers');
 		scheduler.advance(0);
 
 		scheduler.advance(2_000);
@@ -575,7 +613,7 @@ describe('TrialSession — US10, saving the ongoing trial (SEQ02, RG24)', () => 
 			{ beforeMemorizationMs: 0, beforeRecallMs: 10_000 },
 			new Date('2026-11-22T12:00:00Z')
 		);
-		session.start();
+		session.launch('numbers');
 		scheduler.advance(0);
 		scheduler.advance(15_500);
 
@@ -667,7 +705,7 @@ describe('TrialSession — US09, custom mode', () => {
 	});
 
 	it('US09 CA1, CA2 — a custom trial draws the number of digits chosen, timed as chosen', () => {
-		session.start({ launch: custom(10, 30_000) });
+		session.launch('numbers', { launch: custom(10, 30_000) });
 		scheduler.advance(0);
 
 		expect(session.current?.mode).toBe('custom');
@@ -683,7 +721,7 @@ describe('TrialSession — US09, custom mode', () => {
 	});
 
 	it('CU01 — the recall of a custom trial lasts 4 minutes', async () => {
-		session.start({ launch: custom(10, 30_000) });
+		session.launch('numbers', { launch: custom(10, 30_000) });
 		scheduler.advance(0);
 		scheduler.advance(30_000);
 
@@ -694,7 +732,7 @@ describe('TrialSession — US09, custom mode', () => {
 	});
 
 	it('US09 CA3 — a custom trial is stored as custom', async () => {
-		session.start({ launch: custom(10, 30_000) });
+		session.launch('numbers', { launch: custom(10, 30_000) });
 		scheduler.advance(0);
 		session.finishMemorization();
 		scheduler.advance(0);
@@ -706,7 +744,7 @@ describe('TrialSession — US09, custom mode', () => {
 	});
 
 	it('US09 CA4 — the mode and custom settings chosen are kept for the next launch', () => {
-		session.start({ launch: custom(12, 45_000) });
+		session.launch('numbers', { launch: custom(12, 45_000) });
 
 		expect(settings.current.launchFor('numbers', standard)).toEqual(custom(12, 45_000));
 	});
@@ -714,7 +752,7 @@ describe('TrialSession — US09, custom mode', () => {
 	it('US09 CA4 — without a choice, uses the last launch settings', () => {
 		settings.current = Settings.defaults().withLaunch('numbers', custom(5, 10_000), new Date(0));
 
-		session.start();
+		session.launch('numbers');
 		scheduler.advance(0);
 
 		expect(session.current?.mode).toBe('custom');
@@ -722,7 +760,7 @@ describe('TrialSession — US09, custom mode', () => {
 	});
 
 	it('US09 — the standard mode keeps the standard format, whatever the custom settings', () => {
-		session.start({
+		session.launch('numbers', {
 			launch: { mode: 'standard', custom: { itemCount: 5, memorizationMs: 10_000 } }
 		});
 		scheduler.advance(0);
@@ -732,7 +770,7 @@ describe('TrialSession — US09, custom mode', () => {
 	});
 
 	it('RG15 — refuses custom settings out of bounds, before anything starts', () => {
-		expect(() => session.start({ launch: custom(0, 30_000) })).toThrow(RangeError);
+		expect(() => session.launch('numbers', { launch: custom(0, 30_000) })).toThrow(RangeError);
 		expect(session.current).toBeNull();
 	});
 });
