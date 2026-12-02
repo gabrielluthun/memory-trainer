@@ -5,6 +5,7 @@
 	import { getApp } from '#lib/app-container.ts';
 	import { onMount } from 'svelte';
 	import AppHeader from '#lib/presentation/components/app-header.svelte';
+	import DisciplineSettings from '#lib/presentation/components/discipline-settings.svelte';
 	import PausePicker from '#lib/presentation/components/pause-picker.svelte';
 	import { CUSTOM_LIMITS } from '#lib/domain/format.ts';
 	import type { Mode } from '#lib/domain/trial/trial.ts';
@@ -51,6 +52,20 @@
 			if (!changed) proposeLastLaunch();
 		});
 	});
+
+	let settingsDialog: HTMLDialogElement | undefined = $state();
+	let settingsButton: HTMLButtonElement | undefined = $state();
+	const disciplineName = discipline.charAt(0).toUpperCase() + discipline.slice(1);
+
+	function openSettings() {
+		settingsDialog?.showModal();
+	}
+
+	// Escape closes the dialog natively; the focus goes back to the button either way.
+	function closeSettings() {
+		settingsDialog?.close();
+		settingsButton?.focus();
+	}
 
 	function choosePauses(update: Partial<typeof pauses>) {
 		changed = true;
@@ -131,7 +146,8 @@
 	}
 
 	function onkeydown(event: KeyboardEvent) {
-		if (event.key === 'Enter' && !event.repeat) {
+		// Enter inside the settings dialog must not start the trial.
+		if (event.key === 'Enter' && !event.repeat && !settingsDialog?.open) {
 			event.preventDefault();
 			void start();
 		}
@@ -149,6 +165,35 @@
 <main class="launch">
 	<a class="back" href={resolve('/')}><span aria-hidden="true">‹</span> {m.home()}</a>
 	<h1>{m.launch_title()}</h1>
+	<button
+		bind:this={settingsButton}
+		class="button button-secondary settings-button"
+		type="button"
+		onclick={openSettings}
+	>
+		{m.launch_settings()}
+	</button>
+
+	<dialog
+		bind:this={settingsDialog}
+		aria-labelledby="discipline-settings-title"
+		onclose={() => settingsButton?.focus()}
+	>
+		<h2 id="discipline-settings-title">
+			{m.discipline_settings_title({ discipline: disciplineName })}
+		</h2>
+		<DisciplineSettings
+			{discipline}
+			{pauses}
+			onpauses={(next: typeof pauses) => {
+				changed = true;
+				pauses = next;
+			}}
+		/>
+		<button class="button button-secondary" type="button" onclick={closeSettings}>
+			{m.update_close()}
+		</button>
+	</dialog>
 
 	<div class="columns">
 		<section aria-labelledby="mode-title">
@@ -281,13 +326,27 @@
 		max-width: 80rem;
 		padding: 2.5rem;
 	}
+	.settings-button {
+		margin-bottom: 2rem;
+	}
+	dialog {
+		width: min(42rem, calc(100% - 2rem));
+		padding: 1.5rem 2rem;
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+		background: var(--sheet);
+		color: var(--ink);
+	}
+	dialog::backdrop {
+		background: color-mix(in srgb, var(--ink) 45%, transparent);
+	}
 	.back {
 		color: var(--ink-muted);
 		text-decoration: none;
 		font-size: 1.1rem;
 	}
 	h1 {
-		margin: 2rem 0 2.5rem;
+		margin: 2rem 0 1.5rem;
 		font-size: 3rem;
 	}
 	.columns {
