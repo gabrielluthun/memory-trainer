@@ -201,3 +201,98 @@ test('wide screen — insert, remove and finish sit under the cells, above the c
 	expect(insert!.y).toBeLessThan(reserve!.y);
 	expect(finished!.y).toBeLessThan(reserve!.y);
 });
+
+// Cards result, detail and history: the corrected copy never shows a card code.
+
+/** A standard Cards trial: the first `right` cards placed right, the next one wrong, the rest blank. */
+async function playCardsTrial(page: Page, right: number) {
+	await page.goto('/train/cards');
+	await zeroPauses(page);
+	await page.getByRole('button', { name: 'Commencer' }).click();
+	await expect(page.getByText('Groupe 1 sur 18')).toBeVisible();
+	const names: string[] = [];
+	for (let group = 0; group < 18; group++) {
+		const group_ = await page
+			.locator('.track li.current img')
+			.evaluateAll((images) => images.map((image) => image.getAttribute('alt') ?? ''));
+		names.push(...group_);
+		if (group < 17) await page.keyboard.press('ArrowRight');
+	}
+	expect(names).toHaveLength(52);
+	await page.keyboard.press('Enter');
+	await expect(page.getByRole('heading', { name: 'Votre rappel' })).toBeVisible();
+	const place = async (name: string) => {
+		// On a phone, the cards to place show one suit at a time.
+		const tab = { pique: 'Piques', cœur: 'Cœurs', carreau: 'Carreaux', trèfle: 'Trèfles' }[
+			name.split(' de ')[1]
+		];
+		if ((await page.getByRole('tab').count()) > 0) {
+			await page.getByRole('tab', { name: tab }).click();
+		}
+		await page.getByRole('button', { name, exact: true }).click();
+	};
+	for (const name of names.slice(0, right)) await place(name);
+	// A wrong card: the one that belongs to the cell after the next.
+	await place(names[right + 1]);
+	await page.getByRole('button', { name: 'Finished' }).click();
+	await expect(
+		page.getByRole('heading', { name: new RegExp(`^${right}\\s*sur 52`) })
+	).toBeVisible();
+	return names;
+}
+
+test('US02 CA3 — the result counts the cards at the right position, wrong cards struck out with the right one in red', async ({
+	page
+}) => {
+	const names = await playCardsTrial(page, 20);
+
+	await expect(page).toHaveTitle(/Essai Cards/);
+	await expect(page.getByRole('heading', { name: 'Copie corrigée' })).toBeVisible();
+	await expect(page.getByLabel(`Case 1 : ${names[0]}, juste`)).toBeVisible();
+	await expect(page.getByLabel(`Case 21 : ${names[21]} au lieu de ${names[20]}`)).toBeVisible();
+	await expect(page.getByLabel(`Case 22 : vide, attendu ${names[21]}`)).toBeVisible();
+	// 13 cards per row on a computer, 8 on a phone.
+	await expect(page.getByLabel(/^Ligne 1 : (13 sur 13|8 sur 8)$/)).toBeVisible();
+
+	const wrong = page.locator('.cell.wrong');
+	await expect(wrong).toHaveCount(1);
+	await expect(wrong.locator('s')).toHaveText(/^\s*(10|[2-9AJQK])\s*[♠♥♦♣]\s*$/);
+	await expect(wrong.locator('.expected')).toHaveText(/^\s*(10|[2-9AJQK])\s*[♠♥♦♣]\s*$/);
+	await expect(page.locator('.cell.blank')).toHaveCount(31);
+
+	// A card code is never shown nor read as is ("TS" for the ten of spades).
+	const sheet = page.locator('section.sheet');
+	expect(await sheet.innerText()).not.toMatch(/\b[2-9TAJQK][SHDC]\b/);
+	const labels = await sheet
+		.locator('[aria-label]')
+		.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('aria-label') ?? ''));
+	for (const label of labels) expect(label).not.toMatch(/\b[2-9TAJQK][SHDC]\b/);
+});
+
+test('the history lists the Cards trial, filtered by Cards, and its detail opens', async ({
+	page
+}) => {
+	await playCardsTrial(page, 3);
+	await page.getByRole('link', { name: 'Historique' }).first().click();
+
+	await page.getByLabel('Discipline').selectOption({ label: 'Cards' });
+	const trials = page.getByRole('list', { name: 'Essais' }).getByRole('link');
+	await expect(trials).toHaveCount(1);
+	await expect(trials.first()).toContainText('3 / 52');
+
+	await page.getByLabel('Discipline').selectOption({ label: 'Numbers' });
+	await expect(trials).toHaveCount(0);
+
+	await page.getByLabel('Discipline').selectOption({ label: 'Cards' });
+	await trials.first().click();
+	await expect(page).toHaveTitle(/Essai Cards/);
+	await expect(page.getByRole('heading', { name: /^3\s*sur 52/ })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Copie corrigée' })).toBeVisible();
+	await expect(page.locator('.cell')).toHaveCount(52);
+});
+
+test('Rejouer launches Cards again', async ({ page }) => {
+	await playCardsTrial(page, 1);
+	await page.getByRole('link', { name: 'Rejouer' }).click();
+	await expect(page).toHaveURL(/\/train\/cards$/);
+});
