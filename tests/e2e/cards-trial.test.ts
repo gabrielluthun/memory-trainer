@@ -82,7 +82,6 @@ test('US02 CA2 — clicking a card places it in the selected cell and leaves an 
 		'aria-current',
 		'true'
 	);
-	const slots = page.locator('.reserve-slot');
 	const empty = page.locator('.reserve-slot.empty');
 	await expect(empty).toHaveCount(0);
 
@@ -91,8 +90,14 @@ test('US02 CA2 — clicking a card places it in the selected cell and leaves an 
 	await expect(page.getByRole('button', { name: 'Position 1 : As de pique' })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'As de pique', exact: true })).toHaveCount(0);
 	await expect(empty).toHaveCount(1);
-	await expect(empty.first()).not.toHaveAttribute('tabindex', /.*/);
-	await expect(slots.first()).toBeAttached();
+	// The empty slot is neither a button nor focusable.
+	await expect(empty.first()).toHaveJSProperty('tagName', 'SPAN');
+	expect(await empty.first().evaluate((slot) => (slot as HTMLElement).tabIndex)).toBe(-1);
+	// After the placing, the focus moved on to the next card of the suit, and cannot go to the slot.
+	const next = page.getByRole('button', { name: 'Deux de pique', exact: true });
+	await expect(next).toBeFocused();
+	await empty.first().focus();
+	await expect(next).toBeFocused();
 	await expect(page.getByRole('button', { name: 'Position 2', exact: true })).toHaveAttribute(
 		'aria-current',
 		'true'
@@ -144,4 +149,55 @@ test('wide screen — the four suits show in rows', async ({ page }) => {
 	await expect(page.getByRole('tab')).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'As de trèfle', exact: true })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Roi de pique', exact: true })).toBeVisible();
+});
+
+async function cellWidths(page: Page) {
+	const boxes = await page
+		.locator('.recall-cell')
+		.evaluateAll((cells) => cells.map((cell) => cell.getBoundingClientRect()));
+	return boxes;
+}
+
+async function startFullRecall(page: Page) {
+	await page.goto('/train/cards');
+	await zeroPauses(page);
+	await page.getByRole('button', { name: 'Commencer' }).click();
+	await expect(page.getByText('Groupe 1 sur 18')).toBeVisible();
+	await page.keyboard.press('Enter');
+	await expect(page.getByRole('heading', { name: 'Votre rappel' })).toBeVisible();
+}
+
+test('wide screen — the 52 cells have the same width, 26 on the first row', async ({ page }) => {
+	test.skip((page.viewportSize()?.width ?? 0) <= PHONE_WIDTH, 'phone: 8 per row');
+	await startFullRecall(page);
+	const boxes = await cellWidths(page);
+	expect(boxes).toHaveLength(52);
+	for (const box of boxes) expect(Math.abs(box.width - boxes[0].width)).toBeLessThan(0.5);
+	expect(boxes.filter((box) => Math.abs(box.top - boxes[0].top) < 1)).toHaveLength(26);
+	expect(boxes[26].top).toBeGreaterThan(boxes[0].top);
+	expect(Math.abs(boxes[51].top - boxes[26].top)).toBeLessThan(1);
+});
+
+test('mobile — the 52 cells have the same width, 8 per row', async ({ page }) => {
+	test.skip((page.viewportSize()?.width ?? 0) > PHONE_WIDTH, 'wide screen: 26 per row');
+	await startFullRecall(page);
+	const boxes = await cellWidths(page);
+	expect(boxes).toHaveLength(52);
+	for (const box of boxes) expect(Math.abs(box.width - boxes[0].width)).toBeLessThan(0.5);
+	expect(boxes.filter((box) => Math.abs(box.top - boxes[0].top) < 1)).toHaveLength(8);
+	const remove = await page.getByRole('button', { name: 'Supprimer la case' }).boundingBox();
+	const insert = await page.getByRole('button', { name: 'Insérer une case' }).boundingBox();
+	expect(remove?.height).toBeCloseTo(insert?.height ?? 0, 0);
+});
+
+test('wide screen — insert, remove and finish sit under the cells, above the cards to place', async ({
+	page
+}) => {
+	test.skip((page.viewportSize()?.width ?? 0) <= PHONE_WIDTH, 'phone: under the reserve');
+	await startCardsRecall(page);
+	const insert = await page.getByRole('button', { name: 'Insérer une case' }).boundingBox();
+	const finished = await page.getByRole('button', { name: 'Finished' }).boundingBox();
+	const reserve = await page.getByRole('heading', { name: 'Cartes à placer' }).boundingBox();
+	expect(insert!.y).toBeLessThan(reserve!.y);
+	expect(finished!.y).toBeLessThan(reserve!.y);
 });
