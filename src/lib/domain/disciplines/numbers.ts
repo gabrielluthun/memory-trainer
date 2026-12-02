@@ -1,5 +1,6 @@
 import type { RandomSource } from '../random';
 import type { Format } from '../format';
+import { SequenceRecall } from '../recall/sequence-recall';
 import type { Discipline, ItemResult } from './discipline';
 
 /** A digit from 0 to 9 (RG02). */
@@ -15,6 +16,10 @@ export class NumbersDiscipline implements Discipline<Digit, Digit> {
 
 	draw(count: number, random: RandomSource): Digit[] {
 		return Array.from({ length: count }, () => random.nextInt(10));
+	}
+
+	createRecall(itemCount: number): SequenceRecall {
+		return new SequenceRecall(itemCount);
 	}
 
 	score(items: Digit[], answers: (Digit | null)[]): ItemResult<Digit, Digit>[] {
