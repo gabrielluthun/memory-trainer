@@ -1,14 +1,53 @@
-import type { Digit } from '../domain/disciplines/numbers';
 import type { TrialDetail, TrialSummary } from '../application/ports';
-import type { DisciplineName } from '../domain/disciplines/discipline';
+import type { ContentLanguage, DisciplineName } from '../domain/disciplines/discipline';
 import type { ClosedTrial, Mode } from '../domain/trial/trial';
 
-/** One item of a stored trial, as in `trial_items` and `trial_items_numbers` (data dictionary). */
-export interface TrialItemRecord {
+/** What every item of a stored trial has, as in `trial_items` (data dictionary). */
+interface ItemBase {
 	position: number;
-	expected_digit: number;
-	answered_digit: number | null;
 	is_correct: boolean | null;
+}
+
+/** An item, with the columns of the detail table of its discipline (`trial_items_numbers`...). */
+export type TrialItemRecord =
+	| (ItemBase & { expected_digit: number; answered_digit: number | null })
+	| (ItemBase & { expected_card: string; answered_card: string | null })
+	| (ItemBase & { expected_image: string; answered_image: string | null })
+	| (ItemBase & { expected_word: string; answered_word: string | null });
+
+/** The columns of the detail table of each discipline: the expected value, then the answer. */
+const ITEM_COLUMNS: Record<DisciplineName, readonly [string, string]> = {
+	numbers: ['expected_digit', 'answered_digit'],
+	cards: ['expected_card', 'answered_card'],
+	images: ['expected_image', 'answered_image'],
+	words: ['expected_word', 'answered_word']
+};
+
+/** The tables of detail the Data API embeds in a trial item, one per discipline. */
+const DETAIL_TABLES: Record<DisciplineName, string> = {
+	numbers: 'trial_items_numbers',
+	cards: 'trial_items_cards',
+	images: 'trial_items_images',
+	words: 'trial_items_words'
+};
+
+const isDiscipline = (name: string): name is DisciplineName => name in ITEM_COLUMNS;
+
+/** One item of a given discipline, from its position, its two values and its correction. */
+function itemOf(
+	discipline: DisciplineName,
+	position: number,
+	expected: unknown,
+	answered: unknown,
+	isCorrect: boolean | null
+): TrialItemRecord {
+	const [expectedColumn, answeredColumn] = ITEM_COLUMNS[discipline];
+	return {
+		position,
+		[expectedColumn]: expected,
+		[answeredColumn]: answered,
+		is_correct: isCorrect
+	} as unknown as TrialItemRecord;
 }
 
 /**
@@ -27,31 +66,40 @@ export interface TrialRecord {
 	memorization_ms: number;
 	recall_ms: number;
 	score: number | null;
+	/** `fr` or `en` for Words, null for the other disciplines (RG05). */
+	content_language: ContentLanguage | null;
 	items: TrialItemRecord[];
 	/** Refused by the database (ES07); set on the device only, never sent. */
 	rejected?: boolean;
 }
 
-/** Converts domain trials into stored records, and stored records into what the history reads. */
-/** Numbers digits of an item, embedded one-to-one: an object, sometimes a one-element list. */
-type ApiNumbers = { expected_digit: number; answered_digit: number | null };
+/** The two values of an item embedded one-to-one: an object, sometimes a one-element list. */
+type ApiDetail = Record<string, unknown>;
 
 /** A trial as the Data API returns it: the row of `trials`, its items embedded (SEQ05). */
-export interface ApiTrialRow extends Omit<TrialRecord, 'items' | 'rejected'> {
+export interface ApiTrialRow extends Omit<TrialRecord, 'items' | 'rejected' | 'content_language'> {
+	/** Missing in the rows of a database older than 0.2. */
+	content_language?: ContentLanguage | null;
 	sequence_number: number;
-	trial_items: {
+	trial_items: ({
 		position: number;
 		is_correct: boolean | null;
-		trial_items_numbers: ApiNumbers | ApiNumbers[] | null;
-	}[];
+	} & Partial<
+		Record<
+			'trial_items_numbers' | 'trial_items_cards' | 'trial_items_images' | 'trial_items_words',
+			ApiDetail | ApiDetail[] | null
+		>
+	>)[];
 }
 
+/** Converts domain trials into stored records, and stored records into what the history reads. */
 export class TrialMapper {
 	/** A completed trial carries its score and its correction; an excluded one has neither (RG23). */
-	toRecord(trial: ClosedTrial<Digit, Digit>): TrialRecord {
+	toRecord(trial: ClosedTrial<unknown, unknown>): TrialRecord {
+		const discipline = trial.disciplineName;
 		return {
 			trial_id: trial.id,
-			discipline: trial.disciplineName,
+			discipline,
 			mode: trial.mode,
 			status: trial.status,
 			started_at: trial.startedAt.toISOString(),
@@ -61,20 +109,15 @@ export class TrialMapper {
 			memorization_ms: trial.memorizationMs,
 			recall_ms: trial.recallMs,
 			score: trial.phase === 'completed' ? trial.score : null,
+			content_language: trial.contentLanguage,
 			items:
 				trial.phase === 'completed'
-					? trial.results.map((result) => ({
-							position: result.position,
-							expected_digit: result.expected,
-							answered_digit: result.answer,
-							is_correct: result.correct
-						}))
-					: trial.items.map((expected, index) => ({
-							position: index + 1,
-							expected_digit: expected,
-							answered_digit: trial.answers[index] ?? null,
-							is_correct: null
-						}))
+					? trial.results.map((result) =>
+							itemOf(discipline, result.position, result.expected, result.answer, result.correct)
+						)
+					: trial.items.map((expected, index) =>
+							itemOf(discipline, index + 1, expected, trial.answers[index] ?? null, null)
+						)
 		};
 	}
 	/**
@@ -82,16 +125,20 @@ export class TrialMapper {
 	 * written like the local ones, so the history sorts them together (RG22).
 	 */
 	fromApi(row: ApiTrialRow): TrialRecord {
+		const discipline = isDiscipline(row.discipline) ? row.discipline : 'numbers';
+		const [expectedColumn, answeredColumn] = ITEM_COLUMNS[discipline];
 		const items = [...row.trial_items]
 			.sort((a, b) => a.position - b.position)
 			.map((item) => {
-				const numbers = [item.trial_items_numbers].flat()[0];
-				return {
-					position: item.position,
-					expected_digit: numbers?.expected_digit ?? 0,
-					answered_digit: numbers?.answered_digit ?? null,
-					is_correct: item.is_correct
-				};
+				const detail = [item[DETAIL_TABLES[discipline] as keyof typeof item]].flat()[0] as
+					ApiDetail | null | undefined;
+				return itemOf(
+					discipline,
+					item.position,
+					detail?.[expectedColumn] ?? (discipline === 'numbers' ? 0 : ''),
+					detail?.[answeredColumn] ?? null,
+					item.is_correct
+				);
 			});
 		return {
 			trial_id: row.trial_id,
@@ -105,6 +152,7 @@ export class TrialMapper {
 			memorization_ms: row.memorization_ms,
 			recall_ms: row.recall_ms,
 			score: row.score,
+			content_language: row.content_language ?? null,
 			items
 		};
 	}
@@ -129,12 +177,19 @@ export class TrialMapper {
 		return {
 			...this.toSummary(record),
 			recallMs: record.recall_ms,
-			results: record.items.map((item) => ({
-				position: item.position,
-				expected: item.expected_digit,
-				answer: item.answered_digit,
-				correct: item.is_correct === true
-			}))
+			// The history only shows Numbers trials for now: the other disciplines come with their screens.
+			results: record.items.flatMap((item) =>
+				'expected_digit' in item
+					? [
+							{
+								position: item.position,
+								expected: item.expected_digit,
+								answer: item.answered_digit,
+								correct: item.is_correct === true
+							}
+						]
+					: []
+			)
 		};
 	}
 }
