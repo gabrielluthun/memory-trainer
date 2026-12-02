@@ -116,6 +116,9 @@ test('ADR 0012 — settings changed on this device are sent with the time of the
 	const settings = dataApi.calls.find((call) => call.fn === 'save_settings')?.body.settings;
 	expect(settings).toMatchObject({
 		interface_language: 'en',
-		disciplines: [{ discipline: 'numbers', group_pattern: [2] }]
+		disciplines: [
+			{ discipline: 'numbers', group_pattern: [2] },
+			{ discipline: 'cards', group_pattern: [3] }
+		]
 	});
 });
