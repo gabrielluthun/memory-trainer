@@ -63,14 +63,15 @@ ALTER TABLE trial_items_cards  ENABLE ROW LEVEL SECURITY;
 ALTER TABLE trial_items_images ENABLE ROW LEVEL SECURITY;
 ALTER TABLE trial_items_words  ENABLE ROW LEVEL SECURITY;
 
+-- The deferred check runs with the caller's rights and reads the new tables.
+GRANT SELECT ON trial_items_cards, trial_items_images, trial_items_words TO authenticated;
+
 
 -- 4. Multi-row checks ----------------------------------------------------------
 -- Same function, now aware of the four detail tables. CREATE OR REPLACE keeps the triggers.
--- It runs with the owner's rights: the check must read every detail table of the trial,
--- including those the app role has no right on, and must not depend on RLS rules.
 
 CREATE OR REPLACE FUNCTION check_trial_integrity() RETURNS trigger
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+LANGUAGE plpgsql AS $$
 DECLARE
     t              trials%ROWTYPE;
     item_rows      integer;
