@@ -32,9 +32,12 @@ test('the menu of the disciplines closes with Escape', async ({ page }) => {
 
 	await toggle.click();
 	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+	// The focus is inside the menu when Escape is pressed; it must come back to the button.
+	await page.getByRole('link', { name: 'Numbers' }).focus();
 	await page.keyboard.press('Escape');
 
 	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+	await expect(toggle).toBeFocused();
 });
 
 test('an unknown path is served by the app, which shows its own 404 page (SPA mode)', async ({
