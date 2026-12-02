@@ -90,6 +90,8 @@ export interface TrialSnapshot<Item, Answer> {
 	readonly mode: Mode;
 	readonly format: Format;
 	readonly displayPattern: DisplayPattern;
+	/** Only a Words trial has one (RG05); kept so that an interrupted one is rebuilt with it. */
+	readonly contentLanguage: ContentLanguage | null;
 	readonly items: Item[];
 	readonly startedAt: Date;
 	readonly phase: OngoingPhase;
@@ -133,6 +135,7 @@ abstract class OngoingTrial<Item, Answer> extends Trial<Item, Answer> {
 			mode: this.mode,
 			format: { ...this.format },
 			displayPattern: [...this.displayPattern],
+			contentLanguage: this.contentLanguage,
 			items: [...this.items],
 			startedAt: new Date(this.startedAt),
 			phase: this.phase,
@@ -326,8 +329,7 @@ export class PendingDecision<Item, Answer> extends Trial<Item, Answer> {
 			// Not saved (RG25), and of no use once the trial has stopped.
 			pauses: { beforeMemorizationMs: 0, beforeRecallMs: 0 },
 			displayPattern: snapshot.displayPattern,
-			// Not saved with the snapshot yet: the Words trial is not playable at this step.
-			contentLanguage: null,
+			contentLanguage: snapshot.contentLanguage,
 			items: snapshot.items,
 			startedAt: snapshot.startedAt
 		};
