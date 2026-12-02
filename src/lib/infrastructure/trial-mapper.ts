@@ -1,3 +1,4 @@
+import type { Digit } from '../domain/disciplines/numbers';
 import type { TrialDetail, TrialSummary } from '../application/ports';
 import type { DisciplineName } from '../domain/disciplines/discipline';
 import type { ClosedTrial, Mode } from '../domain/trial/trial';
@@ -47,7 +48,7 @@ export interface ApiTrialRow extends Omit<TrialRecord, 'items' | 'rejected'> {
 
 export class TrialMapper {
 	/** A completed trial carries its score and its correction; an excluded one has neither (RG23). */
-	toRecord(trial: ClosedTrial): TrialRecord {
+	toRecord(trial: ClosedTrial<Digit, Digit>): TrialRecord {
 		return {
 			trial_id: trial.id,
 			discipline: trial.disciplineName,
