@@ -142,7 +142,7 @@
 <svelte:window {onkeydown} />
 
 {#if trial?.phase === 'completed'}
-	<AppHeader band={lookOf('numbers').edge} />
+	<AppHeader band={lookOf(trial.discipline.name).edge} />
 	<main class="result">
 		<TrialResult
 			score={trial.score}
@@ -155,6 +155,7 @@
 	</main>
 {:else if trial}
 	<TrialHeader
+		discipline={trial.discipline.name}
 		phase={trial.phase === 'pending-decision' ? lastStep : trial.phase}
 		mode={trial.mode}
 	>
