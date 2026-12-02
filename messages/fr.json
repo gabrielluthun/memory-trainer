@@ -219,5 +219,8 @@
 	"discipline_names_description": "Associer des prénoms à des visages générés par IA, puis les retrouver.",
 	"discipline_international_names_tag": "PRÉNOMS",
 	"discipline_international_names_ticker": "MONDE ENTIER • INTERNATIONAL NAMES • MEMORY LEAGUE •",
-	"discipline_international_names_description": "Des visages et des prénoms du monde entier, écrits en alphabet latin."
+	"discipline_international_names_description": "Des visages et des prénoms du monde entier, écrits en alphabet latin.",
+	"disciplines_lead": "Les épreuves de Memory League : 1 minute de mémorisation, 4 minutes de rappel. Ou le mode personnalisé.",
+	"discipline_play": "JOUER",
+	"discipline_custom_mode": "Mode personnalisé"
 }
