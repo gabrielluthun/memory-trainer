@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures';
+import { expect, test, type Page } from './fixtures';
 
 test('the home page offers to launch a Numbers trial', async ({ page }) => {
 	await page.goto('/');
@@ -38,7 +38,10 @@ test('the menu of the disciplines closes with Escape', async ({ page }) => {
 	await toggle.click();
 	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
 	// The focus is inside the menu when Escape is pressed; it must come back to the button.
-	await page.getByRole('link', { name: 'Numbers' }).focus();
+	await page
+		.getByRole('navigation', { name: 'Navigation principale' })
+		.getByRole('link', { name: 'Numbers' })
+		.focus();
 	await page.keyboard.press('Escape');
 
 	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -65,4 +68,66 @@ test('on a phone, the tab bar leads to the Disciplines page', async ({ page }) =
 		.click();
 
 	await expect(page).toHaveURL(/\/disciplines$/);
+});
+
+/** A standard Numbers trial where only the first `right` digits are recalled. */
+async function playTrial(page: Page, right: number) {
+	await page.goto('/');
+	await page.getByRole('link', { name: 'Lancer un essai' }).click();
+	await page.getByRole('button', { name: 'Commencer' }).click();
+	await expect(page.getByText(/^Groupe \d+ sur \d+$/)).toBeVisible();
+	const digits = (await page.locator('.track li').allTextContents()).join('');
+	await page.keyboard.press('Enter');
+	await expect(page.getByRole('heading', { name: 'Votre rappel' })).toBeVisible();
+	await page.keyboard.type(digits.slice(0, right));
+	await page.getByRole('button', { name: 'Finished' }).click();
+	await expect(
+		page.getByRole('heading', { name: new RegExp(`^${right}\\s*sur 80`) })
+	).toBeVisible();
+}
+
+test('the home shows Reprendre, Cette semaine, Régularité and Derniers essais', async ({
+	page
+}) => {
+	await playTrial(page, 3);
+	await page.goto('/');
+
+	await expect(page.getByText('Reprendre là où vous en étiez')).toBeVisible();
+	await expect(page.getByRole('heading', { level: 2, name: 'Numbers' })).toBeVisible();
+	const week = page.getByRole('region', { name: 'Cette semaine' });
+	await expect(week).toContainText('essais');
+	await expect(week.getByText('1', { exact: true })).toBeVisible();
+	await expect(week).toContainText('1 / 7');
+	const regularity = page.getByRole('region', { name: 'Régularité' });
+	await expect(regularity).toContainText('Série : 1 jour');
+	await expect(
+		regularity.getByRole('list', { name: /8 dernières semaines/ }).getByRole('listitem')
+	).toHaveCount(56);
+	await expect(regularity.getByText(/: 1 essai$/)).toHaveCount(1);
+	const latest = page.getByRole('region', { name: 'Derniers essais' });
+	await expect(latest.getByRole('listitem')).toHaveCount(1);
+	await expect(latest.getByRole('listitem')).toContainText('Numbers');
+	await expect(latest.getByRole('link', { name: 'Tout voir' })).toBeVisible();
+});
+
+test('an empty device shows an invitation instead of figures', async ({ page }) => {
+	await page.goto('/');
+
+	await expect(page.getByRole('region', { name: 'Derniers essais' })).toContainText(
+		'Aucun essai pour le moment.'
+	);
+	await expect(page.getByRole('region', { name: 'Régularité' })).toContainText('Série : 0 jours');
+});
+
+test('JOUER on Reprendre launches the last discipline', async ({ page }) => {
+	await playTrial(page, 0);
+	await page.goto('/');
+
+	await page
+		.getByRole('region', { name: /Numbers/ })
+		.getByRole('link', { name: /^Jouer/ })
+		.click();
+
+	await expect(page).toHaveURL(/\/train\/numbers$/);
+	await expect(page.getByRole('heading', { name: 'Lancer un essai de Numbers' })).toBeVisible();
 });
