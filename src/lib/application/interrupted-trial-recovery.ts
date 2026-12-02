@@ -1,12 +1,13 @@
 import type { Digit } from '../domain/disciplines/numbers';
 import type { Discipline } from '../domain/disciplines/discipline';
 import type { MonotonicClock } from '../domain/timing/timing';
-import { PendingDecision, type CompletedTrial } from '../domain/trial/trial';
+import { PendingDecision, type CompletedTrial, type TrialSnapshot } from '../domain/trial/trial';
+import type { DisciplineCatalog } from './discipline-catalog';
 import type { TrialRepository } from './ports';
 import type { AbandonChoice } from './trial-session.svelte';
 
 export interface InterruptedTrialRecoveryDependencies {
-	discipline: Discipline<Digit, Digit>;
+	catalog: DisciplineCatalog;
 	clock: MonotonicClock;
 	repository: TrialRepository;
 }
@@ -25,9 +26,14 @@ export class InterruptedTrialRecovery {
 	async check(): Promise<PendingDecision<Digit, Digit> | null> {
 		const snapshot = await this.deps.repository.loadSnapshot();
 		this.#pending = snapshot
-			? PendingDecision.fromSnapshot(snapshot, this.deps.discipline, this.deps.clock)
+			? PendingDecision.fromSnapshot(snapshot, this.#disciplineOf(snapshot), this.deps.clock)
 			: null;
 		return this.#pending;
+	}
+
+	/** Only digit trials are playable for now, so the snapshot is read as one. */
+	#disciplineOf(snapshot: TrialSnapshot<Digit, Digit>): Discipline<Digit, Digit> {
+		return this.deps.catalog.get(snapshot.discipline) as Discipline<Digit, Digit>;
 	}
 
 	/**
