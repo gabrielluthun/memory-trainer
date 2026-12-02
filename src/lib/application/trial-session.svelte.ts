@@ -1,5 +1,5 @@
-import type { Digit, NumbersDiscipline } from '../domain/disciplines/numbers';
-import type { DisciplineName } from '../domain/disciplines/discipline';
+import type { Digit } from '../domain/disciplines/numbers';
+import type { Discipline, DisciplineName } from '../domain/disciplines/discipline';
 import { Format } from '../domain/format';
 import type { DisplayPattern } from '../domain/navigation/display-pattern';
 import type { RandomSource } from '../domain/random';
@@ -15,10 +15,11 @@ import {
 	type PendingDecision,
 	type RecallingTrial
 } from '../domain/trial/trial';
+import type { DisciplineCatalog } from './discipline-catalog';
 import type { Cancel, IdGenerator, Scheduler, TrialRepository, WallClock } from './ports';
 
 export interface TrialSessionDependencies {
-	discipline: NumbersDiscipline;
+	catalog: DisciplineCatalog;
 	clock: MonotonicClock;
 	wallClock: WallClock;
 	random: RandomSource;
@@ -87,12 +88,17 @@ export class TrialSession {
 	constructor(private readonly deps: TrialSessionDependencies) {}
 
 	/**
-	 * US01, US09: a standard or custom trial. Without a choice, the last pauses and launch
+	 * US01, US09: a standard or custom trial of the named discipline, which must be playable.
+	 * Without a choice, the last pauses and launch
 	 * settings of the discipline are used (RG25, US09 CA4). Custom settings out of bounds are
 	 * refused before anything starts (RG15).
 	 */
-	start(options: { pauses?: PreparationPauses; launch?: LaunchSettings } = {}): void {
-		const { discipline, random, ids, wallClock, clock } = this.deps;
+	launch(
+		name: DisciplineName,
+		options: { pauses?: PreparationPauses; launch?: LaunchSettings } = {}
+	): void {
+		const { random, ids, wallClock, clock } = this.deps;
+		const discipline = this.#discipline(name);
 		const current = this.deps.settings.current;
 		const standard = discipline.standardFormat();
 		const launch = options.launch ?? current.launchFor(discipline.name, standard);
@@ -261,9 +267,17 @@ export class TrialSession {
 		this.#editRecall((recall) => recall.remove());
 	}
 
-	/** Format of a standard trial, shown on the launch screen (RG01). */
-	get standardFormat(): Format {
-		return this.deps.discipline.standardFormat();
+	/** Format of a standard trial of the discipline, shown on the launch screen (RG01). */
+	standardFormatOf(name: DisciplineName): Format {
+		return this.#discipline(name).standardFormat();
+	}
+
+	/**
+	 * The session only drives digit trials for now: Numbers is the only playable discipline, so
+	 * the catalog entry is read as one.
+	 */
+	#discipline(name: DisciplineName): Discipline<Digit, Digit> {
+		return this.deps.catalog.get(name) as Discipline<Digit, Digit>;
 	}
 
 	/**
