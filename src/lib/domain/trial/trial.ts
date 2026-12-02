@@ -1,7 +1,11 @@
-import type { Discipline, DisciplineName, ItemResult } from '../disciplines/discipline';
-import type { Digit } from '../disciplines/numbers';
+import type {
+	ContentLanguage,
+	Discipline,
+	DisciplineName,
+	ItemResult
+} from '../disciplines/discipline';
 import type { Format } from '../format';
-import { SequenceRecall } from '../recall/sequence-recall';
+import type { RecallInput } from '../recall/recall-input';
 import type { DisplayPattern } from '../navigation/display-pattern';
 import { GroupNavigation } from '../navigation/group-navigation';
 import { Countdown, Stopwatch, type MonotonicClock } from '../timing/timing';
@@ -9,7 +13,7 @@ import { Countdown, Stopwatch, type MonotonicClock } from '../timing/timing';
 /**
  * A trial is a state machine (ADR 0013): one class per phase, each offering only the allowed
  * actions, and each transition returning a new object of the next phase.
- * Lot 1: Numbers only, so items and answers are digits.
+ * Generic over the item and answer types of the discipline (ADR 0013).
  */
 
 export type TrialId = string;
@@ -22,29 +26,31 @@ export interface PreparationPauses {
 }
 
 /** Everything decided when the trial is launched. */
-export interface TrialSetup {
+export interface TrialSetup<Item, Answer> {
 	readonly id: TrialId;
-	readonly discipline: Discipline<Digit, Digit>;
+	readonly discipline: Discipline<Item, Answer>;
 	readonly mode: Mode;
 	readonly format: Format;
 	readonly pauses: PreparationPauses;
 	/** How each group is shown and split during memorization and recall, from the settings (RG11). */
 	readonly displayPattern: DisplayPattern;
-	readonly items: Digit[];
+	/** Language of the content: set if and only if the discipline is Words (RG05). */
+	readonly contentLanguage: ContentLanguage | null;
+	readonly items: Item[];
 	readonly startedAt: Date;
 }
 
 /** What every phase shares (RG19, RG21, RG22). */
-abstract class Trial {
+abstract class Trial<Item, Answer> {
 	protected constructor(
-		protected readonly setup: TrialSetup,
+		protected readonly setup: TrialSetup<Item, Answer>,
 		protected readonly clock: MonotonicClock
 	) {}
 
 	get id(): TrialId {
 		return this.setup.id;
 	}
-	get discipline(): Discipline<Digit, Digit> {
+	get discipline(): Discipline<Item, Answer> {
 		return this.setup.discipline;
 	}
 	get disciplineName(): DisciplineName {
@@ -56,7 +62,7 @@ abstract class Trial {
 	get format(): Format {
 		return this.setup.format;
 	}
-	get items(): Digit[] {
+	get items(): Item[] {
 		return this.setup.items;
 	}
 	get startedAt(): Date {
@@ -64,6 +70,9 @@ abstract class Trial {
 	}
 	get displayPattern(): DisplayPattern {
 		return this.setup.displayPattern;
+	}
+	get contentLanguage(): ContentLanguage | null {
+		return this.setup.contentLanguage;
 	}
 }
 
@@ -75,16 +84,16 @@ export type OngoingPhase = 'memorizing' | 'paused-before-recall' | 'recalling';
  * 2 s, at each phase change (SEQ02). After an interruption, the trial is rebuilt from the last one
  * (RG24). The pauses are not part of it: they are never recorded with a trial (RG25).
  */
-export interface TrialSnapshot {
+export interface TrialSnapshot<Item, Answer> {
 	readonly id: TrialId;
 	readonly discipline: DisciplineName;
 	readonly mode: Mode;
 	readonly format: Format;
 	readonly displayPattern: DisplayPattern;
-	readonly items: Digit[];
+	readonly items: Item[];
 	readonly startedAt: Date;
 	readonly phase: OngoingPhase;
-	readonly answers: (Digit | null)[];
+	readonly answers: (Answer | null)[];
 	readonly memorizationMs: number;
 	readonly recallMs: number;
 }
@@ -93,14 +102,14 @@ export interface TrialSnapshot {
  * The phases a trial can be abandoned or interrupted in (RG23, RG24). The pause before
  * memorization is not one of them: abandoning there keeps nothing (RG25).
  */
-abstract class OngoingTrial extends Trial {
+abstract class OngoingTrial<Item, Answer> extends Trial<Item, Answer> {
 	abstract readonly phase: OngoingPhase;
 
 	/** What the trial is now: the answers and times so far, the timers still running. */
-	abstract snapshot(): TrialSnapshot;
+	abstract snapshot(): TrialSnapshot<Item, Answer>;
 
 	/** Stops the trial for good and waits for the practitioner's choice (CU05). */
-	abandon(): PendingDecision {
+	abandon(): PendingDecision<Item, Answer> {
 		const { answers, memorizationMs, recallMs } = this.snapshot();
 		return new PendingDecision(
 			this.setup,
@@ -114,10 +123,10 @@ abstract class OngoingTrial extends Trial {
 	}
 
 	protected snapshotWith(
-		answers: (Digit | null)[],
+		answers: (Answer | null)[],
 		memorizationMs: number,
 		recallMs: number
-	): TrialSnapshot {
+	): TrialSnapshot<Item, Answer> {
 		return {
 			id: this.id,
 			discipline: this.disciplineName,
@@ -135,32 +144,35 @@ abstract class OngoingTrial extends Trial {
 }
 
 /** Countdown before memorization; the items stay hidden (RG25). */
-export class PausedBeforeMemorization extends Trial {
+export class PausedBeforeMemorization<Item, Answer> extends Trial<Item, Answer> {
 	readonly phase = 'paused-before-memorization';
 	readonly countdown: Countdown;
 
-	private constructor(setup: TrialSetup, clock: MonotonicClock) {
+	private constructor(setup: TrialSetup<Item, Answer>, clock: MonotonicClock) {
 		super(setup, clock);
 		this.countdown = Countdown.start(clock, setup.pauses.beforeMemorizationMs);
 	}
 
-	static begin(setup: TrialSetup, clock: MonotonicClock): PausedBeforeMemorization {
+	static begin<Item, Answer>(
+		setup: TrialSetup<Item, Answer>,
+		clock: MonotonicClock
+	): PausedBeforeMemorization<Item, Answer> {
 		return new PausedBeforeMemorization(setup, clock);
 	}
 
-	startMemorization(): MemorizingTrial {
+	startMemorization(): MemorizingTrial<Item, Answer> {
 		return new MemorizingTrial(this.setup, this.clock, Stopwatch.start(this.clock));
 	}
 }
 
 /** Memorization, timed on the monotonic clock (RG01, RG08). */
-export class MemorizingTrial extends OngoingTrial {
+export class MemorizingTrial<Item, Answer> extends OngoingTrial<Item, Answer> {
 	readonly phase = 'memorizing';
 	/** Moves through the groups of items (RG09, RG11). Mutable within the phase, like the recall grid. */
 	readonly navigation: GroupNavigation;
 
 	constructor(
-		setup: TrialSetup,
+		setup: TrialSetup<Item, Answer>,
 		clock: MonotonicClock,
 		private readonly stopwatch: Stopwatch
 	) {
@@ -169,7 +181,7 @@ export class MemorizingTrial extends OngoingTrial {
 	}
 
 	/** The items of the group currently in the frame. */
-	currentGroup(): Digit[] {
+	currentGroup(): Item[] {
 		const { start, end } = this.navigation.groupBounds(this.navigation.current);
 		return this.items.slice(start, end);
 	}
@@ -183,11 +195,11 @@ export class MemorizingTrial extends OngoingTrial {
 	}
 
 	/** Called by the practitioner (Finished, Enter) or by the app when the time is up. */
-	finishMemorization(): PausedBeforeRecall {
+	finishMemorization(): PausedBeforeRecall<Item, Answer> {
 		return new PausedBeforeRecall(this.setup, this.clock, this.#memorizationMs());
 	}
 
-	snapshot(): TrialSnapshot {
+	snapshot(): TrialSnapshot<Item, Answer> {
 		const noAnswers = this.items.map(() => null);
 		return this.snapshotWith(noAnswers, this.#memorizationMs(), 0);
 	}
@@ -198,12 +210,12 @@ export class MemorizingTrial extends OngoingTrial {
 }
 
 /** Countdown before recall; the memorization time is frozen (RG25). */
-export class PausedBeforeRecall extends OngoingTrial {
+export class PausedBeforeRecall<Item, Answer> extends OngoingTrial<Item, Answer> {
 	readonly phase = 'paused-before-recall';
 	readonly countdown: Countdown;
 
 	constructor(
-		setup: TrialSetup,
+		setup: TrialSetup<Item, Answer>,
 		clock: MonotonicClock,
 		readonly memorizationMs: number
 	) {
@@ -211,32 +223,32 @@ export class PausedBeforeRecall extends OngoingTrial {
 		this.countdown = Countdown.start(clock, setup.pauses.beforeRecallMs);
 	}
 
-	snapshot(): TrialSnapshot {
+	snapshot(): TrialSnapshot<Item, Answer> {
 		const noAnswers = this.items.map(() => null);
 		return this.snapshotWith(noAnswers, this.memorizationMs, 0);
 	}
 
-	startRecall(): RecallingTrial {
+	startRecall(): RecallingTrial<Item, Answer> {
 		return new RecallingTrial(
 			this.setup,
 			this.clock,
 			this.memorizationMs,
 			Stopwatch.start(this.clock),
-			new SequenceRecall(this.items.length)
+			this.discipline.createRecall(this.items.length, this.displayPattern)
 		);
 	}
 }
 
 /** Recall, timed, with the answer grid (RG01, RG10). */
-export class RecallingTrial extends OngoingTrial {
+export class RecallingTrial<Item, Answer> extends OngoingTrial<Item, Answer> {
 	readonly phase = 'recalling';
 
 	constructor(
-		setup: TrialSetup,
+		setup: TrialSetup<Item, Answer>,
 		clock: MonotonicClock,
 		readonly memorizationMs: number,
 		private readonly stopwatch: Stopwatch,
-		readonly recall: SequenceRecall
+		readonly recall: RecallInput<Answer>
 	) {
 		super(setup, clock);
 	}
@@ -250,7 +262,7 @@ export class RecallingTrial extends OngoingTrial {
 	}
 
 	/** Called by the practitioner (Finished) or by the app when the time is up. Scores the trial (RG12). */
-	finishRecall(): CompletedTrial {
+	finishRecall(): CompletedTrial<Item, Answer> {
 		const answers = this.recall.answers();
 		return new CompletedTrial(
 			this.setup,
@@ -262,7 +274,7 @@ export class RecallingTrial extends OngoingTrial {
 		);
 	}
 
-	snapshot(): TrialSnapshot {
+	snapshot(): TrialSnapshot<Item, Answer> {
 		return this.snapshotWith(this.recall.answers(), this.memorizationMs, this.#recallMs());
 	}
 
@@ -278,16 +290,16 @@ export type DecisionReason = 'abandoned' | 'interrupted';
  * A stopped trial waiting for one of the three choices of RG23. "Ne pas garder" creates nothing:
  * the application simply drops this object. The timers are stopped: the times are frozen.
  */
-export class PendingDecision extends Trial {
+export class PendingDecision<Item, Answer> extends Trial<Item, Answer> {
 	readonly phase = 'pending-decision';
 
 	constructor(
-		setup: TrialSetup,
+		setup: TrialSetup<Item, Answer>,
 		clock: MonotonicClock,
 		readonly reason: DecisionReason,
 		/** The phase the trial stopped in, to tell the practitioner (mock-up 09). */
 		readonly stoppedIn: OngoingPhase,
-		readonly answers: (Digit | null)[],
+		readonly answers: (Answer | null)[],
 		readonly memorizationMs: number,
 		readonly recallMs: number
 	) {
@@ -298,15 +310,15 @@ export class PendingDecision extends Trial {
 	 * A trial interrupted by an outside incident, rebuilt at reopening from its last snapshot
 	 * (RG24, CU06). Its times are those of the snapshot: at most 2 s off.
 	 */
-	static fromSnapshot(
-		snapshot: TrialSnapshot,
-		discipline: Discipline<Digit, Digit>,
+	static fromSnapshot<Item, Answer>(
+		snapshot: TrialSnapshot<Item, Answer>,
+		discipline: Discipline<Item, Answer>,
 		clock: MonotonicClock
-	): PendingDecision {
+	): PendingDecision<Item, Answer> {
 		if (snapshot.discipline !== discipline.name) {
 			throw new Error('An interrupted trial is rebuilt with its own discipline only');
 		}
-		const setup: TrialSetup = {
+		const setup: TrialSetup<Item, Answer> = {
 			id: snapshot.id,
 			discipline,
 			mode: snapshot.mode,
@@ -314,6 +326,8 @@ export class PendingDecision extends Trial {
 			// Not saved (RG25), and of no use once the trial has stopped.
 			pauses: { beforeMemorizationMs: 0, beforeRecallMs: 0 },
 			displayPattern: snapshot.displayPattern,
+			// Not saved with the snapshot yet: the Words trial is not playable at this step.
+			contentLanguage: null,
 			items: snapshot.items,
 			startedAt: snapshot.startedAt
 		};
@@ -329,7 +343,7 @@ export class PendingDecision extends Trial {
 	}
 
 	/** "Compter tel quel": scored with the answers already given, then counted normally (RG12, RG23). */
-	countAsIs(): CompletedTrial {
+	countAsIs(): CompletedTrial<Item, Answer> {
 		return new CompletedTrial(
 			this.setup,
 			this.clock,
@@ -341,7 +355,7 @@ export class PendingDecision extends Trial {
 	}
 
 	/** "Garder hors statistiques": kept in the history, out of the statistics (RG23, RG24). */
-	keepOutOfStats(): ExcludedTrial {
+	keepOutOfStats(): ExcludedTrial<Item, Answer> {
 		return new ExcludedTrial(
 			this.setup,
 			this.clock,
@@ -354,16 +368,16 @@ export class PendingDecision extends Trial {
 }
 
 /** A counted trial. Closed: no method can change it (RG18). */
-export class CompletedTrial extends Trial {
+export class CompletedTrial<Item, Answer> extends Trial<Item, Answer> {
 	readonly phase = 'completed';
 	readonly status = 'completed';
 	readonly score: number;
 
 	constructor(
-		setup: TrialSetup,
+		setup: TrialSetup<Item, Answer>,
 		clock: MonotonicClock,
-		readonly answers: (Digit | null)[],
-		readonly results: ItemResult<Digit, Digit>[],
+		readonly answers: (Answer | null)[],
+		readonly results: ItemResult<Item, Answer>[],
 		readonly memorizationMs: number,
 		readonly recallMs: number
 	) {
@@ -372,7 +386,7 @@ export class CompletedTrial extends Trial {
 	}
 
 	/** The score comes first; at equal score, the shorter memorization wins (RG13). */
-	isBetterThan(other: CompletedTrial): boolean {
+	isBetterThan(other: CompletedTrial<Item, Answer>): boolean {
 		if (this.score !== other.score) return this.score > other.score;
 		return this.memorizationMs < other.memorizationMs;
 	}
@@ -382,14 +396,14 @@ export class CompletedTrial extends Trial {
  * A trial kept out of the statistics: "abandonné", or "Erreur externe à l'application" after an
  * interruption (RG23, RG24). Not scored. Closed: no method can change it (RG18).
  */
-export class ExcludedTrial extends Trial {
+export class ExcludedTrial<Item, Answer> extends Trial<Item, Answer> {
 	readonly phase = 'excluded';
 
 	constructor(
-		setup: TrialSetup,
+		setup: TrialSetup<Item, Answer>,
 		clock: MonotonicClock,
 		readonly status: 'abandoned' | 'external_error',
-		readonly answers: (Digit | null)[],
+		readonly answers: (Answer | null)[],
 		readonly memorizationMs: number,
 		readonly recallMs: number
 	) {
@@ -398,4 +412,4 @@ export class ExcludedTrial extends Trial {
 }
 
 /** The only trials stored for good and sent to the database (class diagram). */
-export type ClosedTrial = CompletedTrial | ExcludedTrial;
+export type ClosedTrial<Item, Answer> = CompletedTrial<Item, Answer> | ExcludedTrial<Item, Answer>;
