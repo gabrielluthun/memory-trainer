@@ -35,9 +35,41 @@ describe('settingsPayload — what save_settings receives (ADR 0012, ADR 0028)',
 				pause_before_recall_s: 20,
 				launch_mode: 'custom',
 				custom_item_count: 40,
-				custom_memorization_s: 30
+				custom_memorization_s: 30,
+				content_language: null
 			}
 		]);
+	});
+
+	it('RG05 — carries the language of Words, and none for the other disciplines', () => {
+		const standard = new NumbersDiscipline().standardFormat();
+		const settings = Settings.defaults().withLaunch(
+			'words',
+			{ mode: 'standard', custom: standard, contentLanguage: 'en' },
+			at
+		);
+		const named = (name: 'numbers' | 'cards' | 'words') => ({
+			name,
+			standardFormat: () => standard
+		});
+
+		const payload = settingsPayload(settings, [named('numbers'), named('cards'), named('words')]);
+
+		expect(payload.disciplines.map((d) => [d.discipline, d.content_language])).toEqual([
+			['numbers', null],
+			['cards', null],
+			['words', 'en']
+		]);
+	});
+
+	it('RG05 — Words without a chosen language is sent in French, the default', () => {
+		const standard = new NumbersDiscipline().standardFormat();
+
+		const [words] = settingsPayload(Settings.defaults(), [
+			{ name: 'words', standardFormat: () => standard }
+		]).disciplines;
+
+		expect(words.content_language).toBe('fr');
 	});
 
 	it('RG15 — before any custom trial, the custom settings are the standard format', () => {
@@ -65,7 +97,8 @@ describe('settingsFromApi — settings read from the Data API (ADR 0012)', () =>
 				pause_before_recall_s: 10,
 				launch_mode: 'custom',
 				custom_item_count: 40,
-				custom_memorization_s: 30
+				custom_memorization_s: 30,
+				content_language: null
 			}
 		]
 	};
