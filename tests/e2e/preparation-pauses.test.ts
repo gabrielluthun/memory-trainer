@@ -13,7 +13,7 @@ async function openLaunch(page: Page) {
 
 const pause = (page: Page, which: string, seconds: number) =>
 	page
-		.getByRole('radiogroup', { name: which })
+		.getByRole('radiogroup', { name: which, exact: true })
 		.getByRole('radio', { name: `${seconds} s`, exact: true });
 
 test('US23 CA1, CA2 — the chosen pause counts down with the digits hidden, then memorization starts', async ({
@@ -76,17 +76,18 @@ test('RG25 — the last pauses chosen are proposed again, and shown in the setti
 	);
 	await expect(pause(page, 'Pause avant le rappel', 5)).toHaveAttribute('aria-checked', 'true');
 
-	await page.goto('/settings');
+	await page.getByRole('button', { name: 'Paramètres' }).click();
 	await expect(pause(page, 'Avant la mémorisation', 10)).toHaveAttribute('aria-checked', 'true');
 	await expect(pause(page, 'Avant le rappel', 5)).toHaveAttribute('aria-checked', 'true');
 });
 
 test('US23 — pauses changed in the settings are proposed at launch', async ({ page }) => {
-	await page.goto('/settings');
+	await openLaunch(page);
+	await page.getByRole('button', { name: 'Paramètres' }).click();
 	await pause(page, 'Avant la mémorisation', 20).click();
 	await expect(page.getByText('Enregistré sur cet appareil.')).toBeVisible();
-
-	await openLaunch(page);
+	await page.keyboard.press('Escape');
+	await page.reload();
 
 	await expect(pause(page, 'Pause avant la mémorisation', 20)).toHaveAttribute(
 		'aria-checked',
