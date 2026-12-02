@@ -110,26 +110,30 @@ export function regularity(trials: StatTrial[], now: Date, timeZone: string): Re
 	});
 
 	// Nothing yet today does not break the streak: it runs to yesterday until the day is over.
-	let index = days.length - (days[days.length - 1].count > 0 ? 1 : 2);
+	// Counted on the whole history, not only on the 56 days of the calendar.
+	let date = perDay.has(today) ? today : shift(today, -1);
 	let streak = 0;
-	while (index >= 0 && days[index].count > 0) {
+	while (perDay.has(date)) {
 		streak += 1;
-		index -= 1;
+		date = shift(date, -1);
 	}
 	return { days, streak };
 }
 
 /**
- * "Reprendre": the discipline of the most recent trial, whatever its status, with the settings
- * last used for it. Null on a device without any trial.
+ * "Reprendre": the discipline of the most recent trial of a playable discipline, whatever its
+ * status (a trial of a discipline not playable yet, synchronised from a newer device, is ignored),
+ * with the settings last used for it. Null without such a trial.
  */
 export function resumeTarget(
 	trials: StatTrial[],
 	settings: Settings,
-	standardOf: (discipline: DisciplineName) => Format
+	standardOf: (discipline: DisciplineName) => Format,
+	isPlayable: (discipline: DisciplineName) => boolean
 ): ResumeTarget | null {
 	let last: StatTrial | null = null;
 	for (const trial of trials) {
+		if (!isPlayable(trial.discipline)) continue;
 		if (last === null || trial.startedAt > last.startedAt) last = trial;
 	}
 	if (last === null) return null;
