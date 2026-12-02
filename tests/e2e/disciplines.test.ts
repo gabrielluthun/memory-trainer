@@ -10,7 +10,7 @@ test('the Disciplines page shows 6 cards, Numbers playable, the others "Bientôt
 		await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeVisible();
 	}
 	await expect(page.getByRole('link', { name: /JOUER/ })).toHaveCount(1);
-	await expect(page.getByText('Bientôt', { exact: true })).toHaveCount(2);
+	await expect(page.getByText('Bientôt', { exact: true })).toHaveCount(5);
 	await expect(page.getByRole('link', { name: 'Mode personnalisé' })).toHaveCount(1);
 });
 
@@ -44,4 +44,12 @@ test('the Disciplines band stands still when the user reduces motion', async ({ 
 
 	const track = page.locator('.track').first();
 	await expect(track).toHaveCSS('animation-name', 'none');
+});
+
+test('"Mode personnalisé" on Numbers opens its launch screen in custom mode', async ({ page }) => {
+	await page.goto('/disciplines');
+	await page.getByRole('link', { name: 'Mode personnalisé' }).click();
+
+	await expect(page).toHaveURL(/\/train\/numbers\?mode=custom$/);
+	await expect(page.getByRole('radio', { name: 'Personnalisé' })).toBeChecked();
 });
