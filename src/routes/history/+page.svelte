@@ -57,6 +57,7 @@
 			<select aria-label={m.history_discipline()} bind:value={discipline}>
 				<option value="all">{m.history_all_disciplines()}</option>
 				<option value="numbers">Numbers</option>
+				<option value="cards">Cards</option>
 			</select>
 			<select aria-label={m.history_mode()} bind:value={mode}>
 				<option value="all">{m.history_all_modes()}</option>
@@ -72,7 +73,9 @@
 				<p>{m.history_empty()}</p>
 				<a
 					class="button button-primary"
-					href={resolve('/train/[discipline]', { discipline: 'numbers' })}
+					href={resolve('/train/[discipline]', {
+						discipline: discipline === 'all' ? 'numbers' : discipline
+					})}
 				>
 					<span aria-hidden="true">▶</span>
 					{m.launch_trial()}
