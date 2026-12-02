@@ -4,6 +4,7 @@ import { FakeScheduler } from '../../../tests/fakes/fake-scheduler';
 import { InMemoryTrialRepository } from '../../../tests/fakes/in-memory-trial-repository';
 import { SeededRandomSource } from '../../../tests/fakes/seeded-random-source';
 import { NumbersDiscipline, type Digit } from '../domain/disciplines/numbers';
+import type { SequenceRecall } from '../domain/recall/sequence-recall';
 import { Settings } from '../domain/settings/settings';
 import type { LaunchSettings } from '../domain/settings/settings';
 import type { PreparationPauses } from '../domain/trial/trial';
@@ -46,6 +47,29 @@ beforeEach(() => {
 		scheduler,
 		repository,
 		settings
+	});
+});
+
+describe('TrialSession — recall input', () => {
+	it('refuses a recall that is not a sequence recall, with an explicit error', () => {
+		class OtherRecall extends NumbersDiscipline {
+			override createRecall(): SequenceRecall {
+				return { answers: () => [] } as unknown as SequenceRecall;
+			}
+		}
+		const other = new TrialSession({
+			discipline: new OtherRecall(),
+			clock,
+			wallClock: { now: () => new Date('2026-11-22T10:00:00Z') },
+			random: new SeededRandomSource(7),
+			ids: { next: () => 'other' },
+			scheduler,
+			repository,
+			settings
+		});
+		other.start();
+
+		expect(() => scheduler.advance(60_000)).toThrow('not a sequence recall');
 	});
 });
 
