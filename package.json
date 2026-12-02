@@ -57,6 +57,9 @@
 		"vitest": "^5.1.1",
 		"wrangler": "^4.166.0"
 	},
+	"overrides": {
+		"ws": "8.23.1"
+	},
 	"dependencies": {
 		"@neondatabase/postgrest-js": "^0.2.0-beta",
 		"@neondatabase/serverless": "^1.2.0",
