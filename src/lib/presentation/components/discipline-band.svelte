@@ -30,6 +30,12 @@
 	.track span {
 		padding-right: 1.5rem;
 	}
+	/* Nothing runs for those who reduce animations; the start of the text stays readable. */
+	@media (prefers-reduced-motion: reduce) {
+		.track {
+			animation: none;
+		}
+	}
 	@keyframes run {
 		to {
 			transform: translateX(-50%);
