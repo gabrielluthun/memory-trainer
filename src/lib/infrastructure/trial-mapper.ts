@@ -169,6 +169,7 @@ export class TrialMapper {
 			itemCount: record.item_count,
 			score: record.score,
 			memorizationMs: record.memorization_ms,
+			recallMs: record.recall_ms,
 			rejected: record.rejected === true
 		};
 	}
@@ -177,7 +178,6 @@ export class TrialMapper {
 	toDetail(record: TrialRecord): TrialDetail {
 		return {
 			...this.toSummary(record),
-			recallMs: record.recall_ms,
 			// The history only shows Numbers trials for now: the other disciplines come with their screens.
 			results: record.items.flatMap((item) =>
 				'expected_digit' in item
