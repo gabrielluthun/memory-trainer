@@ -8,9 +8,13 @@ test('the home page offers to launch a Numbers trial', async ({ page }) => {
 	await expect(page.getByRole('link', { name: 'Lancer un essai' })).toBeVisible();
 });
 
+// The menu "Disciplines ▾" exists on a wide screen only: under 760 px, the tab bar replaces it.
+const PHONE_WIDTH = 760;
+
 test('the menu of the disciplines leads to Numbers only, the others are marked as coming soon', async ({
 	page
 }) => {
+	test.skip((page.viewportSize()?.width ?? 0) <= PHONE_WIDTH, 'phone: tab bar');
 	await page.goto('/');
 	const navigation = page.getByRole('navigation', { name: 'Navigation principale' });
 
@@ -27,6 +31,7 @@ test('the menu of the disciplines leads to Numbers only, the others are marked a
 });
 
 test('the menu of the disciplines closes with Escape', async ({ page }) => {
+	test.skip((page.viewportSize()?.width ?? 0) <= PHONE_WIDTH, 'phone: tab bar');
 	await page.goto('/');
 	const toggle = page.getByRole('button', { name: 'Menu des épreuves' });
 
@@ -48,4 +53,16 @@ test('an unknown path is served by the app, which shows its own 404 page (SPA mo
 	await page.goto('/does-not-exist');
 
 	await expect(page.getByRole('heading', { name: '404' })).toBeVisible();
+});
+
+test('on a phone, the tab bar leads to the Disciplines page', async ({ page }) => {
+	await page.goto('/');
+	test.skip((page.viewportSize()?.width ?? 0) > PHONE_WIDTH, 'wide screen: top bar');
+
+	await page
+		.getByRole('navigation', { name: 'Navigation principale' })
+		.getByRole('link', { name: 'Disciplines' })
+		.click();
+
+	await expect(page).toHaveURL(/\/disciplines$/);
 });
