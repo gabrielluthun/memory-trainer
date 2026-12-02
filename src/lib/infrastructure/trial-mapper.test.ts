@@ -154,6 +154,7 @@ describe('TrialMapper — round trip of a Numbers trial, unchanged', () => {
 /** A discipline of text items, to follow the trial up to its stored form. */
 const textDiscipline = (name: DisciplineName): Discipline<string, string> => ({
 	name,
+	maxCustomItems: 2,
 	standardFormat: () => ({ itemCount: 2, memorizationMs: 60_000, recallMs: 240_000 }),
 	draw: () => [],
 	createRecall: () => ({ answers: () => ['', 'x'] }),
