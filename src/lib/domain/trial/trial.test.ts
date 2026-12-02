@@ -1,6 +1,7 @@
+import type { SequenceRecall } from '../recall/sequence-recall';
 import { describe, expect, it } from 'vitest';
 import { FakeMonotonicClock } from '../../../../tests/fakes/fake-monotonic-clock';
-import { NumbersDiscipline } from '../disciplines/numbers';
+import { NumbersDiscipline, type Digit } from '../disciplines/numbers';
 import {
 	PausedBeforeMemorization,
 	PendingDecision,
@@ -10,18 +11,19 @@ import {
 
 const numbers = new NumbersDiscipline();
 
-const setup = (items: number[] = [1, 2, 3, 4, 5, 6, 7, 8]): TrialSetup => ({
+const setup = (items: number[] = [1, 2, 3, 4, 5, 6, 7, 8]): TrialSetup<number, number> => ({
 	id: '0b9f4c52-1b0e-4a51-9a3e-2f3c8a1d7e90',
 	discipline: numbers,
 	mode: 'standard',
 	format: { itemCount: items.length, memorizationMs: 60_000, recallMs: 240_000 },
 	pauses: { beforeMemorizationMs: 0, beforeRecallMs: 0 },
 	displayPattern: [2],
+	contentLanguage: null,
 	items,
 	startedAt: new Date('2026-11-22T10:00:00Z')
 });
 
-describe('PausedBeforeMemorization', () => {
+describe('PausedBeforeMemorization<Digit, Digit>', () => {
 	it('RG25 — a 0 s pause is over at once', () => {
 		const paused = PausedBeforeMemorization.begin(setup(), new FakeMonotonicClock());
 
@@ -41,7 +43,7 @@ describe('PausedBeforeMemorization', () => {
 	});
 });
 
-describe('MemorizingTrial', () => {
+describe('MemorizingTrial<Digit, Digit>', () => {
 	it('ENF01 — times the memorization from the moment it starts', () => {
 		const clock = new FakeMonotonicClock();
 		const paused = PausedBeforeMemorization.begin(setup(), clock);
@@ -81,7 +83,7 @@ describe('MemorizingTrial', () => {
 	});
 });
 
-describe('MemorizingTrial — navigation (US07)', () => {
+describe('MemorizingTrial<Digit, Digit> — navigation (US07)', () => {
 	it('RG11 — navigates groups of the display pattern chosen at launch', () => {
 		const memorizing = PausedBeforeMemorization.begin(
 			{ ...setup([1, 2, 3, 4, 5, 6, 7, 8]), displayPattern: [3] },
@@ -105,7 +107,7 @@ describe('MemorizingTrial — navigation (US07)', () => {
 	});
 });
 
-describe('PausedBeforeRecall', () => {
+describe('PausedBeforeRecall<Digit, Digit>', () => {
 	it('RG25 — the pause before recall does not count in the memorization time', () => {
 		const clock = new FakeMonotonicClock();
 		const memorizing = PausedBeforeMemorization.begin(
@@ -122,13 +124,13 @@ describe('PausedBeforeRecall', () => {
 	});
 });
 
-describe('CompletedTrial — ranking (US07 CA4)', () => {
+describe('CompletedTrial<Digit, Digit> — ranking (US07 CA4)', () => {
 	const completed = (correctTyped: number[], memorizationMs: number) => {
 		const clock = new FakeMonotonicClock();
 		const memorizing = PausedBeforeMemorization.begin(setup([1, 2, 3]), clock).startMemorization();
 		clock.advance(memorizationMs);
 		const recalling = memorizing.finishMemorization().startRecall();
-		correctTyped.forEach((digit) => recalling.recall.type(digit));
+		correctTyped.forEach((digit) => (recalling.recall as SequenceRecall).type(digit));
 		return recalling.finishRecall();
 	};
 
@@ -147,7 +149,7 @@ describe('CompletedTrial — ranking (US07 CA4)', () => {
 	});
 });
 
-describe('RecallingTrial', () => {
+describe('RecallingTrial<Digit, Digit>', () => {
 	const recallingWith = (clock: FakeMonotonicClock, items?: number[]) => {
 		const memorizing = PausedBeforeMemorization.begin(setup(items), clock).startMemorization();
 		clock.advance(40_000);
@@ -174,9 +176,9 @@ describe('RecallingTrial', () => {
 	it('RG12 — finishing the recall scores the answers given', () => {
 		const clock = new FakeMonotonicClock();
 		const recalling = recallingWith(clock, [1, 2, 3, 4]);
-		recalling.recall.type(1);
-		recalling.recall.type(9);
-		recalling.recall.type(3);
+		(recalling.recall as SequenceRecall).type(1);
+		(recalling.recall as SequenceRecall).type(9);
+		(recalling.recall as SequenceRecall).type(3);
 
 		const completed = recalling.finishRecall();
 
@@ -198,7 +200,7 @@ describe('RecallingTrial', () => {
 	it('RG19 — the completed trial keeps every item with its answer and its result', () => {
 		const clock = new FakeMonotonicClock();
 		const recalling = recallingWith(clock, [7, 0]);
-		recalling.recall.type(7);
+		(recalling.recall as SequenceRecall).type(7);
 
 		const completed = recalling.finishRecall();
 
@@ -250,8 +252,8 @@ describe('Abandon — US10, CU05', () => {
 		const memorizing = PausedBeforeMemorization.begin(setup([1, 2, 3]), clock).startMemorization();
 		clock.advance(40_000);
 		const recalling = memorizing.finishMemorization().startRecall();
-		recalling.recall.type(1);
-		recalling.recall.type(5);
+		(recalling.recall as SequenceRecall).type(1);
+		(recalling.recall as SequenceRecall).type(5);
 		clock.advance(20_000);
 
 		const pending = recalling.abandon();
@@ -266,8 +268,8 @@ describe('Abandon — US10, CU05', () => {
 		const memorizing = PausedBeforeMemorization.begin(setup([1, 2, 3]), clock).startMemorization();
 		clock.advance(40_000);
 		const recalling = memorizing.finishMemorization().startRecall();
-		recalling.recall.type(1);
-		recalling.recall.type(5);
+		(recalling.recall as SequenceRecall).type(1);
+		(recalling.recall as SequenceRecall).type(5);
 		clock.advance(20_000);
 
 		const completed = recalling.abandon().countAsIs();
@@ -336,8 +338,8 @@ describe('Snapshot of an ongoing trial — US10, SEQ02', () => {
 		const memorizing = PausedBeforeMemorization.begin(setup([1, 2, 3]), clock).startMemorization();
 		clock.advance(40_000);
 		const recalling = memorizing.finishMemorization().startRecall();
-		recalling.recall.type(1);
-		recalling.recall.type(5);
+		(recalling.recall as SequenceRecall).type(1);
+		(recalling.recall as SequenceRecall).type(5);
 		clock.advance(20_000);
 
 		expect(recalling.snapshot()).toMatchObject({
@@ -356,7 +358,7 @@ describe('Snapshot of an ongoing trial — US10, SEQ02', () => {
 			.startRecall();
 		const snapshot = recalling.snapshot();
 
-		recalling.recall.type(9);
+		(recalling.recall as SequenceRecall).type(9);
 
 		expect(snapshot.answers).toEqual([null, null]);
 	});
@@ -371,7 +373,9 @@ describe('Snapshot of an ongoing trial — US10, SEQ02', () => {
 });
 
 describe('Interrupted trial — US10, CU06', () => {
-	const snapshot = (overrides: Partial<TrialSnapshot> = {}): TrialSnapshot => ({
+	const snapshot = (
+		overrides: Partial<TrialSnapshot<Digit, Digit>> = {}
+	): TrialSnapshot<Digit, Digit> => ({
 		id: '0b9f4c52-1b0e-4a51-9a3e-2f3c8a1d7e90',
 		discipline: 'numbers',
 		mode: 'standard',
@@ -429,7 +433,7 @@ describe('Interrupted trial — US10, CU06', () => {
 	});
 
 	it('refuses a snapshot of another discipline than the one given', () => {
-		const other = snapshot({ discipline: 'cards' as TrialSnapshot['discipline'] });
+		const other = snapshot({ discipline: 'cards' as TrialSnapshot<Digit, Digit>['discipline'] });
 
 		expect(() => PendingDecision.fromSnapshot(other, numbers, new FakeMonotonicClock())).toThrow();
 	});
