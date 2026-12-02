@@ -34,9 +34,8 @@
 		})
 	);
 	// Labels are messages, read in the template so they follow the language (ADR 0029).
-	// "/disciplines" and "/account" are created with the Disciplines page and Mon espace (tasks 7, 9),
-	// hence the cast: the typed routes do not know them yet.
-	const disciplinesHref = resolve('/disciplines' as '/');
+	// "/account" is created with Mon espace (task 9), hence the cast: the typed routes do not know it yet.
+	const disciplinesHref = resolve('/disciplines');
 	const accountHref = resolve('/account' as '/');
 	const links = [
 		{ href: resolve('/'), label: m.home, icon: 'home' },
@@ -50,7 +49,9 @@
 	let menuOpen = $state(false);
 	const menu = DISCIPLINES.slice(0, 4);
 	const launchHref = (name: string) =>
-		app.catalog.playable().some((playable) => playable === name) ? resolve('/train/numbers') : null;
+		app.catalog.playable().some((playable) => playable === name)
+			? resolve('/train/[discipline]', { discipline: name })
+			: null;
 
 	/** The trial detail opened from the history keeps the "Historique" tab active. */
 	function isActive(href: string): boolean {
