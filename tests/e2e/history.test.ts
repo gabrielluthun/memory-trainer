@@ -40,6 +40,18 @@ test('US12 CA1, CA2 — lists the trials most recent first, and opens one on its
 	await expect(page.getByRole('heading', { name: 'Copie corrigée' })).toBeVisible();
 });
 
+test('US12 CA1 — opens on all the disciplines, and filters by discipline', async ({ page }) => {
+	await playTrial(page, 2);
+	await page.goto('/history');
+	await expect(page.getByLabel('Discipline')).toHaveValue('all');
+	await expect(trials(page)).toHaveCount(1);
+
+	await page.getByLabel('Discipline').selectOption({ label: 'Cards' });
+	await expect(trials(page)).toHaveCount(0);
+	await page.getByLabel('Discipline').selectOption({ label: 'Numbers' });
+	await expect(trials(page)).toHaveCount(1);
+});
+
 test('US12 CA1 — filters by mode', async ({ page }) => {
 	await playTrial(page, 2);
 	await page.goto('/history');
