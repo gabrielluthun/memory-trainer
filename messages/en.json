@@ -25,7 +25,7 @@
 	"home_resume_label": "Pick up where you left off",
 	"home_resume_first": "To begin with",
 	"home_resume_play": "Play",
-	"home_resume_play_label": "Play, start a {discipline} trial",
+	"home_resume_play_label": "Play, start a trial of {discipline}",
 	"home_resume_change": "Change the settings",
 	"home_resume_pause": "{seconds} s pause before memorization",
 	"home_week_title": "This week",
