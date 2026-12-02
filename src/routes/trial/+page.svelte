@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Card } from '#lib/domain/disciplines/cards.ts';
 	import type { Digit } from '#lib/domain/disciplines/numbers.ts';
 	import type { ItemResult } from '#lib/domain/disciplines/discipline.ts';
 	import { goto } from '$app/navigation';
@@ -11,6 +12,8 @@
 	import FateDialog from '#lib/presentation/components/fate-dialog.svelte';
 	import MemorizationCarousel from '#lib/presentation/components/memorization-carousel.svelte';
 	import RecallGrid from '#lib/presentation/components/recall-grid.svelte';
+	import PlayingCard from '#lib/presentation/components/playing-card.svelte';
+	import { cardLabel } from '#lib/presentation/cards.ts';
 	import { lookOf } from '#lib/presentation/disciplines.ts';
 	import TrialHeader from '#lib/presentation/components/trial-header.svelte';
 	import PauseCountdown from '#lib/presentation/components/pause-countdown.svelte';
@@ -69,6 +72,10 @@
 		};
 	});
 
+	// Only Numbers is typed digit by digit; Cards places cards taken from the deck.
+	const typesDigits = $derived(trial?.discipline.name === 'numbers');
+	const language = $derived(getLocale() === 'fr' ? 'fr' : 'en');
+
 	/** Abandon (CU05): during the first pause, nothing kept and back home (RG25); later, three choices. */
 	function abandon() {
 		session.abandon();
@@ -116,11 +123,11 @@
 				else return;
 			}
 			const edits: Record<string, () => void> = {
-				Backspace: () => session.backspace(),
 				'+': () => session.insert(),
 				'-': () => session.remove()
 			};
-			if (/^[0-9]$/.test(event.key)) {
+			if (typesDigits) edits.Backspace = () => session.backspace();
+			if (typesDigits && /^[0-9]$/.test(event.key)) {
 				event.preventDefault();
 				session.type(Number(event.key));
 			} else if (edits[event.key]) {
@@ -136,6 +143,9 @@
 		}
 	}
 </script>
+
+{#snippet digit(value: unknown)}{value}{/snippet}
+{#snippet playingCard(code: unknown)}<PlayingCard code={code as Card} />{/snippet}
 
 <svelte:head>
 	<title>{m.numbers_trial()} — memory-trainer</title>
@@ -191,13 +201,28 @@
 		{/snippet}
 	</TrialHeader>
 
-	<main class="trial">
+	<main class="trial" style:--disc={lookOf(trial.discipline.name).color}>
 		{#if trial.phase === 'memorizing'}
-			<MemorizationCarousel
-				items={trial.items as Digit[]}
-				pattern={session.displayPattern}
-				groupIndex={session.groupIndex}
-			/>
+			{#if trial.discipline.name === 'cards'}
+				<MemorizationCarousel
+					items={trial.items}
+					pattern={session.displayPattern}
+					groupIndex={session.groupIndex}
+					item={playingCard}
+					describe={(group: unknown[]) =>
+						group.map((code) => cardLabel(code as Card, language)).join(', ')}
+					itemWidth="clamp(3.4rem, 8vw, 7.5rem)"
+					itemGap="clamp(0.3rem, 0.8vw, 0.9rem)"
+				/>
+			{:else}
+				<MemorizationCarousel
+					items={trial.items}
+					pattern={session.displayPattern}
+					groupIndex={session.groupIndex}
+					item={digit}
+					describe={(group: unknown[]) => group.join(' ')}
+				/>
+			{/if}
 			<p class="hint">{m.trial_slide_hint()}</p>
 
 			<div class="touch-nav" aria-label={m.trial_navigation()}>
