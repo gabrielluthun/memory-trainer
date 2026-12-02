@@ -83,7 +83,7 @@
 			<button
 				class="button"
 				type="button"
-				disabled={connection.status !== 'signed-in' || app.sync.state === 'running'}
+				disabled={connection.status !== 'signed-in' || !online || app.sync.state === 'running'}
 				onclick={() => app.sync.sync()}
 			>
 				{m.account_sync_now()}
