@@ -48,7 +48,10 @@
 
 	<div class="actions">
 		<a class="button button-secondary" href={resolve('/history')}>{m.history()}</a>
-		<a class="button button-primary" href={resolve('/train/numbers')}>
+		<a
+			class="button button-primary"
+			href={resolve('/train/[discipline]', { discipline: 'numbers' })}
+		>
 			<span aria-hidden="true">▶</span>
 			{m.result_replay()}
 		</a>
