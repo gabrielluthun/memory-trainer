@@ -13,7 +13,8 @@
 	import MemorizationCarousel from '#lib/presentation/components/memorization-carousel.svelte';
 	import RecallGrid from '#lib/presentation/components/recall-grid.svelte';
 	import PlayingCard from '#lib/presentation/components/playing-card.svelte';
-	import { cardLabel } from '#lib/presentation/cards.ts';
+	import PlacementRecall from '#lib/presentation/components/placement-recall.svelte';
+	import { cardIndex, cardLabel } from '#lib/presentation/cards.ts';
 	import { lookOf } from '#lib/presentation/disciplines.ts';
 	import TrialHeader from '#lib/presentation/components/trial-header.svelte';
 	import PauseCountdown from '#lib/presentation/components/pause-countdown.svelte';
@@ -75,6 +76,13 @@
 	// Only Numbers is typed digit by digit; Cards places cards taken from the deck.
 	const typesDigits = $derived(trial?.discipline.name === 'numbers');
 	const language = $derived(getLocale() === 'fr' ? 'fr' : 'en');
+	/** The reserve of Cards is the deck, one suit after the other (RG03). */
+	const suits = $derived([
+		{ name: m.suit_spades(), symbol: '♠', red: false, start: 0, end: 13 },
+		{ name: m.suit_hearts(), symbol: '♥', red: true, start: 13, end: 26 },
+		{ name: m.suit_diamonds(), symbol: '♦', red: true, start: 26, end: 39 },
+		{ name: m.suit_clubs(), symbol: '♣', red: false, start: 39, end: 52 }
+	]);
 
 	/** Abandon (CU05): during the first pause, nothing kept and back home (RG25); later, three choices. */
 	function abandon() {
@@ -146,6 +154,10 @@
 
 {#snippet digit(value: unknown)}{value}{/snippet}
 {#snippet playingCard(code: unknown)}<PlayingCard code={code as Card} />{/snippet}
+<!-- The index of a card as printed on a deck ("10♥"), never its code. -->
+{#snippet cardFace(code: Card)}
+	<span class:red={code[1] === 'H' || code[1] === 'D'}>{cardIndex(code)}</span>
+{/snippet}
 
 <svelte:head>
 	<title>{m.numbers_trial()} — memory-trainer</title>
@@ -270,40 +282,63 @@
 			<section class="sheet" aria-labelledby="recall-title">
 				<div class="sheet-head">
 					<h1 id="recall-title">{m.recall_title()}</h1>
-					<span>{m.recall_count({ count: trial.items.length })}</span>
+					<span>
+						{trial.discipline.name === 'cards'
+							? m.recall_cards_count({ count: trial.items.length })
+							: m.recall_count({ count: trial.items.length })}
+					</span>
 				</div>
-				<RecallGrid
-					answers={session.answers as (Digit | null)[]}
-					selected={session.selected}
-					pattern={session.displayPattern}
-					onselect={(index: number) => session.select(index)}
-					ontype={(digit: number) => session.type(digit)}
-					onbackspace={() => session.backspace()}
-					oninsert={() => session.insert()}
-					onremove={() => session.remove()}
-				/>
+				{#if trial.discipline.name === 'cards'}
+					<PlacementRecall
+						answers={session.answers as (Card | null)[]}
+						reserve={session.reserve as (Card | null)[]}
+						selected={session.selected}
+						pattern={session.displayPattern}
+						sections={suits}
+						label={(code: Card) => cardLabel(code, language)}
+						item={cardFace}
+						onselect={(index: number) => session.select(index)}
+						onplace={(code: Card) => session.place(code)}
+						onsendback={(index: number) => session.sendBack(index)}
+						oninsert={() => session.insert()}
+						onremove={() => session.remove()}
+					/>
+				{:else}
+					<RecallGrid
+						answers={session.answers as (Digit | null)[]}
+						selected={session.selected}
+						pattern={session.displayPattern}
+						onselect={(index: number) => session.select(index)}
+						ontype={(digit: number) => session.type(digit)}
+						onbackspace={() => session.backspace()}
+						oninsert={() => session.insert()}
+						onremove={() => session.remove()}
+					/>
+				{/if}
 				<div class="sheet-actions">
-					<!-- pointerdown keeps the focus in the hidden field: the touch keyboard stays open. -->
-					<div class="edits">
-						<button
-							class="button button-secondary"
-							type="button"
-							aria-label={m.recall_insert_cell()}
-							onpointerdown={(event) => event.preventDefault()}
-							onclick={() => session.insert()}
-						>
-							+ {m.recall_insert()}<span class="long"> {m.recall_insert_more()}</span>
-						</button>
-						<button
-							class="button button-secondary"
-							type="button"
-							aria-label={m.recall_remove_cell()}
-							onpointerdown={(event) => event.preventDefault()}
-							onclick={() => session.remove()}
-						>
-							− {m.recall_remove()}<span class="long"> {m.recall_remove_more()}</span>
-						</button>
-					</div>
+					{#if typesDigits}
+						<!-- pointerdown keeps the focus in the hidden field: the touch keyboard stays open. -->
+						<div class="edits">
+							<button
+								class="button button-secondary"
+								type="button"
+								aria-label={m.recall_insert_cell()}
+								onpointerdown={(event) => event.preventDefault()}
+								onclick={() => session.insert()}
+							>
+								+ {m.recall_insert()}<span class="long"> {m.recall_insert_more()}</span>
+							</button>
+							<button
+								class="button button-secondary"
+								type="button"
+								aria-label={m.recall_remove_cell()}
+								onpointerdown={(event) => event.preventDefault()}
+								onclick={() => session.remove()}
+							>
+								− {m.recall_remove()}<span class="long"> {m.recall_remove_more()}</span>
+							</button>
+						</div>
+					{/if}
 					<div class="ends">
 						<button class="button button-quiet abandon" type="button" onclick={abandon}>
 							{m.abandon()}
@@ -319,12 +354,20 @@
 				</div>
 			</section>
 			<p class="keys">
-				<kbd>0</kbd>–<kbd>9</kbd>
-				{m.keys_type()} <kbd>⌫</kbd>
-				{m.keys_erase()} <kbd>+</kbd>
-				{m.keys_insert()} <kbd>−</kbd>
-				{m.keys_remove()}
-				{m.keys_change_cell()}
+				{#if typesDigits}
+					<kbd>0</kbd>–<kbd>9</kbd>
+					{m.keys_type()} <kbd>⌫</kbd>
+					{m.keys_erase()} <kbd>+</kbd>
+					{m.keys_insert()} <kbd>−</kbd>
+					{m.keys_remove()}
+					{m.keys_change_cell()}
+				{:else}
+					<kbd>+</kbd>
+					{m.keys_insert()} <kbd>−</kbd>
+					{m.keys_remove()}
+					{m.keys_change_cell()}
+					{m.keys_card_back()}
+				{/if}
 			</p>
 		{:else if trial.phase === 'pending-decision'}
 			<FateDialog
@@ -346,6 +389,9 @@
 {/if}
 
 <style>
+	.red {
+		color: #c8102e;
+	}
 	.result {
 		max-width: 110rem;
 		margin: 0 auto;
@@ -417,6 +463,9 @@
 		margin-top: 2rem;
 		padding-top: 2rem;
 		border-top: 1px solid var(--line);
+	}
+	.ends {
+		margin-left: auto;
 	}
 	.edits,
 	.ends {
