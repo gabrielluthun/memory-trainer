@@ -219,5 +219,8 @@
 	"discipline_names_description": "Match first names to AI-generated faces, then find them again.",
 	"discipline_international_names_tag": "FIRST NAMES",
 	"discipline_international_names_ticker": "WORLDWIDE • INTERNATIONAL NAMES • MEMORY LEAGUE •",
-	"discipline_international_names_description": "Faces and first names from all over the world, written in the Latin alphabet."
+	"discipline_international_names_description": "Faces and first names from all over the world, written in the Latin alphabet.",
+	"disciplines_lead": "The Memory League disciplines: 1 minute of memorization, 4 minutes of recall. Or the custom mode.",
+	"discipline_play": "PLAY",
+	"discipline_custom_mode": "Custom mode"
 }
