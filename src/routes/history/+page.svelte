@@ -15,8 +15,8 @@
 	 */
 	const app = getApp();
 
-	// Numbers by default, as on mock-up 08; "Toutes les disciplines" is cut short on a phone.
-	let discipline = $state<HistoryFilter['discipline']>('numbers');
+	// All the disciplines by default: a trial of any discipline is listed without touching the filter.
+	let discipline = $state<HistoryFilter['discipline']>('all');
 	let mode = $state<HistoryFilter['mode']>('all');
 	let trials = $state<TrialSummary[] | null>(null);
 	let hasAny = $state(false);
