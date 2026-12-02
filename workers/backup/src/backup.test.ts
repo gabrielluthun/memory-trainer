@@ -65,6 +65,7 @@ describe('runBackup — the daily file (SEQ06)', () => {
 		).toEqual([1, 2, 3]);
 		expect(document.trial_items).toHaveLength(240);
 		expect(document.trial_items_numbers).toHaveLength(240);
+		expect(document.trial_items_cards).toEqual([]);
 		expect(document.accounts).toHaveLength(1);
 		expect(document.last_sequence).toBe(3);
 		expect(JSON.parse(bucket.files.get(CURSOR_KEY) ?? '')).toEqual({ last_sequence: 3 });
