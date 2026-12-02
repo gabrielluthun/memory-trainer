@@ -34,9 +34,8 @@
 		})
 	);
 	// Labels are messages, read in the template so they follow the language (ADR 0029).
-	// "/account" is created with Mon espace (task 9), hence the cast: the typed routes do not know it yet.
 	const disciplinesHref = resolve('/disciplines');
-	const accountHref = resolve('/account' as '/');
+	const accountHref = resolve('/account');
 	const links = [
 		{ href: resolve('/'), label: m.home, icon: 'home' },
 		{ href: disciplinesHref, label: m.disciplines, icon: 'grid' },
