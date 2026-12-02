@@ -41,13 +41,14 @@ export interface TrialSummary {
 	/** Null for a trial kept out of the statistics (US10). */
 	score: number | null;
 	memorizationMs: number | null;
+	/** Null for a trial kept out of the statistics, like the score; the home sums both times. */
+	recallMs: number | null;
 	/** Refused by the database (ES07): kept on the device, never sent (SEQ05). */
 	rejected: boolean;
 }
 
 /** A stored trial with its detail, item by item (US11, RG19). */
 export interface TrialDetail extends TrialSummary {
-	recallMs: number | null;
 	results: ItemResult<number, number>[];
 }
 
