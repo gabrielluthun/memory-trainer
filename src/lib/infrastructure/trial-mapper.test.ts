@@ -4,6 +4,7 @@ import { FakeMonotonicClock } from '../../../tests/fakes/fake-monotonic-clock';
 import type { ContentLanguage, Discipline, DisciplineName } from '../domain/disciplines/discipline';
 import { NumbersDiscipline } from '../domain/disciplines/numbers';
 import { PausedBeforeMemorization } from '../domain/trial/trial';
+import { as, createAccount, createDatabase } from '../../../tests/db/support/database';
 import { TrialMapper } from './trial-mapper';
 
 const completedTrial = () => {
@@ -196,7 +197,7 @@ describe('TrialMapper — the detail table of each discipline (data dictionary)'
 
 		expect(record).toMatchObject({ discipline: 'cards', content_language: null });
 		expect(record.items).toEqual([
-			{ position: 1, expected_card: 'AS', answered_card: '', is_correct: false },
+			{ position: 1, expected_card: 'AS', answered_card: null, is_correct: false },
 			{ position: 2, expected_card: 'xx', answered_card: 'x', is_correct: false }
 		]);
 	});
@@ -207,7 +208,7 @@ describe('TrialMapper — the detail table of each discipline (data dictionary)'
 		expect(record.items[0]).toEqual({
 			position: 1,
 			expected_image: 'cat',
-			answered_image: '',
+			answered_image: null,
 			is_correct: false
 		});
 	});
@@ -217,9 +218,27 @@ describe('TrialMapper — the detail table of each discipline (data dictionary)'
 
 		expect(record.content_language).toBe('fr');
 		expect(record.items).toEqual([
-			{ position: 1, expected_word: 'pomme', answered_word: '', is_correct: false },
+			{ position: 1, expected_word: 'pomme', answered_word: null, is_correct: false },
 			{ position: 2, expected_word: 'x', answered_word: 'x', is_correct: true }
 		]);
+	});
+
+	it('RG43 — a word left blank is stored as no answer, and the database accepts the trial', async () => {
+		const record = new TrialMapper().toRecord(completedTextTrial('words', ['pomme', 'x'], 'fr'));
+
+		expect(record.items).toEqual([
+			{ position: 1, expected_word: 'pomme', answered_word: null, is_correct: false },
+			{ position: 2, expected_word: 'x', answered_word: 'x', is_correct: true }
+		]);
+		const remote = await createDatabase();
+		await createAccount(remote, 'owner-1');
+		const answer = await as(remote, 'authenticated', 'owner-1', () =>
+			remote.query<{ submit_trial: string }>('SELECT submit_trial($1::jsonb)', [
+				JSON.stringify(record)
+			])
+		);
+		expect(answer.rows[0].submit_trial).toBe('inserted');
+		await remote.close();
 	});
 
 	it('RG19 — a Words trial received from the Data API comes back in its stored form', () => {
