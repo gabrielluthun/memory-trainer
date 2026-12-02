@@ -30,4 +30,42 @@ describe('cardLabel and cardIndex', () => {
 		}
 		for (const code of DECK) expect(cardIndex(code)).not.toContain('T');
 	});
+
+	it('names each of the 52 cards as expected, from tables written by hand', () => {
+		const ranks = [
+			['A', 'As', 'Ace', 'A'],
+			['2', 'Deux', 'Two', '2'],
+			['3', 'Trois', 'Three', '3'],
+			['4', 'Quatre', 'Four', '4'],
+			['5', 'Cinq', 'Five', '5'],
+			['6', 'Six', 'Six', '6'],
+			['7', 'Sept', 'Seven', '7'],
+			['8', 'Huit', 'Eight', '8'],
+			['9', 'Neuf', 'Nine', '9'],
+			['T', 'Dix', 'Ten', '10'],
+			['J', 'Valet', 'Jack', 'J'],
+			['Q', 'Dame', 'Queen', 'Q'],
+			['K', 'Roi', 'King', 'K']
+		];
+		const suits = [
+			['S', 'pique', 'spades', '♠'],
+			['H', 'cœur', 'hearts', '♥'],
+			['D', 'carreau', 'diamonds', '♦'],
+			['C', 'trèfle', 'clubs', '♣']
+		];
+		const expected = suits.flatMap(([suit, fr, en, symbol]) =>
+			ranks.map(([rank, frRank, enRank, index]) => ({
+				code: rank + suit,
+				fr: `${frRank} de ${fr}`,
+				en: `${enRank} of ${en}`,
+				index: index + symbol
+			}))
+		);
+		expect(expected.map((card) => card.code)).toEqual([...DECK]);
+		for (const card of expected) {
+			expect(cardLabel(card.code, 'fr')).toBe(card.fr);
+			expect(cardLabel(card.code, 'en')).toBe(card.en);
+			expect(cardIndex(card.code)).toBe(card.index);
+		}
+	});
 });
