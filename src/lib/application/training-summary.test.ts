@@ -156,9 +156,21 @@ describe('regularity — Accueil, « Régularité »', () => {
 	});
 });
 
+describe('regularity — long streak', () => {
+	it('a streak is not limited to the 56 days of the calendar', () => {
+		const now = new Date('2026-11-18T11:00:00Z');
+		const trials = Array.from({ length: 60 }, (_, index) =>
+			trial(new Date(now.getTime() - index * 86_400_000).toISOString())
+		);
+
+		expect(regularity(trials, now, ZONE).streak).toBe(60);
+	});
+});
+
 describe('resumeTarget — Accueil, « Reprendre »', () => {
 	const standard = Format.custom(80, 60_000);
 	const standardOf = () => standard;
+	const playable = (name: DisciplineName) => name === 'numbers';
 
 	it('resume target: the last discipline played, with its last settings ; none without trial', () => {
 		const launch = { mode: 'custom' as const, custom: { itemCount: 40, memorizationMs: 30_000 } };
@@ -173,7 +185,38 @@ describe('resumeTarget — Accueil, « Reprendre »', () => {
 			trial('2026-11-16T09:00:00Z', { discipline: 'cards' as DisciplineName })
 		];
 
-		expect(resumeTarget(trials, settings, standardOf)).toEqual({ discipline: 'numbers', launch });
-		expect(resumeTarget([], settings, standardOf)).toBeNull();
+		expect(resumeTarget(trials, settings, standardOf, playable)).toEqual({
+			discipline: 'numbers',
+			launch
+		});
+		expect(resumeTarget([], settings, standardOf, playable)).toBeNull();
+	});
+	it('ignores a trial of a discipline that is not playable yet, and never asks its format', () => {
+		const asked: DisciplineName[] = [];
+		const strict = (name: DisciplineName) => {
+			asked.push(name);
+			return standard;
+		};
+		const settings = Settings.defaults();
+
+		const target = resumeTarget(
+			[
+				trial('2026-11-18T09:00:00Z', { discipline: 'cards' }),
+				trial('2026-11-17T09:00:00Z', { discipline: 'numbers' })
+			],
+			settings,
+			strict,
+			playable
+		);
+		expect(target?.discipline).toBe('numbers');
+		expect(
+			resumeTarget(
+				[trial('2026-11-18T09:00:00Z', { discipline: 'cards' })],
+				settings,
+				strict,
+				playable
+			)
+		).toBeNull();
+		expect(asked).not.toContain('cards');
 	});
 });
