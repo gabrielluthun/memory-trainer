@@ -1,4 +1,3 @@
-import type { Digit } from '../../domain/disciplines/numbers';
 import Dexie, { type EntityTable } from 'dexie';
 import type { SettingsData } from '../../domain/settings/settings';
 import type { TrialSnapshot } from '../../domain/trial/trial';
@@ -13,7 +12,7 @@ export interface OutboxEntry {
  * The ongoing trial, saved every 2 s (SEQ02): one record at most, under a fixed key. It only
  * lives on the device and is never sent (CU06).
  */
-export interface OngoingRecord extends TrialSnapshot<Digit, Digit> {
+export interface OngoingRecord extends TrialSnapshot<unknown, unknown> {
 	slot: 'current';
 }
 
