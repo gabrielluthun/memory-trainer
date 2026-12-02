@@ -11,6 +11,7 @@
 	import AppHeader from '#lib/presentation/components/app-header.svelte';
 	import { lookOf } from '#lib/presentation/disciplines.ts';
 	import { formatDuration, formatTrialDate } from '#lib/presentation/format.ts';
+	import { isSingular } from '#lib/presentation/plural.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 
@@ -146,7 +147,9 @@
 			<p class="versus">{m.home_week_versus()}</p>
 			<dl>
 				<div>
-					<dt>{m.home_week_trials()}</dt>
+					<dt>
+						{isSingular(week.trials, getLocale()) ? m.home_week_trials_one() : m.home_week_trials()}
+					</dt>
 					<dd>
 						<span class="figure">{week.trials}</span>
 						<span class="delta {trend(week.trials - week.previous.trials)}">
@@ -164,7 +167,11 @@
 					</dd>
 				</div>
 				<div>
-					<dt>{m.home_week_days()}</dt>
+					<dt>
+						{isSingular(week.daysTrained, getLocale())
+							? m.home_week_days_one()
+							: m.home_week_days()}
+					</dt>
 					<dd>
 						<span class="figure">{m.home_days_of_week({ days: week.daysTrained })}</span>
 						<span class="delta {trend(week.daysTrained - week.previous.daysTrained)}">
@@ -179,7 +186,7 @@
 			<div class="regularity-head">
 				<h2 id="regularity-title">{m.home_regularity_title()}</h2>
 				<p class="streak">
-					{calendar.streak === 1
+					{isSingular(calendar.streak, getLocale())
 						? m.home_streak_one({ days: calendar.streak })
 						: m.home_streak_many({ days: calendar.streak })}
 				</p>
