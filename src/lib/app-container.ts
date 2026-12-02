@@ -1,4 +1,5 @@
 import { PUBLIC_DATA_API_URL, PUBLIC_HANKO_API_URL } from '$app/env/public';
+import { DisciplineCatalog } from './application/discipline-catalog';
 import { ConnectionService } from './application/connection-service.svelte';
 import { HistoryQuery } from './application/history-query';
 import { notifyOnClose } from './application/notify-on-close';
@@ -67,7 +68,8 @@ function build(): App {
 	const settingsStore = new DexieSettingsStore(db);
 	const settings = new SettingsService(settingsStore, wallClock, language);
 	const trials = new DexieTrialStore(db, new TrialMapper());
-	const discipline = new NumbersDiscipline();
+	const numbers = new NumbersDiscipline();
+	const catalog = new DisciplineCatalog({ numbers });
 	const clock = new BrowserMonotonicClock();
 	const scheduler = new BrowserScheduler();
 	// One Hanko session for signing in and for the token of the Data API (ADR 0030, ADR 0031).
@@ -78,7 +80,7 @@ function build(): App {
 		outbox: trials,
 		trials,
 		settings: settingsStore,
-		remote: new DataApiClient(PUBLIC_DATA_API_URL, auth, [discipline]),
+		remote: new DataApiClient(PUBLIC_DATA_API_URL, auth, [numbers]),
 		auth,
 		network,
 		scheduler,
@@ -89,7 +91,7 @@ function build(): App {
 	// Every way of closing a trial ends with a synchronisation (CU17).
 	const closing = notifyOnClose(trials, () => void sync.sync());
 	const session = new TrialSession({
-		discipline,
+		catalog,
 		clock,
 		wallClock,
 		random: new CryptoRandomSource(),
@@ -102,7 +104,7 @@ function build(): App {
 		settings,
 		session,
 		history: new HistoryQuery(trials),
-		recovery: new InterruptedTrialRecovery({ discipline, clock, repository: closing }),
+		recovery: new InterruptedTrialRecovery({ catalog, clock, repository: closing }),
 		connection: new ConnectionService(auth, network),
 		sync,
 		update,
