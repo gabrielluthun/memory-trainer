@@ -1,14 +1,20 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { m } from '../../paraglide/messages';
+	import type { DisciplineName } from '../../domain/disciplines/discipline';
 	import { lookOf } from '../disciplines';
 
 	type Step = 'paused-before-memorization' | 'memorizing' | 'paused-before-recall' | 'recalling';
 
-	let { phase, mode, status }: { phase: Step; mode: string; status: Snippet } = $props();
+	let {
+		discipline,
+		phase,
+		mode,
+		status
+	}: { discipline: DisciplineName; phase: Step; mode: string; status: Snippet } = $props();
 
-	// Numbers is the only discipline played at lot 2 step 1; the edge takes its colour.
-	const look = lookOf('numbers');
+	// The edge takes the colour of the discipline of the trial.
+	const look = $derived(lookOf(discipline));
 
 	const steps: { phase: Step; label: () => string }[] = [
 		{ phase: 'paused-before-memorization', label: m.step_pause },
