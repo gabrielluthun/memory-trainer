@@ -32,4 +32,10 @@ describe('Format.custom — custom mode (US09, RG15)', () => {
 			expect(() => Format.custom(10, ms)).toThrow(RangeError);
 		}
 	);
+
+	it('dictionnaire — a custom Cards trial has 1 to 52 cards', () => {
+		expect(() => Format.custom(53, 60_000, 52)).toThrow(RangeError);
+		expect(Format.custom(52, 60_000, 52).itemCount).toBe(52);
+		expect(Format.custom(500, 60_000).itemCount).toBe(500);
+	});
 });
