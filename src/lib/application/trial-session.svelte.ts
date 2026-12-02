@@ -40,15 +40,16 @@ export interface TrialSessionDependencies {
 }
 
 export type TrialPhase =
-	| PausedBeforeMemorization
-	| MemorizingTrial
-	| PausedBeforeRecall
-	| RecallingTrial
-	| PendingDecision
-	| CompletedTrial;
+	| PausedBeforeMemorization<Digit, Digit>
+	| MemorizingTrial<Digit, Digit>
+	| PausedBeforeRecall<Digit, Digit>
+	| RecallingTrial<Digit, Digit>
+	| PendingDecision<Digit, Digit>
+	| CompletedTrial<Digit, Digit>;
 
 /** The phases saved on the device while they run (SEQ02). */
-type OngoingPhase = MemorizingTrial | PausedBeforeRecall | RecallingTrial;
+type OngoingPhase =
+	MemorizingTrial<Digit, Digit> | PausedBeforeRecall<Digit, Digit> | RecallingTrial<Digit, Digit>;
 
 /** The ongoing trial is saved every 2 s: at most 2 s lost after an interruption (SEQ02). */
 const SAVE_INTERVAL_MS = 2_000;
@@ -114,6 +115,7 @@ export class TrialSession {
 				format,
 				pauses,
 				displayPattern: this.displayPattern,
+				contentLanguage: null,
 				items: discipline.draw(format.itemCount, random),
 				startedAt: wallClock.now()
 			},
@@ -239,7 +241,8 @@ export class TrialSession {
 		const recalling = this.current;
 		if (recalling?.phase !== 'recalling') return;
 		const last = recalling.items.length - 1;
-		recalling.recall.select(Math.min(last, Math.max(0, recalling.recall.selected + delta)));
+		const recall = recalling.recall as SequenceRecall;
+		recall.select(Math.min(last, Math.max(0, recall.selected + delta)));
 		this.#syncRecall(recalling);
 	}
 
@@ -355,7 +358,7 @@ export class TrialSession {
 		this.#cancelPending = this.deps.scheduler.after(delayMs, task);
 	}
 
-	#syncNavigation(memorizing: MemorizingTrial): void {
+	#syncNavigation(memorizing: MemorizingTrial<Digit, Digit>): void {
 		this.groupIndex = memorizing.navigation.current;
 		this.groupCount = memorizing.navigation.groupCount;
 		this.group = memorizing.currentGroup();
@@ -365,12 +368,12 @@ export class TrialSession {
 	#editRecall(edit: (recall: SequenceRecall) => void): void {
 		const recalling = this.current;
 		if (recalling?.phase !== 'recalling') return;
-		edit(recalling.recall);
+		edit(recalling.recall as SequenceRecall);
 		this.#syncRecall(recalling);
 	}
 
-	#syncRecall(recalling: RecallingTrial): void {
+	#syncRecall(recalling: RecallingTrial<Digit, Digit>): void {
 		this.answers = recalling.recall.answers();
-		this.selected = recalling.recall.selected;
+		this.selected = (recalling.recall as SequenceRecall).selected;
 	}
 }
