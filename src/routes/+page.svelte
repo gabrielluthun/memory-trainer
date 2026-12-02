@@ -24,7 +24,10 @@
 		<div class="discipline-text">
 			<h2 id="numbers-title">Numbers</h2>
 			<p>{m.home_numbers_description()}</p>
-			<a class="button button-primary" href={resolve('/train/numbers')}>
+			<a
+				class="button button-primary"
+				href={resolve('/train/[discipline]', { discipline: 'numbers' })}
+			>
 				<span aria-hidden="true">▶</span>
 				{m.launch_trial()}
 			</a>
