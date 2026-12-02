@@ -1,4 +1,8 @@
-import type { Discipline } from '../../domain/disciplines/discipline';
+import type {
+	ContentLanguage,
+	Discipline,
+	DisciplineName
+} from '../../domain/disciplines/discipline';
 import { Settings, type Language, type SettingsData } from '../../domain/settings/settings';
 import type { Mode } from '../../domain/trial/trial';
 
@@ -54,35 +58,49 @@ export interface ApiSettingsRow {
 	discipline_settings: SettingsPayload['disciplines'];
 }
 
+const DISCIPLINE_NAMES: readonly DisciplineName[] = ['numbers', 'cards', 'images', 'words'];
+
+function isDisciplineName(name: string): name is DisciplineName {
+	return (DISCIPLINE_NAMES as readonly string[]).includes(name);
+}
+
 /**
  * Settings read from the Data API, or null when no device ever sent any ('-infinity', ADR 0012).
- * A discipline without a row keeps its defaults.
+ * Every known discipline with a row is restored (pattern, pauses, last launch, language of Words);
+ * one without a row keeps its defaults, and an unknown discipline is ignored.
  */
 export function settingsFromApi(row: ApiSettingsRow): Settings | null {
 	const modifiedAt = new Date(row.settings_modified_at);
 	if (Number.isNaN(modifiedAt.getTime())) return null;
-	const numbers = row.discipline_settings.find((entry) => entry.discipline === 'numbers');
 	const data: SettingsData = {
 		interfaceLanguage: row.interface_language as Language,
-		groupPatterns: { numbers: numbers?.group_pattern ?? [2] },
+		groupPatterns: {},
 		pauses: {},
 		launches: {},
 		modifiedAt
 	};
-	if (numbers) {
+	for (const entry of row.discipline_settings) {
+		if (!isDisciplineName(entry.discipline)) continue;
+		const name = entry.discipline;
+		data.groupPatterns[name] = entry.group_pattern;
 		data.pauses = {
-			numbers: {
-				beforeMemorizationMs: numbers.pause_before_memorization_s * 1_000,
-				beforeRecallMs: numbers.pause_before_recall_s * 1_000
+			...data.pauses,
+			[name]: {
+				beforeMemorizationMs: entry.pause_before_memorization_s * 1_000,
+				beforeRecallMs: entry.pause_before_recall_s * 1_000
 			}
 		};
 		data.launches = {
-			numbers: {
-				mode: numbers.launch_mode as Mode,
+			...data.launches,
+			[name]: {
+				mode: entry.launch_mode as Mode,
 				custom: {
-					itemCount: numbers.custom_item_count,
-					memorizationMs: numbers.custom_memorization_s * 1_000
-				}
+					itemCount: entry.custom_item_count,
+					memorizationMs: entry.custom_memorization_s * 1_000
+				},
+				...(name === 'words' && entry.content_language
+					? { contentLanguage: entry.content_language as ContentLanguage }
+					: {})
 			}
 		};
 	}
