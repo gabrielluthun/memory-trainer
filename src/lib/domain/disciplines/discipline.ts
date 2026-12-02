@@ -20,6 +20,8 @@ export interface ItemResult<Item, Answer> {
 /** What changes from one discipline to another: format, draw, correction (ADR 0013). */
 export interface Discipline<Item, Answer> {
 	readonly name: DisciplineName;
+	/** Most items of a custom trial (data dictionary): 500 for Numbers, 52 for Cards. */
+	readonly maxCustomItems: number;
 	standardFormat(): Format;
 	draw(count: number, random: RandomSource): Item[];
 	/** The empty answer input of a recall of `itemCount` items, shaped for the display pattern. */
