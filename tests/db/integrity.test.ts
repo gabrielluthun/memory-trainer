@@ -353,12 +353,14 @@ const insertTrial = (
 				'INSERT INTO trial_items (trial_id, position, is_correct) VALUES ($1, $2, $3)',
 				[trial.trial_id, item.position, item.is_correct]
 			);
-			const { position, is_correct: _isCorrect, ...values } = item;
+			const values: Record<string, unknown> = { ...item };
+			delete values.position;
+			delete values.is_correct;
 			const columns = Object.keys(values);
 			await tx.query(
 				`INSERT INTO ${detailTable} (trial_id, position, ${columns.join(', ')})
 				VALUES ($1, $2, ${columns.map((_, index) => `$${index + 3}`).join(', ')})`,
-				[trial.trial_id, position, ...Object.values(values)]
+				[trial.trial_id, item.position, ...Object.values(values)]
 			);
 		}
 	});
