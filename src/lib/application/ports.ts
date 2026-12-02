@@ -48,7 +48,7 @@ export interface TrialSummary {
 
 /** A stored trial with its detail, item by item (US11, RG19). */
 export interface TrialDetail extends TrialSummary {
-	results: ItemResult<number, number>[];
+	results: ItemResult<unknown, unknown>[];
 }
 
 /** Trials stored on the device (Dexie.js). */
