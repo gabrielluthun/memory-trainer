@@ -1,7 +1,8 @@
+import type { SequenceRecall } from '../../domain/recall/sequence-recall';
 import Dexie from 'dexie';
 import { afterEach, describe, expect, it } from 'vitest';
 import { FakeMonotonicClock } from '../../../../tests/fakes/fake-monotonic-clock';
-import { NumbersDiscipline } from '../../domain/disciplines/numbers';
+import { NumbersDiscipline, type Digit } from '../../domain/disciplines/numbers';
 import { PausedBeforeMemorization, type TrialSnapshot } from '../../domain/trial/trial';
 import { TrialMapper } from '../trial-mapper';
 import { MemoryTrainerDatabase } from './database';
@@ -17,6 +18,7 @@ const completedTrial = (id: string, startedAt = '2026-11-22T10:00:00Z') => {
 			format: { itemCount: 3, memorizationMs: 60_000, recallMs: 240_000 },
 			pauses: { beforeMemorizationMs: 0, beforeRecallMs: 0 },
 			displayPattern: [2],
+			contentLanguage: null,
 			items: [1, 2, 3],
 			startedAt: new Date(startedAt)
 		},
@@ -25,7 +27,7 @@ const completedTrial = (id: string, startedAt = '2026-11-22T10:00:00Z') => {
 		.startMemorization()
 		.finishMemorization()
 		.startRecall();
-	recalling.recall.type(1);
+	(recalling.recall as SequenceRecall).type(1);
 	return recalling.finishRecall();
 };
 
@@ -91,7 +93,10 @@ describe('DexieTrialStore', () => {
 	});
 });
 
-const snapshot = (id: string, overrides: Partial<TrialSnapshot> = {}): TrialSnapshot => ({
+const snapshot = (
+	id: string,
+	overrides: Partial<TrialSnapshot<Digit, Digit>> = {}
+): TrialSnapshot<Digit, Digit> => ({
 	id,
 	discipline: 'numbers',
 	mode: 'standard',
