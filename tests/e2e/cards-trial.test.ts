@@ -58,3 +58,90 @@ test('digits and Backspace do nothing during a Cards recall (no error)', async (
 
 	expect(errors).toEqual([]);
 });
+
+// Cards recall: cards taken from the deck, placed in cells, never shown as raw codes.
+
+const PHONE_WIDTH = 760;
+
+async function startCardsRecall(page: Page) {
+	await page.goto('/train/cards');
+	await page.getByRole('radio', { name: 'Personnalisé' }).click();
+	await page.locator('#item-count').fill('5');
+	await zeroPauses(page);
+	await page.getByRole('button', { name: 'Commencer' }).click();
+	await expect(page.getByText('Groupe 1 sur 2')).toBeVisible();
+	await page.keyboard.press('Enter');
+	await expect(page.getByRole('heading', { name: 'Votre rappel' })).toBeVisible();
+}
+
+test('US02 CA2 — clicking a card places it in the selected cell and leaves an empty slot below', async ({
+	page
+}) => {
+	await startCardsRecall(page);
+	await expect(page.getByRole('button', { name: 'Position 1', exact: true })).toHaveAttribute(
+		'aria-current',
+		'true'
+	);
+	const slots = page.locator('.reserve-slot');
+	const empty = page.locator('.reserve-slot.empty');
+	await expect(empty).toHaveCount(0);
+
+	await page.getByRole('button', { name: 'As de pique', exact: true }).click();
+
+	await expect(page.getByRole('button', { name: 'Position 1 : As de pique' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'As de pique', exact: true })).toHaveCount(0);
+	await expect(empty).toHaveCount(1);
+	await expect(empty.first()).not.toHaveAttribute('tabindex', /.*/);
+	await expect(slots.first()).toBeAttached();
+	await expect(page.getByRole('button', { name: 'Position 2', exact: true })).toHaveAttribute(
+		'aria-current',
+		'true'
+	);
+});
+
+test('RG10 — clicking a placed card sends it back to its slot', async ({ page }) => {
+	await startCardsRecall(page);
+	await page.getByRole('button', { name: 'As de pique', exact: true }).click();
+	await page.getByRole('button', { name: 'Position 1 : As de pique' }).click();
+
+	await expect(page.getByRole('button', { name: 'Position 1', exact: true })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'As de pique', exact: true })).toBeVisible();
+	await expect(page.locator('.reserve-slot.empty')).toHaveCount(0);
+});
+
+test('RG10 — + and − insert and remove a cell', async ({ page }) => {
+	await startCardsRecall(page);
+	await page.getByRole('button', { name: 'Position 3', exact: true }).click();
+	await page.getByRole('button', { name: 'Trois de pique', exact: true }).click();
+	await page.getByRole('button', { name: 'Position 1', exact: true }).click();
+
+	await page.keyboard.press('+');
+	await expect(page.locator('.recall-cell')).toHaveCount(5);
+	await expect(page.getByRole('button', { name: 'Position 4 : Trois de pique' })).toBeVisible();
+
+	await page.keyboard.press('-');
+	await expect(page.locator('.recall-cell')).toHaveCount(5);
+	await expect(page.getByRole('button', { name: 'Position 3 : Trois de pique' })).toBeVisible();
+});
+
+test('mobile — the cards to place show one suit at a time, with ♠ ♥ ♦ ♣ tabs', async ({ page }) => {
+	test.skip((page.viewportSize()?.width ?? 0) > PHONE_WIDTH, 'wide screen: four rows');
+	await startCardsRecall(page);
+	const tabs = page.getByRole('tab');
+	await expect(tabs).toHaveCount(4);
+	await expect(tabs.first()).toHaveAttribute('aria-selected', 'true');
+	await expect(page.getByRole('button', { name: 'As de pique', exact: true })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'As de cœur', exact: true })).toHaveCount(0);
+
+	await page.getByRole('tab', { name: 'Cœurs' }).click();
+	await expect(page.getByRole('button', { name: 'As de cœur', exact: true })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'As de pique', exact: true })).toHaveCount(0);
+});
+
+test('wide screen — the four suits show in rows', async ({ page }) => {
+	test.skip((page.viewportSize()?.width ?? 0) <= PHONE_WIDTH, 'phone: tabs');
+	await startCardsRecall(page);
+	await expect(page.getByRole('tab')).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'As de trèfle', exact: true })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Roi de pique', exact: true })).toBeVisible();
+});
