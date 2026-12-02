@@ -45,7 +45,8 @@ function itemOf(
 	return {
 		position,
 		[expectedColumn]: expected,
-		[answeredColumn]: answered,
+		// An item left blank is no answer: the database refuses an empty text, and stores null.
+		[answeredColumn]: answered === '' ? null : answered,
 		is_correct: isCorrect
 	} as unknown as TrialItemRecord;
 }
