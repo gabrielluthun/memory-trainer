@@ -152,12 +152,12 @@ describe('TrialMapper — round trip of a Numbers trial, unchanged', () => {
 });
 
 /** A discipline of text items, to follow the trial up to its stored form. */
-const textDiscipline = (name: DisciplineName): Discipline<string, string> => ({
+const textDiscipline = (name: DisciplineName, answer: string): Discipline<string, string> => ({
 	name,
 	maxCustomItems: 2,
 	standardFormat: () => ({ itemCount: 2, memorizationMs: 60_000, recallMs: 240_000 }),
 	draw: () => [],
-	createRecall: () => ({ answers: () => ['', 'x'] }),
+	createRecall: () => ({ answers: () => ['', answer] }),
 	score: (items, answers) =>
 		items.map((expected, index) => ({
 			position: index + 1,
@@ -170,13 +170,14 @@ const textDiscipline = (name: DisciplineName): Discipline<string, string> => ({
 const completedTextTrial = (
 	name: DisciplineName,
 	items: string[],
-	contentLanguage: ContentLanguage | null
+	contentLanguage: ContentLanguage | null,
+	answer = 'x'
 ) => {
 	const clock = new FakeMonotonicClock();
 	const memorizing = PausedBeforeMemorization.begin(
 		{
 			id: '8e2a6f10-3c4b-4d5e-9f60-7a8b9c0d1e2f',
-			discipline: textDiscipline(name),
+			discipline: textDiscipline(name, answer),
 			mode: 'standard',
 			format: { itemCount: 2, memorizationMs: 60_000, recallMs: 240_000 },
 			pauses: { beforeMemorizationMs: 0, beforeRecallMs: 0 },
@@ -195,12 +196,28 @@ const completedTextTrial = (
 
 describe('TrialMapper — the detail table of each discipline (data dictionary)', () => {
 	it('Cards — writes expected_card and answered_card, no language', () => {
-		const record = new TrialMapper().toRecord(completedTextTrial('cards', ['AS', 'xx'], null));
+		const record = new TrialMapper().toRecord(
+			completedTextTrial('cards', ['AS', 'KH'], null, 'KS')
+		);
 
 		expect(record).toMatchObject({ discipline: 'cards', content_language: null });
 		expect(record.items).toEqual([
 			{ position: 1, expected_card: 'AS', answered_card: null, is_correct: false },
-			{ position: 2, expected_card: 'xx', answered_card: 'x', is_correct: false }
+			{ position: 2, expected_card: 'KH', answered_card: 'KS', is_correct: false }
+		]);
+	});
+
+	it('toDetail gives the results of a Cards trial', () => {
+		const mapper = new TrialMapper();
+
+		const detail = mapper.toDetail(
+			mapper.toRecord(completedTextTrial('cards', ['AS', 'KH'], null, 'KS'))
+		);
+
+		expect(detail.discipline).toBe('cards');
+		expect(detail.results).toEqual([
+			{ position: 1, expected: 'AS', answer: null, correct: false },
+			{ position: 2, expected: 'KH', answer: 'KS', correct: false }
 		]);
 	});
 
