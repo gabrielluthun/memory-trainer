@@ -114,6 +114,7 @@ export default defineConfig({
 						'src/lib/application/**/*.test.ts',
 						'src/lib/presentation/**/*.test.ts',
 						'tests/fakes/**/*.test.ts',
+						'tests/content/**/*.test.ts',
 						'scripts/**/*.test.ts'
 					]
 				}
