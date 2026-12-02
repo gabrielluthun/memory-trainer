@@ -1,3 +1,4 @@
+import type { Digit } from '../domain/disciplines/numbers';
 import type { DisciplineName, ItemResult } from '../domain/disciplines/discipline';
 import type { Language, Settings } from '../domain/settings/settings';
 import type { ClosedTrial, Mode, TrialId, TrialSnapshot } from '../domain/trial/trial';
@@ -56,16 +57,16 @@ export interface TrialRepository {
 	 * Keeps the ongoing trial on the device, replacing the previous save (SEQ02). Never sent: it
 	 * only joins the upload queue once closed (CU06). Ignored if that trial is already closed.
 	 */
-	saveSnapshot(snapshot: TrialSnapshot): Promise<void>;
+	saveSnapshot(snapshot: TrialSnapshot<Digit, Digit>): Promise<void>;
 	/** The ongoing trial left on the device, if any: an interrupted trial at reopening (RG24). */
-	loadSnapshot(): Promise<TrialSnapshot | null>;
+	loadSnapshot(): Promise<TrialSnapshot<Digit, Digit> | null>;
 	/** Erases the ongoing trial with this id, if it is the one on the device ("Ne pas garder"). */
 	deleteSnapshot(id: TrialId): Promise<void>;
 	/**
 	 * Stores a closed trial, counted or excluded, adds it to the upload queue and erases its
 	 * ongoing save, in one transaction.
 	 */
-	close(trial: ClosedTrial): Promise<void>;
+	close(trial: ClosedTrial<Digit, Digit>): Promise<void>;
 	/** Every stored trial, most recent first (US12 CA1). */
 	list(): Promise<TrialSummary[]>;
 	/** One stored trial with its detail, or null if the device does not have it (US12 CA2). */
