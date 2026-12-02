@@ -309,6 +309,7 @@ describe('Snapshot of an ongoing trial — US10, SEQ02', () => {
 			mode: 'standard',
 			format: { itemCount: 3, memorizationMs: 60_000, recallMs: 240_000 },
 			displayPattern: [2],
+			contentLanguage: null,
 			items: [1, 2, 3],
 			startedAt: new Date('2026-11-22T10:00:00Z'),
 			phase: 'memorizing',
@@ -381,6 +382,7 @@ describe('Interrupted trial — US10, CU06', () => {
 		mode: 'standard',
 		format: { itemCount: 3, memorizationMs: 60_000, recallMs: 240_000 },
 		displayPattern: [2],
+		contentLanguage: null,
 		items: [1, 2, 3],
 		startedAt: new Date('2026-11-22T10:00:00Z'),
 		phase: 'recalling',
@@ -405,6 +407,16 @@ describe('Interrupted trial — US10, CU06', () => {
 			memorizationMs: 40_000,
 			recallMs: 20_000
 		});
+	});
+
+	it('RG05 — an interrupted Words trial keeps its content language at reopening', () => {
+		const pending = PendingDecision.fromSnapshot(
+			snapshot({ contentLanguage: 'en' }),
+			numbers,
+			new FakeMonotonicClock()
+		);
+
+		expect(pending.contentLanguage).toBe('en');
 	});
 
 	it('RG24 — "Garder hors statistiques" keeps it as "Erreur externe à l\'application"', () => {
