@@ -95,7 +95,8 @@ test('the home shows Reprendre, Cette semaine, Régularité and Derniers essais'
 	await expect(page.getByText('Reprendre là où vous en étiez')).toBeVisible();
 	await expect(page.getByRole('heading', { level: 2, name: 'Numbers' })).toBeVisible();
 	const week = page.getByRole('region', { name: 'Cette semaine' });
-	await expect(week).toContainText('essais');
+	await expect(week.getByText('essai', { exact: true })).toBeVisible();
+	await expect(week.getByText('jour entraîné', { exact: true })).toBeVisible();
 	await expect(week.getByText('1', { exact: true })).toBeVisible();
 	await expect(week).toContainText('1 / 7');
 	const regularity = page.getByRole('region', { name: 'Régularité' });
@@ -116,7 +117,7 @@ test('an empty device shows an invitation instead of figures', async ({ page }) 
 	await expect(page.getByRole('region', { name: 'Derniers essais' })).toContainText(
 		'Aucun essai pour le moment.'
 	);
-	await expect(page.getByRole('region', { name: 'Régularité' })).toContainText('Série : 0 jours');
+	await expect(page.getByRole('region', { name: 'Régularité' })).toContainText('Série : 0 jour');
 });
 
 test('JOUER on Reprendre launches the last discipline', async ({ page }) => {
