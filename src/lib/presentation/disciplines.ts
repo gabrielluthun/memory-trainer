@@ -25,9 +25,6 @@ export interface DisciplineLook {
 	illustration: string;
 }
 
-/** Purple of the platform, used for what is not a discipline and for the disciplines to come. */
-export const PLATFORM_COLOR = '#4f5bd5';
-
 export const DISCIPLINES: readonly DisciplineLook[] = [
 	{
 		name: 'numbers',
