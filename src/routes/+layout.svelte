@@ -7,7 +7,6 @@
 	import favicon from '#lib/assets/favicon.svg';
 	import { getApp } from '#lib/app-container.ts';
 	import type { AbandonChoice } from '#lib/application/trial-session.svelte.ts';
-	import type { Digit } from '#lib/domain/disciplines/numbers.ts';
 	import type { PendingDecision } from '#lib/domain/trial/trial.ts';
 	import FateDialog from '#lib/presentation/components/fate-dialog.svelte';
 	import InstallReminder from '#lib/presentation/components/install-reminder.svelte';
@@ -24,7 +23,7 @@
 	const app = getApp();
 
 	/** A trial interrupted by an outside incident, found at opening (SEQ01, CU06). */
-	let interrupted = $state<PendingDecision<Digit, Digit> | null>(null);
+	let interrupted = $state<PendingDecision<unknown, unknown> | null>(null);
 	const text = $derived(
 		interrupted && describeInterruptedTrial(interrupted, new Date(), getLocale())
 	);
