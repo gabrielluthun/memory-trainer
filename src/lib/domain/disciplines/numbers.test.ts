@@ -68,7 +68,7 @@ describe('NumbersDiscipline', () => {
 	});
 
 	it('NumbersDiscipline.createRecall returns a SequenceRecall of the item count', () => {
-		const recall = numbers.createRecall(5, [2]);
+		const recall = numbers.createRecall(5);
 
 		expect(recall).toBeInstanceOf(SequenceRecall);
 		expect(recall.answers()).toEqual([null, null, null, null, null]);
