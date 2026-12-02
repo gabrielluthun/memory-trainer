@@ -12,6 +12,7 @@ const interrupted: TrialSnapshot<Digit, Digit> = {
 	mode: 'standard',
 	format: { itemCount: 3, memorizationMs: 60_000, recallMs: 240_000 },
 	displayPattern: [2],
+	contentLanguage: null,
 	items: [1, 2, 3],
 	startedAt: new Date('2026-11-23T21:14:00Z'),
 	phase: 'recalling',
