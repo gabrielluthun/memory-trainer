@@ -7,11 +7,16 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function setPattern(page: Page, first: string, second: string, third = '') {
-	await page.goto('/settings');
+	await page.goto('/train/numbers');
+	await page.getByRole('button', { name: 'Paramètres' }).click();
 	await page.getByLabel('Groupe 1').selectOption(first);
 	await page.getByLabel('Groupe 2').selectOption(second);
 	if (third) await page.getByLabel('Groupe 3').selectOption(third);
 	await expect(page.getByText('Enregistré sur cet appareil.')).toBeVisible();
+}
+
+async function closeSettings(page: Page) {
+	await page.keyboard.press('Escape');
 }
 
 async function launch(page: Page) {
@@ -21,7 +26,9 @@ async function launch(page: Page) {
 	await expect(page.getByText(/^Groupe \d+ sur \d+$/)).toBeVisible();
 }
 
-test('RG11 — the settings preview shows the pattern "2 3" as 42 791', async ({ page }) => {
+test('RG11 — the Paramètres button of the launch screen previews shows the pattern "2 3" as 42 791', async ({
+	page
+}) => {
 	await setPattern(page, '2', '3');
 
 	await expect(page.getByLabel('Aperçu')).toHaveText('42 791');
@@ -31,6 +38,7 @@ test('RG11 — with "2 3", the frame shows 5 digits split 2 + 3, and 80 digits m
 	page
 }) => {
 	await setPattern(page, '2', '3');
+	await closeSettings(page);
 
 	await launch(page);
 
@@ -40,6 +48,7 @@ test('RG11 — with "2 3", the frame shows 5 digits split 2 + 3, and 80 digits m
 
 test('RG11 — the recall grid is spaced like the pattern', async ({ page }) => {
 	await setPattern(page, '2', '3');
+	await closeSettings(page);
 	await launch(page);
 
 	await page.keyboard.press('Enter');
@@ -60,4 +69,41 @@ test('RG11 — removing the second subgroup also removes the third', async ({ pa
 
 	await expect(page.getByLabel('Aperçu')).toHaveText('42');
 	await expect(page.getByLabel('Groupe 3')).toBeDisabled();
+});
+
+test('RG11 — the Paramètres button of the Cards launch screen sets its pattern, used by the next trial', async ({
+	page
+}) => {
+	await page.goto('/train/cards');
+	await page.getByRole('button', { name: 'Paramètres' }).click();
+	await expect(page.getByRole('heading', { name: 'Paramètres de Cards' })).toBeVisible();
+	await page.getByLabel('Groupe 1').selectOption('2');
+	await expect(page.getByText('Enregistré sur cet appareil.')).toBeVisible();
+	await expect(page.getByLabel('Aperçu')).toHaveText('A♠ K♥');
+	await page.getByRole('button', { name: 'Fermer' }).click();
+	await expect(page.getByRole('button', { name: 'Paramètres' })).toBeFocused();
+
+	await page.getByRole('radio', { name: 'Personnalisé' }).click();
+	await page.locator('#item-count').fill('6');
+	for (const pause of ['Pause avant la mémorisation', 'Pause avant le rappel']) {
+		await page
+			.getByRole('radiogroup', { name: pause })
+			.getByRole('radio', { name: '0 s', exact: true })
+			.click();
+	}
+	await page.getByRole('button', { name: 'Commencer' }).click();
+
+	await expect(page.getByText('Groupe 1 sur 3')).toBeVisible();
+	await expect(page.locator('.track li.current img')).toHaveCount(2);
+});
+
+test('the general settings page keeps only the common settings', async ({ page }) => {
+	await page.goto('/settings');
+
+	await expect(page.getByRole('radio', { name: 'English' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Synchronisation' })).toHaveCount(0);
+	await expect(page.getByText('Synchronisation', { exact: true })).toBeVisible();
+	await expect(page.getByLabel('Groupe 1')).toHaveCount(0);
+	await expect(page.getByLabel('Aperçu')).toHaveCount(0);
+	await expect(page.getByText(/Motif d'affichage|Pauses de préparation/)).toHaveCount(0);
 });
