@@ -156,7 +156,35 @@
 {#snippet playingCard(code: unknown)}<PlayingCard code={code as Card} />{/snippet}
 <!-- The index of a card as printed on a deck ("10♥"), never its code. -->
 {#snippet cardFace(code: Card)}
-	<span class:red={code[1] === 'H' || code[1] === 'D'}>{cardIndex(code)}</span>
+	{@const index = cardIndex(code)}
+	<span class="face" class:red={code[1] === 'H' || code[1] === 'D'}>
+		<span>{index.slice(0, -1)}</span><span>{index.slice(-1)}</span>
+	</span>
+{/snippet}
+
+{#snippet heading()}
+	<div class="sheet-head">
+		<h1 id="recall-title">{m.recall_title()}</h1>
+		<span>
+			{trial?.discipline.name === 'cards'
+				? m.recall_cards_count({ count: trial.items.length })
+				: m.recall_count({ count: trial?.items.length ?? 0 })}
+		</span>
+	</div>
+{/snippet}
+{#snippet cardActions()}
+	<div class="ends">
+		<button class="button button-quiet abandon" type="button" onclick={abandon}>
+			{m.abandon()}
+		</button>
+		<button
+			class="button button-primary finished"
+			type="button"
+			onclick={() => session.finishRecall()}
+		>
+			{m.finished()}
+		</button>
+	</div>
 {/snippet}
 
 <svelte:head>
@@ -279,31 +307,25 @@
 				{m.keys_finish()}
 			</p>
 		{:else if trial.phase === 'recalling'}
-			<section class="sheet" aria-labelledby="recall-title">
-				<div class="sheet-head">
-					<h1 id="recall-title">{m.recall_title()}</h1>
-					<span>
-						{trial.discipline.name === 'cards'
-							? m.recall_cards_count({ count: trial.items.length })
-							: m.recall_count({ count: trial.items.length })}
-					</span>
-				</div>
-				{#if trial.discipline.name === 'cards'}
-					<PlacementRecall
-						answers={session.answers as (Card | null)[]}
-						reserve={session.reserve as (Card | null)[]}
-						selected={session.selected}
-						pattern={session.displayPattern}
-						sections={suits}
-						label={(code: Card) => cardLabel(code, language)}
-						item={cardFace}
-						onselect={(index: number) => session.select(index)}
-						onplace={(code: Card) => session.place(code)}
-						onsendback={(index: number) => session.sendBack(index)}
-						oninsert={() => session.insert()}
-						onremove={() => session.remove()}
-					/>
-				{:else}
+			{#if trial.discipline.name === 'cards'}
+				<PlacementRecall
+					answers={session.answers as (Card | null)[]}
+					reserve={session.reserve as (Card | null)[]}
+					selected={session.selected}
+					sections={suits}
+					label={(code: Card) => cardLabel(code, language)}
+					item={cardFace}
+					{heading}
+					actions={cardActions}
+					onselect={(index: number) => session.select(index)}
+					onplace={(code: Card) => session.place(code)}
+					onsendback={(index: number) => session.sendBack(index)}
+					oninsert={() => session.insert()}
+					onremove={() => session.remove()}
+				/>
+			{:else}
+				<section class="sheet" aria-labelledby="recall-title">
+					{@render heading()}
 					<RecallGrid
 						answers={session.answers as (Digit | null)[]}
 						selected={session.selected}
@@ -314,45 +336,45 @@
 						oninsert={() => session.insert()}
 						onremove={() => session.remove()}
 					/>
-				{/if}
-				<div class="sheet-actions">
-					{#if typesDigits}
-						<!-- pointerdown keeps the focus in the hidden field: the touch keyboard stays open. -->
-						<div class="edits">
-							<button
-								class="button button-secondary"
-								type="button"
-								aria-label={m.recall_insert_cell()}
-								onpointerdown={(event) => event.preventDefault()}
-								onclick={() => session.insert()}
-							>
-								+ {m.recall_insert()}<span class="long"> {m.recall_insert_more()}</span>
+					<div class="sheet-actions">
+						{#if typesDigits}
+							<!-- pointerdown keeps the focus in the hidden field: the touch keyboard stays open. -->
+							<div class="edits">
+								<button
+									class="button button-secondary"
+									type="button"
+									aria-label={m.recall_insert_cell()}
+									onpointerdown={(event) => event.preventDefault()}
+									onclick={() => session.insert()}
+								>
+									+ {m.recall_insert()}<span class="long"> {m.recall_insert_more()}</span>
+								</button>
+								<button
+									class="button button-secondary"
+									type="button"
+									aria-label={m.recall_remove_cell()}
+									onpointerdown={(event) => event.preventDefault()}
+									onclick={() => session.remove()}
+								>
+									− {m.recall_remove()}<span class="long"> {m.recall_remove_more()}</span>
+								</button>
+							</div>
+						{/if}
+						<div class="ends">
+							<button class="button button-quiet abandon" type="button" onclick={abandon}>
+								{m.abandon()}
 							</button>
 							<button
-								class="button button-secondary"
+								class="button button-primary finished"
 								type="button"
-								aria-label={m.recall_remove_cell()}
-								onpointerdown={(event) => event.preventDefault()}
-								onclick={() => session.remove()}
+								onclick={() => session.finishRecall()}
 							>
-								− {m.recall_remove()}<span class="long"> {m.recall_remove_more()}</span>
+								{m.finished()}
 							</button>
 						</div>
-					{/if}
-					<div class="ends">
-						<button class="button button-quiet abandon" type="button" onclick={abandon}>
-							{m.abandon()}
-						</button>
-						<button
-							class="button button-primary finished"
-							type="button"
-							onclick={() => session.finishRecall()}
-						>
-							{m.finished()}
-						</button>
 					</div>
-				</div>
-			</section>
+				</section>
+			{/if}
 			<p class="keys">
 				{#if typesDigits}
 					<kbd>0</kbd>–<kbd>9</kbd>
@@ -391,6 +413,12 @@
 <style>
 	.red {
 		color: #c8102e;
+	}
+	.face {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		line-height: 1.05;
 	}
 	.result {
 		max-width: 110rem;
