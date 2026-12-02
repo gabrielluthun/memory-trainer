@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { FakeMonotonicClock } from '../../../tests/fakes/fake-monotonic-clock';
 import { InMemoryTrialRepository } from '../../../tests/fakes/in-memory-trial-repository';
-import { NumbersDiscipline } from '../domain/disciplines/numbers';
+import { NumbersDiscipline, type Digit } from '../domain/disciplines/numbers';
 import type { TrialSnapshot } from '../domain/trial/trial';
 import { InterruptedTrialRecovery } from './interrupted-trial-recovery';
 
-const interrupted: TrialSnapshot = {
+const interrupted: TrialSnapshot<Digit, Digit> = {
 	id: 'trial-1',
 	discipline: 'numbers',
 	mode: 'standard',
