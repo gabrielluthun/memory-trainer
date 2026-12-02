@@ -31,6 +31,8 @@ Le développeur a fixé le besoin : le **motif entier** avance d'un cran avec �
 
 Choix du développeur : on **construit le motif** dans Paramètres, avec jusqu'à 3 listes de 1 à 5 et un aperçu ; il est stocké en **tableau d'entiers** `group_pattern smallint[]`, qui remplace `group_size`. La base contrôle qu'il a 1 à 3 valeurs, chacune de 1 à 5 (ES07).
 
+Complément (lot 2, choix du développeur) : le motif ne se règle plus dans la page Paramètres générale, mais dans les **paramètres de chaque épreuve**, ouverts par un bouton « Paramètres » sur son écran de lancement, avec les mêmes listes et le même aperçu.
+
 ## Conséquences
 
 | Positives | Négatives |
