@@ -3,6 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { m } from '../../paraglide/messages';
 	import { getLocale } from '../../paraglide/runtime';
+	import { lookOf } from '../disciplines';
 	import { formatDuration } from '../format.ts';
 
 	/**
@@ -25,9 +26,12 @@
 		/** "Rejouer" starts this discipline again. */
 		discipline?: DisciplineName;
 	} = $props();
+
+	// The main action takes the colour of the discipline of the trial (--disc).
+	const look = $derived(lookOf(discipline));
 </script>
 
-<section class="result" aria-labelledby="score-title">
+<section class="result" aria-labelledby="score-title" style:--disc={look.color}>
 	<h1 id="score-title" class="score">
 		<svg class="circle" viewBox="0 0 320 130" aria-hidden="true" preserveAspectRatio="none">
 			<path
