@@ -16,17 +16,20 @@ import {
 	type DisciplineDefaults
 } from './settings-payload';
 
-/** A trial with its items and their digits, in one request (SEQ05). */
+/** A trial with its items and their values, in one request (SEQ05): one detail table per discipline. */
 const TRIAL_COLUMNS =
 	'trial_id,sequence_number,discipline,mode,status,started_at,item_count,' +
-	'memorization_limit_ms,recall_limit_ms,memorization_ms,recall_ms,score,' +
-	'trial_items(position,is_correct,trial_items_numbers(expected_digit,answered_digit))';
+	'memorization_limit_ms,recall_limit_ms,memorization_ms,recall_ms,score,content_language,' +
+	'trial_items(position,is_correct,trial_items_numbers(expected_digit,answered_digit),' +
+	'trial_items_cards(expected_card,answered_card),' +
+	'trial_items_images(expected_image,answered_image),' +
+	'trial_items_words(expected_word,answered_word))';
 
 /** The settings of the account, with those of each discipline (ADR 0012). */
 const SETTINGS_COLUMNS =
 	'interface_language,settings_modified_at,discipline_settings(discipline,group_pattern,' +
 	'pause_before_memorization_s,pause_before_recall_s,launch_mode,custom_item_count,' +
-	'custom_memorization_s)';
+	'custom_memorization_s,content_language)';
 
 /** What a database function answers through PostgREST: its value, or an error and a status. */
 interface RpcResult {
