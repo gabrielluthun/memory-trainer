@@ -1,6 +1,14 @@
 import type { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { as, createAccount, createDatabase } from './support/database';
+import {
+	cardsTrial,
+	imagesTrial,
+	wordsTrial,
+	type CardsTrialPayload,
+	type ImagesTrialPayload,
+	type WordsTrialPayload
+} from './support/batch-2-trials';
 import { numbersTrial, type NumbersTrialPayload } from './support/numbers-trial';
 
 // The 14 integrity cases of the physical model (docs/04-specifications/bdd/mpd.md, section 8),
@@ -168,9 +176,12 @@ describe('RG18 — closed trials are immutable, even for the owner of the tables
 	});
 
 	it('refuses emptying the trial tables', async () => {
-		await expect(db.exec('TRUNCATE trials, trial_items, trial_items_numbers')).rejects.toThrow(
-			/trials are immutable/
-		);
+		await expect(
+			db.exec(
+				`TRUNCATE trials, trial_items, trial_items_numbers, trial_items_cards,
+					trial_items_images, trial_items_words`
+			)
+		).rejects.toThrow(/trials are immutable/);
 	});
 });
 
@@ -264,5 +275,397 @@ describe('sequence numbers (ADR 0011)', () => {
 		);
 		const [a, b] = rows.map((row) => Number(row.sequence_number));
 		expect(b).toBeGreaterThan(a);
+	});
+});
+
+// Batch 2 (Cards, Images, Words): the same rules, played on the tables directly, as the owner of
+// the tables. The functions and the access rules of the app come with the next steps.
+type Batch2Payload = CardsTrialPayload | ImagesTrialPayload | WordsTrialPayload;
+
+const DETAIL_TABLE = {
+	cards: 'trial_items_cards',
+	images: 'trial_items_images',
+	words: 'trial_items_words'
+} as const;
+
+/** Inserts a trial in one transaction, so the deferred checks run at its end (ADR 0017). */
+const insertTrial = (
+	trial: Batch2Payload | (NumbersTrialPayload & { content_language?: 'fr' | 'en' | null }),
+	detailTable: string = trial.discipline === 'numbers'
+		? 'trial_items_numbers'
+		: DETAIL_TABLE[trial.discipline]
+) =>
+	db.transaction(async (tx) => {
+		await tx.query(
+			`INSERT INTO trials (trial_id, owner_id, discipline, mode, status, started_at, item_count,
+				memorization_limit_ms, recall_limit_ms, memorization_ms, recall_ms, content_language, score)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+			[
+				trial.trial_id,
+				OWNER,
+				trial.discipline,
+				trial.mode,
+				trial.status,
+				trial.started_at,
+				trial.item_count,
+				trial.memorization_limit_ms,
+				trial.recall_limit_ms,
+				trial.memorization_ms,
+				trial.recall_ms,
+				'content_language' in trial ? trial.content_language : null,
+				trial.score
+			]
+		);
+		for (const item of trial.items) {
+			await tx.query(
+				'INSERT INTO trial_items (trial_id, position, is_correct) VALUES ($1, $2, $3)',
+				[trial.trial_id, item.position, item.is_correct]
+			);
+			const { position, is_correct: _isCorrect, ...values } = item;
+			const columns = Object.keys(values);
+			await tx.query(
+				`INSERT INTO ${detailTable} (trial_id, position, ${columns.join(', ')})
+				VALUES ($1, $2, ${columns.map((_, index) => `$${index + 3}`).join(', ')})`,
+				[trial.trial_id, position, ...Object.values(values)]
+			);
+		}
+	});
+
+describe('batch 2 — accepts consistent trials', () => {
+	it('accepts a consistent Cards trial of 52 cards', async () => {
+		const trial = cardsTrial();
+
+		await insertTrial(trial);
+
+		expect(await countTrials(trial.trial_id)).toBe(1);
+	});
+
+	it('accepts a consistent Images trial of 30 images', async () => {
+		const trial = imagesTrial();
+
+		await insertTrial(trial);
+
+		expect(await countTrials(trial.trial_id)).toBe(1);
+	});
+
+	it('accepts a consistent Words trial of 50 words, in French', async () => {
+		const trial = wordsTrial();
+
+		await insertTrial(trial);
+
+		expect(await countTrials(trial.trial_id)).toBe(1);
+	});
+
+	it('RG23 — accepts an abandoned Cards trial, with blanks and no score', async () => {
+		const trial = cardsTrial({ status: 'abandoned', correctCount: 0 });
+		trial.items[0].answered_card = null;
+
+		await insertTrial(trial);
+
+		expect(await countTrials(trial.trial_id)).toBe(1);
+	});
+});
+
+describe('RG21 — no element twice in a trial', () => {
+	it('RG21 — refuses a card twice in a trial', async () => {
+		const trial = cardsTrial();
+		trial.items[1].expected_card = trial.items[0].expected_card;
+
+		await expect(insertTrial(trial)).rejects.toThrow(/unique|duplicate key/);
+	});
+
+	it('RG21 — refuses a card placed twice in a trial', async () => {
+		const trial = cardsTrial();
+		trial.items[1].answered_card = trial.items[0].answered_card;
+
+		await expect(insertTrial(trial)).rejects.toThrow(/unique|duplicate key/);
+	});
+
+	it('RG21 — refuses an image twice in a trial', async () => {
+		const trial = imagesTrial();
+		trial.items[1].expected_image = trial.items[0].expected_image;
+
+		await expect(insertTrial(trial)).rejects.toThrow(/unique|duplicate key/);
+	});
+
+	it('RG21 — refuses an image placed twice in a trial', async () => {
+		const trial = imagesTrial();
+		trial.items[1].answered_image = trial.items[0].answered_image;
+
+		await expect(insertTrial(trial)).rejects.toThrow(/unique|duplicate key/);
+	});
+
+	it('RG21 — refuses a word twice in a trial', async () => {
+		const trial = wordsTrial();
+		trial.items[1].expected_word = trial.items[0].expected_word;
+
+		await expect(insertTrial(trial)).rejects.toThrow(/unique|duplicate key/);
+	});
+
+	it('accepts the same card in two different trials', async () => {
+		await insertTrial(cardsTrial({ seed: 7 }));
+		await insertTrial(cardsTrial({ seed: 7 }));
+	});
+});
+
+describe('batch 2 — one detail table per discipline', () => {
+	it('refuses an item in the detail table of another discipline', async () => {
+		const trial = cardsTrial();
+		const asWords = {
+			...trial,
+			items: trial.items.map(({ position, is_correct, expected_card, answered_card }) => ({
+				position,
+				is_correct,
+				expected_word: expected_card,
+				answered_word: answered_card
+			}))
+		};
+
+		await expect(
+			db.transaction(async (tx) => {
+				await tx.query(
+					`INSERT INTO trials (trial_id, owner_id, discipline, mode, status, started_at, item_count,
+						memorization_limit_ms, recall_limit_ms, memorization_ms, recall_ms, score)
+					VALUES ($1, $2, 'cards', 'standard', 'completed', $3, 52, 300000, 240000, 1000, 1000, $4)`,
+					[trial.trial_id, OWNER, trial.started_at, trial.score]
+				);
+				for (const item of asWords.items) {
+					await tx.query(
+						'INSERT INTO trial_items (trial_id, position, is_correct) VALUES ($1, $2, $3)',
+						[trial.trial_id, item.position, item.is_correct]
+					);
+					await tx.query(
+						`INSERT INTO trial_items_words (trial_id, position, expected_word, answered_word)
+						VALUES ($1, $2, $3, $4)`,
+						[trial.trial_id, item.position, item.expected_word, item.answered_word]
+					);
+				}
+			})
+		).rejects.toThrow(/every item needs one cards detail row/);
+	});
+
+	it('refuses an item in two detail tables', async () => {
+		const trial = imagesTrial();
+
+		await expect(
+			db.transaction(async (tx) => {
+				await tx.query(
+					`INSERT INTO trials (trial_id, owner_id, discipline, mode, status, started_at, item_count,
+						memorization_limit_ms, recall_limit_ms, memorization_ms, recall_ms, score)
+					VALUES ($1, $2, 'images', 'standard', 'abandoned', $3, 1, 300000, 240000, 1000, 1000, NULL)`,
+					[trial.trial_id, OWNER, trial.started_at]
+				);
+				await tx.query('INSERT INTO trial_items (trial_id, position) VALUES ($1, 1)', [
+					trial.trial_id
+				]);
+				await tx.query(
+					`INSERT INTO trial_items_images (trial_id, position, expected_image) VALUES ($1, 1, 'image-01')`,
+					[trial.trial_id]
+				);
+				await tx.query(
+					`INSERT INTO trial_items_words (trial_id, position, expected_word) VALUES ($1, 1, 'mot')`,
+					[trial.trial_id]
+				);
+			})
+		).rejects.toThrow(/detail row/);
+	});
+});
+
+describe('RG05 — content language only for Words', () => {
+	it('refuses a Words trial without content language', async () => {
+		const trial = wordsTrial();
+		trial.content_language = null;
+
+		await expect(insertTrial(trial)).rejects.toThrow(/content language/);
+	});
+
+	it('refuses a content language on a Numbers trial', async () => {
+		const trial = { ...numbersTrial(), content_language: 'fr' as const };
+
+		await expect(insertTrial(trial)).rejects.toThrow(/content language/);
+	});
+
+	it('refuses a content language on a Cards trial', async () => {
+		const trial = cardsTrial();
+		trial.content_language = 'en';
+
+		await expect(insertTrial(trial)).rejects.toThrow(/content language/);
+	});
+
+	it('refuses a language other than French or English', async () => {
+		const trial = wordsTrial();
+		(trial as { content_language: string | null }).content_language = 'de';
+
+		await expect(insertTrial(trial)).rejects.toThrow(/invalid input value for enum/);
+	});
+
+	it('accepts a Words trial in English', async () => {
+		const trial = wordsTrial();
+		trial.content_language = 'en';
+
+		await insertTrial(trial);
+
+		expect(await countTrials(trial.trial_id)).toBe(1);
+	});
+});
+
+describe('RG12, RG43 — "correct" flags of batch 2', () => {
+	it('refuses an empty word marked correct', async () => {
+		const trial = wordsTrial({ correctCount: 49 });
+		trial.items[49].answered_word = null;
+		trial.items[49].is_correct = true;
+		trial.score = 50;
+
+		await expect(insertTrial(trial)).rejects.toThrow(/inconsistent is_correct/);
+	});
+
+	it('accepts an empty word marked wrong', async () => {
+		const trial = wordsTrial({ correctCount: 49 });
+		trial.items[49].answered_word = null;
+
+		await insertTrial(trial);
+
+		expect(await countTrials(trial.trial_id)).toBe(1);
+	});
+
+	it('RG43 — leaves the decision to the app for a written word, right or wrong', async () => {
+		const trial = wordsTrial({ correctCount: 49 });
+		// "Forêt" written for "foret": the app decides it is right, the database only checks blanks.
+		trial.items[49].is_correct = true;
+		trial.score = 50;
+
+		await insertTrial(trial);
+
+		expect(await countTrials(trial.trial_id)).toBe(1);
+	});
+
+	it('refuses a card marked correct with a wrong answer', async () => {
+		const trial = cardsTrial({ correctCount: 40 });
+		trial.items[51].is_correct = true;
+		trial.score = 41;
+
+		await expect(insertTrial(trial)).rejects.toThrow(/inconsistent is_correct/);
+	});
+
+	it('refuses an image marked wrong with the right answer', async () => {
+		const trial = imagesTrial({ correctCount: 20 });
+		trial.items[0].is_correct = false;
+		trial.score = 19;
+
+		await expect(insertTrial(trial)).rejects.toThrow(/inconsistent is_correct/);
+	});
+
+	it('refuses a Cards score different from the number of correct items', async () => {
+		const trial = cardsTrial({ correctCount: 40 });
+		trial.score = 41;
+
+		await expect(insertTrial(trial)).rejects.toThrow(/score 41 but 40 correct items/);
+	});
+
+	it('refuses 51 cards instead of 52', async () => {
+		const trial = cardsTrial();
+		trial.items.pop();
+
+		await expect(insertTrial(trial)).rejects.toThrow(/52 items expected, 51 found/);
+	});
+});
+
+describe('ES07 — formats of batch 2', () => {
+	it.each(['1S', '0H', 'AX', 'a', 'ASS', 'as'])('ES07 — refuses the card code %j', async (code) => {
+		const trial = cardsTrial();
+		trial.items[0].expected_card = code;
+
+		await expect(insertTrial(trial)).rejects.toThrow(/check constraint/);
+	});
+
+	it('ES07 — refuses a placed card code out of the 52', async () => {
+		const trial = cardsTrial({ status: 'abandoned', correctCount: 0 });
+		trial.items[0].answered_card = 'AX';
+
+		await expect(insertTrial(trial)).rejects.toThrow(/check constraint/);
+	});
+
+	it.each(['Image-01', 'image_01', 'image 01', '', 'a'.repeat(41)])(
+		'ES07 — refuses the image id %j',
+		async (id) => {
+			const trial = imagesTrial();
+			trial.items[0].expected_image = id;
+
+			await expect(insertTrial(trial)).rejects.toThrow(/check constraint/);
+		}
+	);
+
+	it('ES07 — accepts an image id of 40 characters', async () => {
+		const trial = imagesTrial({ status: 'abandoned', correctCount: 0 });
+		trial.items[0].expected_image = 'a'.repeat(40);
+
+		await insertTrial(trial);
+
+		expect(await countTrials(trial.trial_id)).toBe(1);
+	});
+
+	it('ES07 — refuses a word of 41 characters', async () => {
+		const trial = wordsTrial();
+		trial.items[0].expected_word = 'a'.repeat(41);
+
+		await expect(insertTrial(trial)).rejects.toThrow(/check constraint/);
+	});
+
+	it('ES07 — refuses an empty shown word', async () => {
+		const trial = wordsTrial();
+		trial.items[0].expected_word = '';
+
+		await expect(insertTrial(trial)).rejects.toThrow(/check constraint/);
+	});
+
+	it('ES07 — refuses an answer of 61 characters', async () => {
+		const trial = wordsTrial();
+		trial.items[0].answered_word = 'a'.repeat(61);
+
+		await expect(insertTrial(trial)).rejects.toThrow(/check constraint/);
+	});
+
+	it('ES07 — accepts a word of 40 characters and an answer of 60', async () => {
+		const trial = wordsTrial({ status: 'abandoned' });
+		trial.items[0].expected_word = 'a'.repeat(40);
+		trial.items[0].answered_word = 'b'.repeat(60);
+
+		await insertTrial(trial);
+
+		expect(await countTrials(trial.trial_id)).toBe(1);
+	});
+
+	it('ES07 — refuses a written word that is the empty text (a blank is NULL)', async () => {
+		const trial = wordsTrial();
+		trial.items[0].answered_word = '';
+		trial.items[0].is_correct = false;
+
+		await expect(insertTrial(trial)).rejects.toThrow(/check constraint/);
+	});
+});
+
+describe('RG18 — batch 2 trials are immutable too (ES05)', () => {
+	it.each([
+		['trial_items_cards', cardsTrial],
+		['trial_items_images', imagesTrial],
+		['trial_items_words', wordsTrial]
+	] as const)('refuses an update and an emptying of %s', async (table, make) => {
+		const trial = make({ seed: 11 });
+		await insertTrial(trial);
+
+		await expect(
+			db.query(`UPDATE ${table} SET position = position WHERE trial_id = $1`, [trial.trial_id])
+		).rejects.toThrow(/trials are immutable/);
+		await expect(db.exec(`TRUNCATE ${table}`)).rejects.toThrow(/trials are immutable/);
+	});
+});
+
+describe('batch 2 — disciplines of the reference data', () => {
+	it('lists numbers, cards, images and words', async () => {
+		const { rows } = await db.query<{ discipline: string }>(
+			'SELECT discipline FROM disciplines ORDER BY discipline'
+		);
+
+		expect(rows.map((row) => row.discipline)).toEqual(['cards', 'images', 'numbers', 'words']);
 	});
 });
