@@ -17,7 +17,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 
 	const app = getApp();
-	const standard = app.session.standardFormat;
+	const standard = app.session.standardFormatOf('numbers');
 	let starting = $state(false);
 
 	// The last pauses, mode and custom settings of Numbers are proposed (RG25, US09 CA4).
@@ -117,7 +117,7 @@
 		const custom = customValid
 			? { itemCount: itemCount ?? 0, memorizationMs: (durationS ?? 0) * 1_000 }
 			: last;
-		app.session.start({ pauses, launch: { mode, custom } });
+		app.session.launch('numbers', { pauses, launch: { mode, custom } });
 		await goto(resolve('/trial'));
 	}
 
