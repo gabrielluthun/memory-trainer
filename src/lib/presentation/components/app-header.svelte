@@ -58,8 +58,13 @@
 		return href === home ? path === home : path === href || path.startsWith(`${href}/`);
 	}
 
+	let toggle = $state<HTMLButtonElement>();
+
+	/** Escape closes the menu and gives the focus back to its button, so it is not lost on the body. */
 	function closeOnEscape(event: KeyboardEvent) {
-		if (event.key === 'Escape') menuOpen = false;
+		if (event.key !== 'Escape' || !menuOpen) return;
+		menuOpen = false;
+		toggle?.focus();
 	}
 
 	// Leaving a page closes the menu.
@@ -103,6 +108,7 @@
 							<span>{link.label()}</span>
 						</a>
 						<button
+							bind:this={toggle}
 							class="more"
 							type="button"
 							aria-expanded={menuOpen}
