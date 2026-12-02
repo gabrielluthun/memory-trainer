@@ -58,14 +58,19 @@
 		<h2 id="copy-title">{m.copy_title()}</h2>
 		<ul class="legend" aria-label={m.copy_legend()}>
 			<li>
-				<span class="sample">
-					{#if isCards}<CardFace code="7C" plain />{:else}7{/if}
+				<span class="sample" class:card-sample={isCards}>
+					{#if isCards}<CardFace code="7C" />{:else}7{/if}
 				</span>
 				{m.copy_legend_right()}
 			</li>
 			<li><span class="sample wrong"><s>2</s></span> {m.copy_legend_wrong()}</li>
 			<li><span class="sample blank"></span> {m.copy_legend_blank()}</li>
-			<li><span class="mark">17<small>/20</small></span> {m.copy_legend_row_mark()}</li>
+			<li>
+				<span class="mark">
+					{#if isCards}11<small>/13</small>{:else}17<small>/20</small>{/if}
+				</span>
+				{m.copy_legend_row_mark()}
+			</li>
 		</ul>
 	</div>
 
@@ -155,6 +160,10 @@
 		border-radius: var(--radius-small);
 		color: var(--pen);
 		font-family: var(--font-digits);
+	}
+	/* A right card is in the ink of the card, as in the copy (black, red for hearts and diamonds). */
+	.sample.card-sample {
+		color: var(--ink);
 	}
 	.sample.wrong {
 		border-color: var(--correction);
