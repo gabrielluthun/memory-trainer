@@ -3,6 +3,7 @@ import { FakeMonotonicClock } from '../../../tests/fakes/fake-monotonic-clock';
 import { InMemoryTrialRepository } from '../../../tests/fakes/in-memory-trial-repository';
 import { NumbersDiscipline, type Digit } from '../domain/disciplines/numbers';
 import type { TrialSnapshot } from '../domain/trial/trial';
+import { DisciplineCatalog } from './discipline-catalog';
 import { InterruptedTrialRecovery } from './interrupted-trial-recovery';
 
 const interrupted: TrialSnapshot<Digit, Digit> = {
@@ -25,9 +26,19 @@ let recovery: InterruptedTrialRecovery;
 beforeEach(() => {
 	repository = new InMemoryTrialRepository();
 	recovery = new InterruptedTrialRecovery({
-		discipline: new NumbersDiscipline(),
+		catalog: new DisciplineCatalog({ numbers: new NumbersDiscipline() }),
 		clock: new FakeMonotonicClock(),
 		repository
+	});
+});
+
+describe('InterruptedTrialRecovery — catalog', () => {
+	it('recovery rebuilds an interrupted trial with the discipline of its snapshot', async () => {
+		repository.snapshot = interrupted;
+
+		const pending = await recovery.check();
+
+		expect(pending?.disciplineName).toBe('numbers');
 	});
 });
 
