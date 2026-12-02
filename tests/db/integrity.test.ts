@@ -17,7 +17,10 @@ import { numbersTrial, type NumbersTrialPayload } from './support/numbers-trial'
 const OWNER = 'owner-1';
 let db: PGlite;
 
-const submit = (trial: NumbersTrialPayload, userId: string | null = OWNER) =>
+const submit = (
+	trial: NumbersTrialPayload | CardsTrialPayload | ImagesTrialPayload | WordsTrialPayload,
+	userId: string | null = OWNER
+) =>
 	as(db, 'authenticated', userId, async () => {
 		const { rows } = await db.query<{ result: string }>(
 			'SELECT submit_trial($1::jsonb) AS result',
@@ -102,6 +105,35 @@ describe('submit_trial accepts consistent trials', () => {
 		const trial = numbersTrial({ status: 'abandoned' });
 
 		expect(await submit(trial)).toBe('inserted');
+	});
+});
+
+describe('submit_trial — batch 2 disciplines', () => {
+	it.each([
+		['trial_items_cards', cardsTrial],
+		['trial_items_images', imagesTrial],
+		['trial_items_words', wordsTrial]
+	] as const)('inserts a trial of %s with its items', async (table, build) => {
+		const trial = build();
+
+		expect(await submit(trial)).toBe('inserted');
+
+		const { rows } = await db.query<{ n: number }>(
+			`SELECT count(*)::int AS n FROM ${table} WHERE trial_id = $1`,
+			[trial.trial_id]
+		);
+		expect(rows[0].n).toBe(trial.item_count);
+	});
+
+	it('keeps the content language of a Words trial', async () => {
+		const trial = wordsTrial();
+		await submit(trial);
+
+		const { rows } = await db.query<{ content_language: string | null }>(
+			'SELECT content_language FROM trials WHERE trial_id = $1',
+			[trial.trial_id]
+		);
+		expect(rows).toEqual([{ content_language: 'fr' }]);
 	});
 });
 
@@ -667,5 +699,48 @@ describe('batch 2 — disciplines of the reference data', () => {
 		);
 
 		expect(rows.map((row) => row.discipline)).toEqual(['cards', 'images', 'numbers', 'words']);
+	});
+});
+
+describe('save_settings — Words language', () => {
+	it('keeps the language of Words', async () => {
+		const settings = {
+			settings_modified_at: '2026-12-02T10:00:00Z',
+			interface_language: 'fr',
+			disciplines: [
+				{
+					discipline: 'numbers',
+					group_pattern: [2],
+					pause_before_memorization_s: 0,
+					pause_before_recall_s: 0,
+					...STANDARD_LAUNCH
+				},
+				{
+					discipline: 'words',
+					group_pattern: [1],
+					pause_before_memorization_s: 0,
+					pause_before_recall_s: 0,
+					...STANDARD_LAUNCH,
+					content_language: 'en'
+				}
+			]
+		};
+		const saved = await as(db, 'authenticated', OWNER, async () => {
+			const { rows } = await db.query<{ result: string }>(
+				'SELECT save_settings($1::jsonb) AS result',
+				[JSON.stringify(settings)]
+			);
+			return rows[0].result;
+		});
+		expect(saved).toBe('saved');
+
+		const { rows } = await db.query<{ discipline: string; content_language: string | null }>(
+			`SELECT discipline, content_language FROM discipline_settings
+			 WHERE owner_id = 'owner-1' AND discipline IN ('numbers', 'words') ORDER BY discipline`
+		);
+		expect(rows).toEqual([
+			{ discipline: 'numbers', content_language: null },
+			{ discipline: 'words', content_language: 'en' }
+		]);
 	});
 });
