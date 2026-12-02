@@ -1,6 +1,7 @@
 import type { PGlite } from '@electric-sql/pglite';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { as, createAccount, createDatabase } from '../../../tests/db/support/database';
+import { cardsTrial, imagesTrial, wordsTrial } from '../../../tests/db/support/batch-2-trials';
 import { numbersTrial } from '../../../tests/db/support/numbers-trial';
 import { CURSOR_KEY, MAX_TRIALS, runBackup, type BackupBucket, type Query } from './backup';
 
@@ -65,10 +66,34 @@ describe('runBackup — the daily file (SEQ06)', () => {
 		).toEqual([1, 2, 3]);
 		expect(document.trial_items).toHaveLength(240);
 		expect(document.trial_items_numbers).toHaveLength(240);
-		expect(document.trial_items_cards).toEqual([]);
 		expect(document.accounts).toHaveLength(1);
 		expect(document.last_sequence).toBe(3);
 		expect(JSON.parse(bucket.files.get(CURSOR_KEY) ?? '')).toEqual({ last_sequence: 3 });
+	});
+
+	it('the items of Cards, Images and Words trials are in the file, ordered by trial and position', async () => {
+		const trials = [cardsTrial(), imagesTrial(), wordsTrial()];
+		for (const trial of trials) {
+			await as(db, 'authenticated', OWNER, () =>
+				db.query('SELECT submit_trial($1::jsonb)', [JSON.stringify(trial)])
+			);
+		}
+
+		const result = await runBackup({ query, bucket, now: day('2026-12-02') });
+
+		const document = bucket.document(result.key);
+		for (const [key, trial] of [
+			['trial_items_cards', trials[0]],
+			['trial_items_images', trials[1]],
+			['trial_items_words', trials[2]]
+		] as const) {
+			const items = document[key] as { trial_id: string; position: number }[];
+			expect(items).toHaveLength(trial.item_count);
+			expect(items.every((item) => item.trial_id === trial.trial_id)).toBe(true);
+			expect(items.map((item) => item.position)).toEqual(
+				Array.from({ length: trial.item_count }, (_, index) => index + 1)
+			);
+		}
 	});
 
 	it('next day: only the trials received since, in a file named after the cursor', async () => {
