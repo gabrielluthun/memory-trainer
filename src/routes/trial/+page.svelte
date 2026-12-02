@@ -1,20 +1,20 @@
 <script lang="ts">
 	import type { Card } from '#lib/domain/disciplines/cards.ts';
 	import type { Digit } from '#lib/domain/disciplines/numbers.ts';
-	import type { ItemResult } from '#lib/domain/disciplines/discipline.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
 	import { getApp } from '#lib/app-container.ts';
 	import AppHeader from '#lib/presentation/components/app-header.svelte';
 	import type { AbandonChoice } from '#lib/application/trial-session.svelte.ts';
+	import CardFace from '#lib/presentation/components/card-face.svelte';
 	import CorrectedCopy from '#lib/presentation/components/corrected-copy.svelte';
 	import FateDialog from '#lib/presentation/components/fate-dialog.svelte';
 	import MemorizationCarousel from '#lib/presentation/components/memorization-carousel.svelte';
 	import RecallGrid from '#lib/presentation/components/recall-grid.svelte';
 	import PlayingCard from '#lib/presentation/components/playing-card.svelte';
 	import PlacementRecall from '#lib/presentation/components/placement-recall.svelte';
-	import { cardIndex, cardLabel } from '#lib/presentation/cards.ts';
+	import { cardLabel } from '#lib/presentation/cards.ts';
 	import { lookOf } from '#lib/presentation/disciplines.ts';
 	import TrialHeader from '#lib/presentation/components/trial-header.svelte';
 	import PauseCountdown from '#lib/presentation/components/pause-countdown.svelte';
@@ -154,13 +154,7 @@
 
 {#snippet digit(value: unknown)}{value}{/snippet}
 {#snippet playingCard(code: unknown)}<PlayingCard code={code as Card} />{/snippet}
-<!-- The index of a card as printed on a deck ("10♥"), never its code. -->
-{#snippet cardFace(code: Card)}
-	{@const index = cardIndex(code)}
-	<span class="face" class:red={code[1] === 'H' || code[1] === 'D'}>
-		<span>{index.slice(0, -1)}</span><span>{index.slice(-1)}</span>
-	</span>
-{/snippet}
+{#snippet cardFace(code: Card)}<CardFace {code} />{/snippet}
 
 {#snippet heading()}
 	<div class="sheet-head">
@@ -188,7 +182,9 @@
 {/snippet}
 
 <svelte:head>
-	<title>{m.numbers_trial()} — memory-trainer</title>
+	<title
+		>{trial?.discipline.name === 'cards' ? m.cards_trial() : m.numbers_trial()} — memory-trainer</title
+	>
 </svelte:head>
 
 <svelte:window {onkeydown} />
@@ -202,10 +198,12 @@
 			memorizationMs={trial.memorizationMs}
 			recallMs={trial.recallMs}
 			mode={trial.mode}
+			discipline={trial.discipline.name}
 		/>
 		<CorrectedCopy
-			results={trial.results as ItemResult<number, number>[]}
+			results={trial.results}
 			pattern={trial.displayPattern}
+			discipline={trial.discipline.name}
 		/>
 	</main>
 {:else if trial}
@@ -411,15 +409,6 @@
 {/if}
 
 <style>
-	.red {
-		color: #c8102e;
-	}
-	.face {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		line-height: 1.05;
-	}
 	.result {
 		max-width: 110rem;
 		margin: 0 auto;
