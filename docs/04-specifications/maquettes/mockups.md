@@ -73,9 +73,9 @@ Dans l'application, ces polices sont **auto-hébergées** ([ADR 0020](../adr/002
 | **Historique** | Une petite jauge sous chaque score, et les statuts en étiquettes de couleur (abandonné, erreur externe, personnalisé). |
 | **Accueil** | Message d'accueil, aperçu des chiffres, derniers essais avec leur mode. |
 | **Mémorisation et rappel** (motif d'affichage) | Le cadre montre le groupe découpé selon le motif (« 45 83 » pour « 2 2 ») ; la grille de rappel est espacée de la même façon. Pas sur les PNG : ajouté pendant le développement ([RG11](../../01-besoin/regles-de-gestion.md)). |
-| **Paramètres** (motif d'affichage) | « Taille des groupes » devient « Motif d'affichage » : jusqu'à 3 listes de 1 à 5, avec un aperçu (« 42 791 »). |
+| **Paramètres** (motif d'affichage) | « Taille des groupes » devient « Motif d'affichage » : jusqu'à 3 listes de 1 à 5, avec un aperçu (« 42 791 »). Au lot 2, il passe dans les paramètres de l'épreuve (section du lot 2). |
 | **Lancement** (ajout d'US09) | La durée du mode personnalisé garde son champ « 0:30 », encadré de boutons − et +. Le pas grandit avec la durée : 5 s sous 1 minute, 30 s jusqu'à 10 minutes, 1 minute au-delà. Le mode et les champs reprennent les derniers réglages ([ADR 0028](../adr/0028-derniers-reglages-de-lancement.md)). |
-| **Paramètres** (ajout d'US23) | Une section « Pauses de préparation » par épreuve, avec les mêmes boutons 0, 5, 10 et 20 s que l'écran de lancement. Elle n'existe pas sur les PNG : ajoutée pendant le développement ([CU15](../uml/cas-utilisation.md)). |
+| **Paramètres** (ajout d'US23) | Une section « Pauses de préparation » par épreuve, avec les mêmes boutons 0, 5, 10 et 20 s que l'écran de lancement. Au lot 2, elle passe dans les paramètres de l'épreuve (section du lot 2). Elle n'existe pas sur les PNG : ajoutée pendant le développement ([CU15](../uml/cas-utilisation.md)). |
 
 ## Lot 2 : Cards, Images, Words
 
@@ -170,6 +170,7 @@ Fichiers dans [`illustrations/`](illustrations/), en 1024 × 768.
 | Écran | Choix | Règles |
 |---|---|---|
 | **Accueil et Disciplines** | Remplacés par l'identité « plateforme » (section ci-dessus) : Accueil en tableau de bord, épreuves sur la page Disciplines. | RG01 à RG05 |
+| **Paramètres d'une épreuve** | L'écran de lancement de chaque épreuve a un bouton « Paramètres » qui ouvre ses réglages : motif d'affichage (jusqu'à 3 listes de 1 à 5, avec un aperçu) et pauses de préparation. La page Paramètres générale ne garde que les réglages communs : langue, compte, synchronisation, crédits. Pas sur les PNG : décidé pendant le développement de Cards. | RG11, RG25, US02 CA4, US03 CA5, US07 CA1bis |
 | **Lancement de Words** | Le choix **Français / English** se place sous le mode, avec les mêmes boutons à deux choix. Il reprend la dernière langue utilisée, comme les autres réglages de lancement. | US04 CA1, ADR 0028 |
 | **Images hors connexion** | Un encart « Pas encore disponible hors connexion » donne le nombre d'images présentes sur l'appareil (18 sur 30) ; Commencer est désactivé. | ADR 0034 |
 | **Mémorisation de Cards et d'Images** | Le carrousel de Numbers, avec un groupe de 3 cartes ou de 2 images sous le cadre fixe (motifs par défaut). | RG11 |
