@@ -744,3 +744,46 @@ describe('save_settings — Words language', () => {
 		]);
 	});
 });
+
+describe('save_settings — language rule of the settings (RG05, ES07)', () => {
+	const entry = (discipline: string, content_language?: string) => ({
+		discipline,
+		group_pattern: [2],
+		pause_before_memorization_s: 0,
+		pause_before_recall_s: 0,
+		...STANDARD_LAUNCH,
+		...(content_language ? { content_language } : {})
+	});
+	const save = (minute: number, disciplines: object[]) =>
+		as(db, 'authenticated', OWNER, () =>
+			db.query('SELECT save_settings($1::jsonb)', [
+				JSON.stringify({
+					settings_modified_at: new Date(Date.UTC(2026, 11, 3, 12, minute)).toISOString(),
+					interface_language: 'fr',
+					disciplines
+				})
+			])
+		);
+
+	it('refuses Words settings without a language', async () => {
+		await expect(save(1, [entry('words')])).rejects.toThrow(
+			/discipline_settings_content_language_words/
+		);
+	});
+
+	it('refuses Numbers settings with a language', async () => {
+		await expect(save(2, [entry('numbers', 'fr')])).rejects.toThrow(
+			/discipline_settings_content_language_words/
+		);
+	});
+
+	it('refuses the same rule on a direct write', async () => {
+		await expect(
+			db.query(
+				`INSERT INTO discipline_settings (owner_id, discipline, group_pattern, pause_before_memorization_s,
+					pause_before_recall_s, launch_mode, custom_item_count, custom_memorization_s, content_language)
+				 VALUES ('owner-1', 'cards', '{3}', 0, 0, 'standard', 52, 60, 'en')`
+			)
+		).rejects.toThrow(/discipline_settings_content_language_words/);
+	});
+});
