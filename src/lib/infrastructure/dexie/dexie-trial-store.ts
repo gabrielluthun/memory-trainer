@@ -1,4 +1,3 @@
-import type { Digit } from '../../domain/disciplines/numbers';
 import type {
 	Outbox,
 	QueuedTrial,
@@ -22,19 +21,19 @@ export class DexieTrialStore implements TrialRepository, Outbox {
 	) {}
 
 	/** A save landing after the trial was closed would bring it back as interrupted: ignored. */
-	async saveSnapshot(snapshot: TrialSnapshot<Digit, Digit>): Promise<void> {
+	async saveSnapshot(snapshot: TrialSnapshot<unknown, unknown>): Promise<void> {
 		await this.db.transaction('rw', this.db.ongoing, this.db.trials, async () => {
 			if (await this.db.trials.get(snapshot.id)) return;
 			await this.db.ongoing.put({ ...snapshot, slot: 'current' });
 		});
 	}
 
-	async loadSnapshot(): Promise<TrialSnapshot<Digit, Digit> | null> {
+	async loadSnapshot(): Promise<TrialSnapshot<unknown, unknown> | null> {
 		const record = await this.db.ongoing.get('current');
 		if (!record) return null;
 		const snapshot: Partial<OngoingRecord> = { ...record };
 		delete snapshot.slot;
-		return snapshot as TrialSnapshot<Digit, Digit>;
+		return snapshot as TrialSnapshot<unknown, unknown>;
 	}
 
 	async deleteSnapshot(id: TrialId): Promise<void> {
@@ -42,7 +41,7 @@ export class DexieTrialStore implements TrialRepository, Outbox {
 	}
 
 	/** Stored, queued and no longer ongoing, all at once: never lost, never offered twice (ENF07). */
-	async close(trial: ClosedTrial<Digit, Digit>): Promise<void> {
+	async close(trial: ClosedTrial<unknown, unknown>): Promise<void> {
 		const record = this.mapper.toRecord(trial);
 		await this.db.transaction('rw', this.db.trials, this.db.outbox, this.db.ongoing, async () => {
 			await this.db.trials.put(record);
