@@ -29,8 +29,8 @@ const publicTableCount = async () => {
 };
 
 describe('migrations', () => {
-	it('create the 6 tables of lot 1', async () => {
-		expect(await publicTableCount()).toBe(6);
+	it('create the 9 tables of lots 1 and 2', async () => {
+		expect(await publicTableCount()).toBe(9);
 	});
 
 	it('can be undone, then applied again', async () => {
@@ -40,7 +40,7 @@ describe('migrations', () => {
 		expect(await publicTableCount()).toBe(0);
 
 		await applyUp(db, migrations);
-		expect(await publicTableCount()).toBe(6);
+		expect(await publicTableCount()).toBe(9);
 	});
 });
 
