@@ -1,4 +1,6 @@
 <script lang="ts">
+	import type { Digit } from '#lib/domain/disciplines/numbers.ts';
+	import type { ItemResult } from '#lib/domain/disciplines/discipline.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
@@ -151,7 +153,10 @@
 			recallMs={trial.recallMs}
 			mode={trial.mode}
 		/>
-		<CorrectedCopy results={trial.results} pattern={trial.displayPattern} />
+		<CorrectedCopy
+			results={trial.results as ItemResult<number, number>[]}
+			pattern={trial.displayPattern}
+		/>
 	</main>
 {:else if trial}
 	<TrialHeader
@@ -189,7 +194,7 @@
 	<main class="trial">
 		{#if trial.phase === 'memorizing'}
 			<MemorizationCarousel
-				items={trial.items}
+				items={trial.items as Digit[]}
 				pattern={session.displayPattern}
 				groupIndex={session.groupIndex}
 			/>
@@ -243,7 +248,7 @@
 					<span>{m.recall_count({ count: trial.items.length })}</span>
 				</div>
 				<RecallGrid
-					answers={session.answers}
+					answers={session.answers as (Digit | null)[]}
 					selected={session.selected}
 					pattern={session.displayPattern}
 					onselect={(index: number) => session.select(index)}
