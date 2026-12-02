@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { DisciplineName } from '../../domain/disciplines/discipline';
 	import { resolve } from '$app/paths';
 	import { m } from '../../paraglide/messages';
 	import { getLocale } from '../../paraglide/runtime';
@@ -13,9 +14,17 @@
 		itemCount,
 		memorizationMs,
 		recallMs,
-		mode
-	}: { score: number; itemCount: number; memorizationMs: number; recallMs: number; mode: string } =
-		$props();
+		mode,
+		discipline = 'numbers'
+	}: {
+		score: number;
+		itemCount: number;
+		memorizationMs: number;
+		recallMs: number;
+		mode: string;
+		/** "Rejouer" starts this discipline again. */
+		discipline?: DisciplineName;
+	} = $props();
 </script>
 
 <section class="result" aria-labelledby="score-title">
@@ -48,10 +57,7 @@
 
 	<div class="actions">
 		<a class="button button-secondary" href={resolve('/history')}>{m.history()}</a>
-		<a
-			class="button button-primary"
-			href={resolve('/train/[discipline]', { discipline: 'numbers' })}
-		>
+		<a class="button button-primary" href={resolve('/train/[discipline]', { discipline })}>
 			<span aria-hidden="true">▶</span>
 			{m.result_replay()}
 		</a>
