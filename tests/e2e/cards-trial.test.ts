@@ -275,10 +275,14 @@ test('the history lists the Cards trial, filtered by Cards, and its detail opens
 	await playCardsTrial(page, 3);
 	await page.getByRole('link', { name: 'Historique' }).first().click();
 
-	await page.getByLabel('Discipline').selectOption({ label: 'Cards' });
+	// The history opens on all the disciplines: the Cards trial is listed without touching the filter.
 	const trials = page.getByRole('list', { name: 'Essais' }).getByRole('link');
+	await expect(page.getByLabel('Discipline')).toHaveValue('all');
 	await expect(trials).toHaveCount(1);
 	await expect(trials.first()).toContainText('3 / 52');
+
+	await page.getByLabel('Discipline').selectOption({ label: 'Cards' });
+	await expect(trials).toHaveCount(1);
 
 	await page.getByLabel('Discipline').selectOption({ label: 'Numbers' });
 	await expect(trials).toHaveCount(0);
@@ -291,8 +295,19 @@ test('the history lists the Cards trial, filtered by Cards, and its detail opens
 	await expect(page.locator('.cell')).toHaveCount(52);
 });
 
-test('Rejouer launches Cards again', async ({ page }) => {
+test('Rejouer launches Cards again, in the red of Cards', async ({ page }) => {
 	await playCardsTrial(page, 1);
+	await expect(page.getByRole('link', { name: 'Rejouer' })).toHaveCSS(
+		'background-color',
+		'rgb(193, 59, 54)'
+	);
+	// The legend of the copy shows a right card in the ink of the card, and a Cards row mark.
+	// (The legend is not shown on a phone.)
+	if ((page.viewportSize()?.width ?? 0) > PHONE_WIDTH) {
+		const legend = page.getByRole('list', { name: 'Légende' });
+		await expect(legend).toContainText('11/13');
+		await expect(legend).not.toContainText('17/20');
+	}
 	await page.getByRole('link', { name: 'Rejouer' }).click();
 	await expect(page).toHaveURL(/\/train\/cards$/);
 });
