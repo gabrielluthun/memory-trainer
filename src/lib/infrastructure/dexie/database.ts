@@ -77,5 +77,25 @@ export class MemoryTrainerDatabase extends Dexie {
 						ongoing.recallMs = Math.round(ongoing.recallMs);
 					});
 			});
+		// 0.2: the trials carry the language of their content, present for Words only (RG05). Every
+		// trial made before is a Numbers trial: its language is null, in the stored trials and in the
+		// ongoing trial. The queue only holds identifiers: the trial waiting in it is read from
+		// `trials`, so it is sent in the new form.
+		this.version(5)
+			.stores({})
+			.upgrade(async (tx) => {
+				await tx
+					.table<{ content_language?: null }>('trials')
+					.toCollection()
+					.modify((trial) => {
+						trial.content_language = null;
+					});
+				await tx
+					.table<{ contentLanguage?: null }>('ongoing')
+					.toCollection()
+					.modify((ongoing) => {
+						ongoing.contentLanguage = null;
+					});
+			});
 	}
 }
