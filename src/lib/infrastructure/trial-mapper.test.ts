@@ -94,6 +94,7 @@ describe('TrialMapper', () => {
 			itemCount: 2,
 			score: 1,
 			memorizationMs: 40_000,
+			recallMs: 30_000,
 			rejected: false
 		});
 	});
