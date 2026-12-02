@@ -11,7 +11,7 @@ test('the home page offers to launch a Numbers trial', async ({ page }) => {
 // The menu "Disciplines ▾" exists on a wide screen only: under 760 px, the tab bar replaces it.
 const PHONE_WIDTH = 760;
 
-test('the menu of the disciplines leads to Numbers only, the others are marked as coming soon', async ({
+test('the menu of the disciplines leads to Numbers and Cards, the others are marked as coming soon', async ({
 	page
 }) => {
 	test.skip((page.viewportSize()?.width ?? 0) <= PHONE_WIDTH, 'phone: tab bar');
@@ -23,8 +23,8 @@ test('the menu of the disciplines leads to Numbers only, the others are marked a
 		'page'
 	);
 	await page.getByRole('button', { name: 'Menu des épreuves' }).click();
-	await expect(navigation.getByRole('link', { name: 'Cards' })).toHaveCount(0);
-	await expect(navigation.getByText('Bientôt')).toHaveCount(3);
+	await expect(navigation.getByRole('link', { name: 'Cards' })).toHaveCount(1);
+	await expect(navigation.getByText('Bientôt')).toHaveCount(2);
 	await navigation.getByRole('link', { name: 'Numbers' }).click();
 
 	await expect(page).toHaveURL(/\/train\/numbers$/);
