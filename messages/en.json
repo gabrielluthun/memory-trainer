@@ -35,7 +35,6 @@
 	"home_week_days": "days trained",
 	"home_minutes": "{minutes} min",
 	"home_days_of_week": "{days} / 7",
-	"home_week_summary": "This week: {trials} trials, {minutes} minutes of training, {days} days trained out of 7. Last week: {previousTrials} trials, {previousMinutes} minutes, {previousDays} days.",
 	"home_regularity_title": "Consistency",
 	"home_streak_one": "Streak: {days} day",
 	"home_streak_many": "Streak: {days} days",
