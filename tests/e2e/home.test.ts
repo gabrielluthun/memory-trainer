@@ -8,6 +8,35 @@ test('the home page offers to launch a Numbers trial', async ({ page }) => {
 	await expect(page.getByRole('link', { name: 'Lancer un essai' })).toBeVisible();
 });
 
+test('the menu of the disciplines leads to Numbers only, the others are marked as coming soon', async ({
+	page
+}) => {
+	await page.goto('/');
+	const navigation = page.getByRole('navigation', { name: 'Navigation principale' });
+
+	await expect(navigation.getByRole('link', { name: 'Accueil' })).toHaveAttribute(
+		'aria-current',
+		'page'
+	);
+	await page.getByRole('button', { name: 'Menu des épreuves' }).click();
+	await expect(navigation.getByRole('link', { name: 'Cards' })).toHaveCount(0);
+	await expect(navigation.getByText('Bientôt')).toHaveCount(3);
+	await navigation.getByRole('link', { name: 'Numbers' }).click();
+
+	await expect(page).toHaveURL(/\/train\/numbers$/);
+});
+
+test('the menu of the disciplines closes with Escape', async ({ page }) => {
+	await page.goto('/');
+	const toggle = page.getByRole('button', { name: 'Menu des épreuves' });
+
+	await toggle.click();
+	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+	await page.keyboard.press('Escape');
+
+	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+});
+
 test('an unknown path is served by the app, which shows its own 404 page (SPA mode)', async ({
 	page
 }) => {
