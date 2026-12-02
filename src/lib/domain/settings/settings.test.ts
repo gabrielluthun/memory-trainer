@@ -40,6 +40,28 @@ describe('Settings', () => {
 		expect(restore(8).groupPatternFor('numbers')).toEqual([2]);
 	});
 
+	it('RG11 — default patterns: numbers 2, cards 3, images 2, words 1', () => {
+		const defaults = Settings.defaults();
+
+		expect(defaults.groupPatternFor('numbers')).toEqual([2]);
+		expect(defaults.groupPatternFor('cards')).toEqual([3]);
+		expect(defaults.groupPatternFor('images')).toEqual([2]);
+		expect(defaults.groupPatternFor('words')).toEqual([1]);
+	});
+
+	it('RG11 — settings from a 0.1 device get the default pattern of the new disciplines', () => {
+		const settings = Settings.restore({
+			interfaceLanguage: 'fr',
+			groupPatterns: { numbers: [2, 2] },
+			modifiedAt: new Date('2026-11-22T11:00:00Z')
+		});
+
+		expect(settings.groupPatternFor('numbers')).toEqual([2, 2]);
+		expect(settings.groupPatternFor('cards')).toEqual([3]);
+		expect(settings.groupPatternFor('images')).toEqual([2]);
+		expect(settings.groupPatternFor('words')).toEqual([1]);
+	});
+
 	it('ADR 0012 — rebuilds settings stored on the device', () => {
 		const at = new Date('2026-11-22T11:00:00Z');
 
@@ -189,5 +211,30 @@ describe('Settings — interface language (US19)', () => {
 
 	it('EF20 — refuses a language other than French or English', () => {
 		expect(() => Settings.defaults().withLanguage('de' as 'fr', at)).toThrow(RangeError);
+	});
+});
+
+describe('Settings — language of Words (US04 CA1)', () => {
+	const at = new Date('2026-12-01T10:00:00Z');
+	const standard = { itemCount: 20, memorizationMs: 60_000, recallMs: 240_000 };
+
+	it('RG05 — Words proposes French until another language is chosen', () => {
+		expect(Settings.defaults().launchFor('words', standard).contentLanguage).toBe('fr');
+	});
+
+	it('US04 CA1 — the last language of Words is kept with its launch settings', () => {
+		const launch = {
+			mode: 'standard' as const,
+			custom: { itemCount: 20, memorizationMs: 60_000 },
+			contentLanguage: 'en' as const
+		};
+
+		const saved = Settings.defaults().withLaunch('words', launch, at).toData();
+
+		expect(Settings.restore(saved).launchFor('words', standard).contentLanguage).toBe('en');
+	});
+
+	it('RG05 — the other disciplines have no content language', () => {
+		expect(Settings.defaults().launchFor('cards', standard)).not.toHaveProperty('contentLanguage');
 	});
 });
