@@ -1,3 +1,4 @@
+import type { SequenceRecall } from '../domain/recall/sequence-recall';
 import { describe, expect, it } from 'vitest';
 import { FakeMonotonicClock } from '../../../tests/fakes/fake-monotonic-clock';
 import { NumbersDiscipline } from '../domain/disciplines/numbers';
@@ -14,6 +15,7 @@ const completedTrial = () => {
 			format: { itemCount: 2, memorizationMs: 60_000, recallMs: 240_000 },
 			pauses: { beforeMemorizationMs: 0, beforeRecallMs: 0 },
 			displayPattern: [2],
+			contentLanguage: null,
 			items: [7, 0],
 			startedAt: new Date('2026-11-22T10:00:00Z')
 		},
@@ -21,7 +23,7 @@ const completedTrial = () => {
 	).startMemorization();
 	clock.advance(40_000);
 	const recalling = memorizing.finishMemorization().startRecall();
-	recalling.recall.type(7);
+	(recalling.recall as SequenceRecall).type(7);
 	clock.advance(30_000);
 	return recalling.finishRecall();
 };
@@ -37,6 +39,7 @@ const abandonedTrial = () => {
 			format: { itemCount: 2, memorizationMs: 60_000, recallMs: 240_000 },
 			pauses: { beforeMemorizationMs: 0, beforeRecallMs: 0 },
 			displayPattern: [2],
+			contentLanguage: null,
 			items: [7, 0],
 			startedAt: new Date('2026-11-22T10:00:00Z')
 		},
@@ -44,7 +47,7 @@ const abandonedTrial = () => {
 	).startMemorization();
 	clock.advance(40_000);
 	const recalling = memorizing.finishMemorization().startRecall();
-	recalling.recall.type(7);
+	(recalling.recall as SequenceRecall).type(7);
 	clock.advance(10_000);
 	return recalling.abandon().keepOutOfStats();
 };
