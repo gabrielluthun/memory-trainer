@@ -25,6 +25,26 @@ test('"Synchroniser maintenant" starts a synchronisation', async ({ page, dataAp
 	await expect.poll(() => dataApi.calls.filter((call) => call.fn === 'trials').length).toBe(2);
 });
 
+test('offline, "Synchroniser maintenant" is disabled and the state says so', async ({
+	page,
+	context
+}) => {
+	await page.goto('/account');
+	const button = page.getByRole('button', { name: 'Synchroniser maintenant' });
+	await expect(button).toBeEnabled();
+
+	await context.setOffline(true);
+
+	await expect(button).toBeDisabled();
+	await expect(
+		page.getByRole('region', { name: 'Synchronisation' }).getByRole('status')
+	).toHaveText('Hors connexion');
+
+	await context.setOffline(false);
+
+	await expect(button).toBeEnabled();
+});
+
 test('"Se déconnecter" signs out and keeps the trials on the device', async ({ page }) => {
 	await page.goto('/');
 	await page.getByRole('link', { name: 'Lancer un essai' }).click();
