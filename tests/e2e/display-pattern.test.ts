@@ -26,7 +26,7 @@ async function launch(page: Page) {
 	await expect(page.getByText(/^Groupe \d+ sur \d+$/)).toBeVisible();
 }
 
-test('RG11 — the Paramètres button of the launch screen previews shows the pattern "2 3" as 42 791', async ({
+test('RG11 — the Paramètres button of the launch screen previews the pattern "2 3" as 42 791', async ({
 	page
 }) => {
 	await setPattern(page, '2', '3');
@@ -106,4 +106,33 @@ test('the general settings page keeps only the common settings', async ({ page }
 	await expect(page.getByLabel('Groupe 1')).toHaveCount(0);
 	await expect(page.getByLabel('Aperçu')).toHaveCount(0);
 	await expect(page.getByText(/Motif d'affichage|Pauses de préparation/)).toHaveCount(0);
+});
+
+test('the Paramètres panel closes with Escape and returns the focus to its button', async ({
+	page
+}) => {
+	await page.goto('/train/numbers');
+	const button = page.getByRole('button', { name: 'Paramètres' });
+	await button.click();
+	await expect(page.getByRole('heading', { name: 'Paramètres de Numbers' })).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('heading', { name: 'Paramètres de Numbers' })).toBeHidden();
+	await expect(button).toBeFocused();
+});
+
+test('with the keyboard, Enter on the Paramètres button opens the panel and does not start the trial', async ({
+	page
+}) => {
+	await page.goto('/train/numbers');
+	const button = page.getByRole('button', { name: 'Paramètres' });
+	await button.focus();
+	await page.keyboard.press('Enter');
+	await expect(page.getByRole('heading', { name: 'Paramètres de Numbers' })).toBeVisible();
+	await expect(page).toHaveURL(/\/train\/numbers$/);
+
+	await page.keyboard.press('Escape');
+	await expect(button).toBeFocused();
+	await page.keyboard.press('Enter');
+	await expect(page.getByRole('heading', { name: 'Paramètres de Numbers' })).toBeVisible();
+	await expect(page).toHaveURL(/\/train\/numbers$/);
 });
