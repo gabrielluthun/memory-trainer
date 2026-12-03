@@ -83,6 +83,7 @@
 	"launch_recall_in_order_cards": "Place the cards in order",
 	"launch_start": "Start",
 	"launch_enter_to_start": "Enter to start",
+	"launch_start_error": "Could not start the trial: the settings are invalid. Change them and try again.",
 	"launch_settings": "Settings",
 	"discipline_settings_title": "{discipline} settings",
 
