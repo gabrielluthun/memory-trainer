@@ -8,6 +8,7 @@
 	import DisciplineSettings from '#lib/presentation/components/discipline-settings.svelte';
 	import PausePicker from '#lib/presentation/components/pause-picker.svelte';
 	import type { DisciplineName } from '#lib/domain/disciplines/discipline.ts';
+	import { CUSTOM_LIMITS } from '#lib/domain/format.ts';
 	import type { Mode } from '#lib/domain/trial/trial.ts';
 	import {
 		formatDurationField,
@@ -32,7 +33,8 @@
 	let starting = $state(false);
 	let startError = $state(false);
 
-	// The last pauses, mode and custom settings of Numbers are proposed (RG25, US09 CA4).
+	// The last pauses, mode and custom settings of Numbers are proposed for the discipline (RG25, US09 CA4).
+	// svelte-ignore state_referenced_locally
 	let pauses = $state(app.settings.current.pausesFor(discipline));
 	let mode = $state<Mode>('standard');
 	let itemCountText = $state('');
