@@ -380,6 +380,9 @@ test('a Cards setting of 53 from another device is shown invalid, without crashi
 		]
 	};
 
+	// The settings are taken once synchronised, then kept on the device for the next screen.
+	await page.goto('/');
+	await expect(page.getByRole('status').filter({ hasText: 'Synchronisé' })).toBeVisible();
 	await page.goto('/train/cards');
 
 	await expect(page.getByLabel('Nombre de cartes')).toHaveValue('53');
