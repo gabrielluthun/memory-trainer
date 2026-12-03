@@ -160,7 +160,7 @@
 	"interrupted_title_yesterday_afternoon": "What to do with yesterday afternoon's trial?",
 	"interrupted_title_yesterday_evening": "What to do with yesterday evening's trial?",
 	"interrupted_title_on": "What to do with the trial of {date}?",
-	"interrupted_intro": "{mode} Numbers, started {started} at {time}. It stopped during {phase}: tab closed, flat battery or crash.",
+	"interrupted_intro": "{mode} {discipline}, started {started} at {time}. It stopped during {phase}: tab closed, flat battery or crash.",
 	"interrupted_mode_standard": "Standard",
 	"interrupted_mode_custom": "Custom",
 	"interrupted_started_today": "today",
