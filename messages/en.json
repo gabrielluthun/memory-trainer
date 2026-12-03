@@ -69,7 +69,7 @@
 	"launch_custom_recall_note": "In custom mode, recall always lasts 4 minutes.",
 	"launch_pause_before_memorization": "Pause before memorization",
 	"launch_pause_before_recall": "Pause before recall",
-	"launch_last_settings_hint": "Uses your last settings for Numbers.",
+	"launch_last_settings_hint": "Uses your last settings for {discipline}.",
 	"launch_plan": "Run-through",
 	"launch_no_pause": "None",
 	"launch_digits_hidden": "The digits are hidden",
