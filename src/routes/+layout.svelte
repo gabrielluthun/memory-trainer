@@ -25,7 +25,17 @@
 	/** A trial interrupted by an outside incident, found at opening (SEQ01, CU06). */
 	let interrupted = $state<PendingDecision<unknown, unknown> | null>(null);
 	const text = $derived(
-		interrupted && describeInterruptedTrial(interrupted, new Date(), getLocale())
+		interrupted &&
+			describeInterruptedTrial(
+				{
+					startedAt: interrupted.startedAt,
+					mode: interrupted.mode,
+					stoppedIn: interrupted.stoppedIn,
+					discipline: interrupted.disciplineName
+				},
+				new Date(),
+				getLocale()
+			)
 	);
 
 	// A new version (deployment, section 5): offered outside a trial, and once installed (here or in
