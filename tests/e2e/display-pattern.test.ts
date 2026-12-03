@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }) => {
 
 async function setPattern(page: Page, first: string, second: string, third = '') {
 	await page.goto('/train/numbers');
-	await page.getByRole('button', { name: 'Paramètres' }).click();
+	await page.getByRole('button', { name: 'Paramètres de Numbers', exact: true }).click();
 	await page.getByLabel('Groupe 1').selectOption(first);
 	await page.getByLabel('Groupe 2').selectOption(second);
 	if (third) await page.getByLabel('Groupe 3').selectOption(third);
@@ -75,13 +75,15 @@ test('RG11 — the Paramètres button of the Cards launch screen sets its patter
 	page
 }) => {
 	await page.goto('/train/cards');
-	await page.getByRole('button', { name: 'Paramètres' }).click();
+	await page.getByRole('button', { name: 'Paramètres de Cards', exact: true }).click();
 	await expect(page.getByRole('heading', { name: 'Paramètres de Cards' })).toBeVisible();
 	await page.getByLabel('Groupe 1').selectOption('2');
 	await expect(page.getByText('Enregistré sur cet appareil.')).toBeVisible();
 	await expect(page.getByLabel('Aperçu')).toHaveText('A♠ K♥');
 	await page.getByRole('button', { name: 'Fermer' }).click();
-	await expect(page.getByRole('button', { name: 'Paramètres' })).toBeFocused();
+	await expect(
+		page.getByRole('button', { name: 'Paramètres de Cards', exact: true })
+	).toBeFocused();
 
 	await page.getByRole('radio', { name: 'Personnalisé' }).click();
 	await page.locator('#item-count').fill('6');
@@ -112,7 +114,7 @@ test('the Paramètres panel closes with Escape and returns the focus to its butt
 	page
 }) => {
 	await page.goto('/train/numbers');
-	const button = page.getByRole('button', { name: 'Paramètres' });
+	const button = page.getByRole('button', { name: 'Paramètres de Numbers', exact: true });
 	await button.click();
 	await expect(page.getByRole('heading', { name: 'Paramètres de Numbers' })).toBeVisible();
 	await page.keyboard.press('Escape');
@@ -124,7 +126,7 @@ test('with the keyboard, Enter on the Paramètres button opens the panel and doe
 	page
 }) => {
 	await page.goto('/train/numbers');
-	const button = page.getByRole('button', { name: 'Paramètres' });
+	const button = page.getByRole('button', { name: 'Paramètres de Numbers', exact: true });
 	await button.focus();
 	await page.keyboard.press('Enter');
 	await expect(page.getByRole('heading', { name: 'Paramètres de Numbers' })).toBeVisible();
