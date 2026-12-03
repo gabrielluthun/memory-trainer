@@ -94,3 +94,17 @@ test('US23 — pauses changed in the settings are proposed at launch', async ({ 
 		'true'
 	);
 });
+
+test('US23 — the pause before a Cards trial says the cards are hidden, not the digits', async ({
+	page
+}) => {
+	await page.goto('/train/cards');
+	await pause(page, 'Pause avant la mémorisation', 5).click();
+	await page.getByRole('button', { name: 'Commencer' }).click();
+
+	await expect(page.getByRole('heading', { name: 'La mémorisation commence dans' })).toBeVisible();
+	await expect(
+		page.getByText('Les cartes sont cachées jusqu’au départ du chronomètre.')
+	).toBeVisible();
+	await expect(page.getByText(/chiffres/)).toHaveCount(0);
+});
