@@ -197,6 +197,7 @@
 		bind:this={settingsButton}
 		class="button button-secondary settings-button"
 		type="button"
+		aria-label={m.discipline_settings_title({ discipline: disciplineName })}
 		onclick={openSettings}
 	>
 		{m.launch_settings()}
