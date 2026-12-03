@@ -150,6 +150,8 @@ test('Enter in the "Durée" field starts the trial, but not while it is invalid'
 	await duration(page).fill('abc');
 	await page.keyboard.press('Enter');
 	await expect(page.getByRole('heading', { name: 'Lancer un essai de Numbers' })).toBeVisible();
+	await expect(page.getByText(/^Groupe \d+ sur \d+$/)).toHaveCount(0);
+	expect(new URL(page.url()).pathname).toBe('/train/numbers');
 
 	await duration(page).fill('0:30');
 	await page.keyboard.press('Enter');
