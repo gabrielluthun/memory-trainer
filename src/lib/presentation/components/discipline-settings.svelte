@@ -30,7 +30,23 @@
 
 	const pattern = $derived(app.settings.current.groupPatternFor(discipline));
 	const digits = [4, 2, 7, 9, 1, 8, 3, 6, 0, 5, 2, 4, 7, 1, 9];
-	const cards: Card[] = ['AS', 'KH', 'TD', '7C', '2S', 'QH', '9D', '4C', 'JS', '5H', '8D', '3C'];
+	const cards: Card[] = [
+		'AS',
+		'KH',
+		'TD',
+		'7C',
+		'2S',
+		'QH',
+		'9D',
+		'4C',
+		'JS',
+		'5H',
+		'8D',
+		'3C',
+		'TS',
+		'AD',
+		'6H'
+	];
 	const preview = $derived.by(() => {
 		const size = patternSize(pattern);
 		if (discipline === 'cards') {
