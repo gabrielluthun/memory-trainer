@@ -146,8 +146,12 @@
 	}
 
 	function onkeydown(event: KeyboardEvent) {
-		// Enter inside the settings dialog must not start the trial.
-		if (event.key === 'Enter' && !event.repeat && !settingsDialog?.open) {
+		// Enter inside the settings dialog must not start the trial, nor on a control
+		// that has its own action (the Start button itself keeps starting it).
+		if (event.key !== 'Enter' || event.repeat || settingsDialog?.open) return;
+		const target = event.target instanceof Element ? event.target : null;
+		const control = target?.closest('button, a[href], select, textarea, input, summary');
+		if (!control || control.classList.contains('start')) {
 			event.preventDefault();
 			void start();
 		}
@@ -288,7 +292,7 @@
 					valueMs={pauses.beforeRecallMs}
 					onchange={(ms: number) => choosePauses({ beforeRecallMs: ms })}
 				/>
-				<p class="hint">{m.launch_last_settings_hint()}</p>
+				<p class="hint">{m.launch_last_settings_hint({ discipline: disciplineName })}</p>
 			</div>
 		</section>
 
