@@ -311,3 +311,79 @@ test('Rejouer launches Cards again, in the red of Cards', async ({ page }) => {
 	await page.getByRole('link', { name: 'Rejouer' }).click();
 	await expect(page).toHaveURL(/\/train\/cards$/);
 });
+
+// Launch screen: one screen for every discipline, with the texts and bounds of the one shown.
+
+const PHONE_BREAKPOINT = 760;
+
+test('the menu goes from the Numbers launch to the Cards launch', async ({ page }) => {
+	test.skip((page.viewportSize()?.width ?? 0) <= PHONE_BREAKPOINT, 'phone: tab bar');
+	await page.goto('/train/numbers?mode=custom');
+	await expect(page.getByRole('heading', { name: 'Lancer un essai de Numbers' })).toBeVisible();
+	await expect(page.getByLabel('Nombre de chiffres')).toBeEnabled();
+
+	await page.getByRole('button', { name: 'Menu des épreuves' }).click();
+	await page
+		.getByRole('navigation', { name: 'Navigation principale' })
+		.getByRole('link', { name: 'Cards' })
+		.click();
+
+	await expect(page).toHaveURL(/\/train\/cards$/);
+	await expect(page.getByRole('heading', { name: 'Lancer un essai de Cards' })).toBeVisible();
+	await expect(page.getByRole('radio', { name: 'Standard' })).toBeChecked();
+	await expect(page.getByLabel('Nombre de cartes')).toHaveValue('52');
+	await zeroPauses(page);
+	await page.getByRole('button', { name: 'Commencer' }).click();
+	await expect(page.getByText('Groupe 1 sur 18')).toBeVisible();
+	await expect(page.locator('.track li.current img')).toHaveCount(3);
+});
+
+test('a custom trial of 53 cards cannot start, 52 can', async ({ page }) => {
+	await page.goto('/train/cards');
+	await page.getByRole('radio', { name: 'Personnalisé' }).click();
+	const count = page.getByLabel('Nombre de cartes');
+	const start = page.getByRole('button', { name: 'Commencer' });
+
+	await count.fill('53');
+	await expect(count).toHaveAttribute('aria-invalid', 'true');
+	await expect(page.getByText('De 1 à 52 cartes.')).toBeVisible();
+	await expect(start).toBeDisabled();
+
+	await count.fill('52');
+	await expect(count).toHaveAttribute('aria-invalid', 'false');
+	await expect(start).toBeEnabled();
+	await zeroPauses(page);
+	await start.click();
+	await expect(page.getByText('Groupe 1 sur 18')).toBeVisible();
+});
+
+test('a Cards setting of 53 from another device is shown invalid, without crashing', async ({
+	page,
+	dataApi
+}) => {
+	const errors: string[] = [];
+	page.on('pageerror', (error) => errors.push(error.message));
+	dataApi.account = {
+		interface_language: 'fr',
+		settings_modified_at: '2099-01-01T00:00:00+00:00',
+		discipline_settings: [
+			{
+				discipline: 'cards',
+				group_pattern: [3],
+				pause_before_memorization_s: 0,
+				pause_before_recall_s: 0,
+				launch_mode: 'custom',
+				custom_item_count: 53,
+				custom_memorization_s: 60,
+				content_language: null
+			}
+		]
+	};
+
+	await page.goto('/train/cards');
+
+	await expect(page.getByLabel('Nombre de cartes')).toHaveValue('53');
+	await expect(page.getByLabel('Nombre de cartes')).toHaveAttribute('aria-invalid', 'true');
+	await expect(page.getByRole('button', { name: 'Commencer' })).toBeDisabled();
+	expect(errors).toEqual([]);
+});
