@@ -117,7 +117,7 @@ Révision de la partie 4 du lot 2, à partir du canevas « Accueil lot 2 — tro
 |---|---|
 | **En-tête** | Noir `#0b0d14` dans les deux thèmes, logo clair, liseré de 5 px dessous : violet `#2a2350` hors essai, couleur de l'épreuve pendant un essai et sur son résultat |
 | **Navigation** | L'application s'ouvre sur l'**Accueil**. Ordinateur : Accueil, Disciplines ▾ (menu des épreuves), Historique, Paramètres ; le logo mène aussi à l'Accueil ; à droite, synchronisation et Mon espace. Téléphone : barre noire en bas, 4 onglets, marque violette `#8f83f5` sur l'onglet actif |
-| **Couleurs des épreuves** | Numbers `#4f5bd5`, Cards `#c13b36`, Images `#1d7a6d`, Words `#a85a14` ; Names et International Names en violet, grisées tant qu'elles sont « Bientôt ». Hors épreuve, l'action principale prend le bleu de la plateforme (`#4f5bd5`) |
+| **Couleurs des épreuves** | Numbers `#4f5bd5`, Cards `#c13b36`, Images `#1d7a6d`, Words `#a85a14` ; Names en violet, International Names en ocre `#8a6d00`, grisées tant qu'elles sont « Bientôt ». Hors épreuve, l'action principale prend le bleu de la plateforme (`#4f5bd5`) |
 | **Fonds** | Clair : page `#f4f7fb`, cartes blanches. Sombre : page `#0f1220`, cartes `#1a1e2e` |
 | **Carte d'une épreuve** | Bandeau défilant à la couleur de l'épreuve, illustration sur papier ligné avec les étiquettes « MEMORY LEAGUE » et le type, titre, description, JOUER, puis « Mode personnalisé » |
 | **Illustrations** | Sur le papier ligné, dans les deux thèmes : plus d'inversion en sombre |
