@@ -292,6 +292,11 @@ export class TrialSession {
 		return this.#discipline(name).standardFormat();
 	}
 
+	/** Most items of a custom trial of the discipline: 500 for Numbers, 52 for Cards (RG15). */
+	maxCustomItemsOf(name: DisciplineName): number {
+		return this.#discipline(name).maxCustomItems;
+	}
+
 	#discipline(name: DisciplineName): Discipline<unknown, unknown> {
 		return this.deps.catalog.get(name);
 	}
