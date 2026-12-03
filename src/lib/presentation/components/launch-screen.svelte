@@ -33,7 +33,7 @@
 	let starting = $state(false);
 	let startError = $state(false);
 
-	// The last pauses, mode and custom settings of Numbers are proposed for the discipline (RG25, US09 CA4).
+	// The last pauses, mode and custom settings last used are proposed for the discipline (RG25, US09 CA4).
 	// svelte-ignore state_referenced_locally
 	let pauses = $state(app.settings.current.pausesFor(discipline));
 	let mode = $state<Mode>('standard');
@@ -152,10 +152,13 @@
 			const custom = customValid
 				? { itemCount: itemCount ?? 0, memorizationMs: (durationS ?? 0) * 1_000 }
 				: last;
-			app.session.launch(discipline, { pauses, launch: { mode, custom } });
+			try {
+				app.session.launch(discipline, { pauses, launch: { mode, custom } });
+			} catch {
+				startError = true;
+				return;
+			}
 			await goto(resolve('/trial'));
-		} catch {
-			startError = true;
 		} finally {
 			starting = false;
 		}
