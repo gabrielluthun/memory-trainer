@@ -4,6 +4,7 @@
 	import type { HistoryFilter } from '#lib/application/history-query.ts';
 	import type { TrialSummary } from '#lib/application/ports.ts';
 	import AppHeader from '#lib/presentation/components/app-header.svelte';
+	import { lookOf } from '#lib/presentation/disciplines.ts';
 	import { formatDuration, formatTrialDate } from '#lib/presentation/format.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
@@ -86,7 +87,9 @@
 		{:else}
 			<section class="sheet">
 				<div class="columns" aria-hidden="true">
-					<span>{m.history_date()}</span><span>{m.history_mode()}</span><span>
+					<span>{m.history_date()}</span><span>{m.history_discipline()}</span><span>
+						{m.history_mode()}
+					</span><span>
 						{m.history_score()}
 					</span><span>{m.step_memorization()}</span><span>{m.history_status()}</span>
 				</div>
@@ -94,8 +97,13 @@
 					{#each trials as trial (trial.id)}
 						{@const date = formatTrialDate(trial.startedAt, now, getLocale())}
 						<li>
-							<a class="trial" href={resolve('/history/[id]', { id: trial.id })}>
+							<a
+								class="trial"
+								href={resolve('/history/[id]', { id: trial.id })}
+								style:--color={lookOf(trial.discipline).color}
+							>
 								<span class="date"><strong>{date.day}</strong> {date.time}</span>
+								<span class="discipline">{lookOf(trial.discipline).label}</span>
 								<span class="mode">
 									<span class="badge" class:custom={trial.mode === 'custom'}>
 										{trial.mode === 'custom'
@@ -185,12 +193,13 @@
 	.columns,
 	.trial {
 		display: grid;
-		grid-template-columns: 1.3fr 1.3fr 1.3fr 1fr 1fr 2rem;
+		grid-template-columns: 1.3fr 1.2fr 1.3fr 1.3fr 1fr 1fr 2rem;
 		align-items: center;
 		gap: 1rem;
 		padding: 1.1rem 1rem;
 	}
 	.columns {
+		border-left: 0.35rem solid transparent;
 		color: var(--ink-muted);
 		font-weight: 700;
 	}
@@ -206,7 +215,9 @@
 	.trials li:last-child {
 		border-bottom: none;
 	}
+	/* The edge and the pill take the colour of the discipline; its name is always written. */
 	.trial {
+		border-left: 0.35rem solid var(--color);
 		color: var(--ink);
 		text-decoration: none;
 	}
@@ -219,6 +230,15 @@
 	}
 	.date strong {
 		color: var(--ink);
+	}
+	.discipline {
+		justify-self: start;
+		padding: 0.2rem 0.75rem;
+		border-radius: 1rem;
+		background: var(--color);
+		color: #ffffff;
+		font-size: 0.95rem;
+		font-weight: 700;
 	}
 	.badge.custom {
 		border-color: transparent;
@@ -314,6 +334,7 @@
 		.trial {
 			grid-template-columns: 1fr auto auto;
 			grid-template-areas:
+				'discipline discipline discipline'
 				'score mode memorization'
 				'date  mode memorization';
 			gap: 0.3rem 1rem;
@@ -324,6 +345,9 @@
 		}
 		.date {
 			grid-area: date;
+		}
+		.discipline {
+			grid-area: discipline;
 		}
 		.mode {
 			grid-area: mode;
