@@ -76,14 +76,14 @@ test('RG25 — the last pauses chosen are proposed again, and shown in the setti
 	);
 	await expect(pause(page, 'Pause avant le rappel', 5)).toHaveAttribute('aria-checked', 'true');
 
-	await page.getByRole('button', { name: 'Paramètres' }).click();
+	await page.getByRole('button', { name: 'Paramètres de Numbers', exact: true }).click();
 	await expect(pause(page, 'Avant la mémorisation', 10)).toHaveAttribute('aria-checked', 'true');
 	await expect(pause(page, 'Avant le rappel', 5)).toHaveAttribute('aria-checked', 'true');
 });
 
 test('US23 — pauses changed in the settings are proposed at launch', async ({ page }) => {
 	await openLaunch(page);
-	await page.getByRole('button', { name: 'Paramètres' }).click();
+	await page.getByRole('button', { name: 'Paramètres de Numbers', exact: true }).click();
 	await pause(page, 'Avant la mémorisation', 20).click();
 	await expect(page.getByText('Enregistré sur cet appareil.')).toBeVisible();
 	await page.keyboard.press('Escape');
