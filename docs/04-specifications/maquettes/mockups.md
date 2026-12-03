@@ -171,7 +171,7 @@ Fichiers dans [`illustrations/`](illustrations/), en 1024 × 768.
 |---|---|---|
 | **Accueil et Disciplines** | Remplacés par l'identité « plateforme » (section ci-dessus) : Accueil en tableau de bord, épreuves sur la page Disciplines. | RG01 à RG05 |
 | **Paramètres d'une épreuve** | L'écran de lancement de chaque épreuve a un bouton « Paramètres » qui ouvre ses réglages : motif d'affichage (jusqu'à 3 listes de 1 à 5, avec un aperçu) et pauses de préparation. La page Paramètres générale ne garde que les réglages communs : langue, compte, synchronisation, crédits. Pas sur les PNG : décidé pendant le développement de Cards. | RG11, RG25, US02 CA4, US03 CA5, US07 CA1bis |
-| **Lancement de Words** | Le choix **Français / English** se place sous le mode, avec les mêmes boutons à deux choix. Il reprend la dernière langue utilisée, comme les autres réglages de lancement. | US04 CA1, ADR 0028 |
+| **Lancement de Words** | Tant que Words est en français seulement, **aucun choix de langue** n'est montré (le PNG le montre encore). Plus tard, le choix **Français / English** se placera sous le mode, avec les mêmes boutons à deux choix. Il reprend la dernière langue utilisée, comme les autres réglages de lancement. | US04 CA1, ADR 0028 |
 | **Images hors connexion** | Un encart « Pas encore disponible hors connexion » donne le nombre d'images présentes sur l'appareil (18 sur 30) ; Commencer est désactivé. | ADR 0034 |
 | **Mémorisation de Cards et d'Images** | Le carrousel de Numbers, avec un groupe de 3 cartes ou de 2 images sous le cadre fixe (motifs par défaut). | RG11 |
 | **Mémorisation de Words** | Les 50 mots s'affichent en même temps, en colonnes de 15 ; le mot courant est encadré au stylo bleu. | RG44 |
