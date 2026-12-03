@@ -63,7 +63,10 @@
 				</span>
 				{m.copy_legend_right()}
 			</li>
-			<li><span class="sample wrong"><s>2</s></span> {m.copy_legend_wrong()}</li>
+			<li>
+				<span class="sample wrong"><s>{isCards ? cardIndex('KS') : 2}</s></span>
+				{m.copy_legend_wrong()}
+			</li>
 			<li><span class="sample blank"></span> {m.copy_legend_blank()}</li>
 			<li>
 				<span class="mark">
