@@ -399,6 +399,7 @@
 		{:else if trial.countdown.durationMs > 0}
 			<!-- A 0 s pause shows nothing: the next phase starts directly (US23 CA4). -->
 			<PauseCountdown
+				discipline={trial.discipline.name}
 				next={trial.phase === 'paused-before-memorization' ? 'memorization' : 'recall'}
 				remainingMs={pauseRemaining}
 				durationMs={trial.countdown.durationMs}
