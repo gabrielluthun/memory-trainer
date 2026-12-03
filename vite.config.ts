@@ -57,7 +57,10 @@ export default defineConfig({
 				},
 				// SPA mode (ADR 0007): no server rendering, every path falls back to index.html.
 				// Cloudflare Pages serves index.html for unknown paths when there is no 404.html.
-				adapter: adapter({ fallback: 'index.html' })
+				adapter: adapter({ fallback: 'index.html' }),
+				// Absolute asset paths: the page kept under "/" is served for any address, including
+				// two-level ones opened cold offline (/train/cards), where relative paths would break.
+				paths: { relative: false }
 			},
 			{
 				strategies: 'generateSW',
@@ -114,6 +117,7 @@ export default defineConfig({
 						'src/lib/application/**/*.test.ts',
 						'src/lib/presentation/**/*.test.ts',
 						'tests/fakes/**/*.test.ts',
+						'tests/content/**/*.test.ts',
 						'scripts/**/*.test.ts'
 					]
 				}

@@ -31,7 +31,7 @@ test('US19 CA1 — choosing English translates the interface without reloading t
 	await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'History' }).first()).toBeVisible();
 	await expect(page.getByText('Saved on this device.')).toBeVisible();
-	await expect(page.getByText('Display pattern, Numbers')).toBeVisible();
+	await expect(page.getByText('Interface language')).toBeVisible();
 	await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 	expect(await page.evaluate(() => 'stillTheSamePage' in window)).toBe(true);
 });

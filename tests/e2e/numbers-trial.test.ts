@@ -85,9 +85,11 @@ test('US07 — → twice quickly on the last group finishes the memorization', a
 test('US07 CA1bis — the display pattern chosen in the settings applies to the next trial', async ({
 	page
 }) => {
-	await page.goto('/settings');
+	await page.goto('/train/numbers');
+	await page.getByRole('button', { name: 'Paramètres de Numbers', exact: true }).click();
 	await page.getByLabel('Groupe 1').selectOption('4');
 	await expect(page.getByText('Enregistré sur cet appareil.')).toBeVisible();
+	await page.keyboard.press('Escape');
 
 	await launch(page);
 

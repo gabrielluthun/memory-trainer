@@ -1,14 +1,20 @@
 <script lang="ts">
+	import type { Card } from '#lib/domain/disciplines/cards.ts';
+	import type { Digit } from '#lib/domain/disciplines/numbers.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
 	import { getApp } from '#lib/app-container.ts';
 	import AppHeader from '#lib/presentation/components/app-header.svelte';
 	import type { AbandonChoice } from '#lib/application/trial-session.svelte.ts';
+	import CardFace from '#lib/presentation/components/card-face.svelte';
 	import CorrectedCopy from '#lib/presentation/components/corrected-copy.svelte';
 	import FateDialog from '#lib/presentation/components/fate-dialog.svelte';
 	import MemorizationCarousel from '#lib/presentation/components/memorization-carousel.svelte';
 	import RecallGrid from '#lib/presentation/components/recall-grid.svelte';
+	import PlayingCard from '#lib/presentation/components/playing-card.svelte';
+	import PlacementRecall from '#lib/presentation/components/placement-recall.svelte';
+	import { cardLabel } from '#lib/presentation/cards.ts';
 	import { lookOf } from '#lib/presentation/disciplines.ts';
 	import TrialHeader from '#lib/presentation/components/trial-header.svelte';
 	import PauseCountdown from '#lib/presentation/components/pause-countdown.svelte';
@@ -67,6 +73,17 @@
 		};
 	});
 
+	// Only Numbers is typed digit by digit; Cards places cards taken from the deck.
+	const typesDigits = $derived(trial?.discipline.name === 'numbers');
+	const language = $derived(getLocale() === 'fr' ? 'fr' : 'en');
+	/** The reserve of Cards is the deck, one suit after the other (RG03). */
+	const suits = $derived([
+		{ name: m.suit_spades(), symbol: '♠', red: false, start: 0, end: 13 },
+		{ name: m.suit_hearts(), symbol: '♥', red: true, start: 13, end: 26 },
+		{ name: m.suit_diamonds(), symbol: '♦', red: true, start: 26, end: 39 },
+		{ name: m.suit_clubs(), symbol: '♣', red: false, start: 39, end: 52 }
+	]);
+
 	/** Abandon (CU05): during the first pause, nothing kept and back home (RG25); later, three choices. */
 	function abandon() {
 		session.abandon();
@@ -114,11 +131,11 @@
 				else return;
 			}
 			const edits: Record<string, () => void> = {
-				Backspace: () => session.backspace(),
 				'+': () => session.insert(),
 				'-': () => session.remove()
 			};
-			if (/^[0-9]$/.test(event.key)) {
+			if (typesDigits) edits.Backspace = () => session.backspace();
+			if (typesDigits && /^[0-9]$/.test(event.key)) {
 				event.preventDefault();
 				session.type(Number(event.key));
 			} else if (edits[event.key]) {
@@ -135,8 +152,39 @@
 	}
 </script>
 
+{#snippet digit(value: unknown)}{value}{/snippet}
+{#snippet playingCard(code: unknown)}<PlayingCard code={code as Card} />{/snippet}
+{#snippet cardFace(code: Card)}<CardFace {code} />{/snippet}
+
+{#snippet heading()}
+	<div class="sheet-head">
+		<h1 id="recall-title">{m.recall_title()}</h1>
+		<span>
+			{trial?.discipline.name === 'cards'
+				? m.recall_cards_count({ count: trial.items.length })
+				: m.recall_count({ count: trial?.items.length ?? 0 })}
+		</span>
+	</div>
+{/snippet}
+{#snippet cardActions()}
+	<div class="ends">
+		<button class="button button-quiet abandon" type="button" onclick={abandon}>
+			{m.abandon()}
+		</button>
+		<button
+			class="button button-primary finished"
+			type="button"
+			onclick={() => session.finishRecall()}
+		>
+			{m.finished()}
+		</button>
+	</div>
+{/snippet}
+
 <svelte:head>
-	<title>{m.numbers_trial()} — memory-trainer</title>
+	<title
+		>{trial?.discipline.name === 'cards' ? m.cards_trial() : m.numbers_trial()} — memory-trainer</title
+	>
 </svelte:head>
 
 <svelte:window {onkeydown} />
@@ -150,8 +198,13 @@
 			memorizationMs={trial.memorizationMs}
 			recallMs={trial.recallMs}
 			mode={trial.mode}
+			discipline={trial.discipline.name}
 		/>
-		<CorrectedCopy results={trial.results} pattern={trial.displayPattern} />
+		<CorrectedCopy
+			results={trial.results}
+			pattern={trial.displayPattern}
+			discipline={trial.discipline.name}
+		/>
 	</main>
 {:else if trial}
 	<TrialHeader
@@ -186,13 +239,28 @@
 		{/snippet}
 	</TrialHeader>
 
-	<main class="trial">
+	<main class="trial" style:--disc={lookOf(trial.discipline.name).color}>
 		{#if trial.phase === 'memorizing'}
-			<MemorizationCarousel
-				items={trial.items}
-				pattern={session.displayPattern}
-				groupIndex={session.groupIndex}
-			/>
+			{#if trial.discipline.name === 'cards'}
+				<MemorizationCarousel
+					items={trial.items}
+					pattern={session.displayPattern}
+					groupIndex={session.groupIndex}
+					item={playingCard}
+					describe={(group: unknown[]) =>
+						group.map((code) => cardLabel(code as Card, language)).join(', ')}
+					itemWidth="clamp(3.4rem, 8vw, 7.5rem)"
+					itemGap="clamp(0.3rem, 0.8vw, 0.9rem)"
+				/>
+			{:else}
+				<MemorizationCarousel
+					items={trial.items}
+					pattern={session.displayPattern}
+					groupIndex={session.groupIndex}
+					item={digit}
+					describe={(group: unknown[]) => group.join(' ')}
+				/>
+			{/if}
 			<p class="hint">{m.trial_slide_hint()}</p>
 
 			<div class="touch-nav" aria-label={m.trial_navigation()}>
@@ -237,64 +305,89 @@
 				{m.keys_finish()}
 			</p>
 		{:else if trial.phase === 'recalling'}
-			<section class="sheet" aria-labelledby="recall-title">
-				<div class="sheet-head">
-					<h1 id="recall-title">{m.recall_title()}</h1>
-					<span>{m.recall_count({ count: trial.items.length })}</span>
-				</div>
-				<RecallGrid
-					answers={session.answers}
+			{#if trial.discipline.name === 'cards'}
+				<PlacementRecall
+					answers={session.answers as (Card | null)[]}
+					reserve={session.reserve as (Card | null)[]}
 					selected={session.selected}
-					pattern={session.displayPattern}
+					sections={suits}
+					label={(code: Card) => cardLabel(code, language)}
+					item={cardFace}
+					{heading}
+					actions={cardActions}
 					onselect={(index: number) => session.select(index)}
-					ontype={(digit: number) => session.type(digit)}
-					onbackspace={() => session.backspace()}
+					onplace={(code: Card) => session.place(code)}
+					onsendback={(index: number) => session.sendBack(index)}
 					oninsert={() => session.insert()}
 					onremove={() => session.remove()}
 				/>
-				<div class="sheet-actions">
-					<!-- pointerdown keeps the focus in the hidden field: the touch keyboard stays open. -->
-					<div class="edits">
-						<button
-							class="button button-secondary"
-							type="button"
-							aria-label={m.recall_insert_cell()}
-							onpointerdown={(event) => event.preventDefault()}
-							onclick={() => session.insert()}
-						>
-							+ {m.recall_insert()}<span class="long"> {m.recall_insert_more()}</span>
-						</button>
-						<button
-							class="button button-secondary"
-							type="button"
-							aria-label={m.recall_remove_cell()}
-							onpointerdown={(event) => event.preventDefault()}
-							onclick={() => session.remove()}
-						>
-							− {m.recall_remove()}<span class="long"> {m.recall_remove_more()}</span>
-						</button>
+			{:else}
+				<section class="sheet" aria-labelledby="recall-title">
+					{@render heading()}
+					<RecallGrid
+						answers={session.answers as (Digit | null)[]}
+						selected={session.selected}
+						pattern={session.displayPattern}
+						onselect={(index: number) => session.select(index)}
+						ontype={(digit: number) => session.type(digit)}
+						onbackspace={() => session.backspace()}
+						oninsert={() => session.insert()}
+						onremove={() => session.remove()}
+					/>
+					<div class="sheet-actions">
+						{#if typesDigits}
+							<!-- pointerdown keeps the focus in the hidden field: the touch keyboard stays open. -->
+							<div class="edits">
+								<button
+									class="button button-secondary"
+									type="button"
+									aria-label={m.recall_insert_cell()}
+									onpointerdown={(event) => event.preventDefault()}
+									onclick={() => session.insert()}
+								>
+									+ {m.recall_insert()}<span class="long"> {m.recall_insert_more()}</span>
+								</button>
+								<button
+									class="button button-secondary"
+									type="button"
+									aria-label={m.recall_remove_cell()}
+									onpointerdown={(event) => event.preventDefault()}
+									onclick={() => session.remove()}
+								>
+									− {m.recall_remove()}<span class="long"> {m.recall_remove_more()}</span>
+								</button>
+							</div>
+						{/if}
+						<div class="ends">
+							<button class="button button-quiet abandon" type="button" onclick={abandon}>
+								{m.abandon()}
+							</button>
+							<button
+								class="button button-primary finished"
+								type="button"
+								onclick={() => session.finishRecall()}
+							>
+								{m.finished()}
+							</button>
+						</div>
 					</div>
-					<div class="ends">
-						<button class="button button-quiet abandon" type="button" onclick={abandon}>
-							{m.abandon()}
-						</button>
-						<button
-							class="button button-primary finished"
-							type="button"
-							onclick={() => session.finishRecall()}
-						>
-							{m.finished()}
-						</button>
-					</div>
-				</div>
-			</section>
+				</section>
+			{/if}
 			<p class="keys">
-				<kbd>0</kbd>–<kbd>9</kbd>
-				{m.keys_type()} <kbd>⌫</kbd>
-				{m.keys_erase()} <kbd>+</kbd>
-				{m.keys_insert()} <kbd>−</kbd>
-				{m.keys_remove()}
-				{m.keys_change_cell()}
+				{#if typesDigits}
+					<kbd>0</kbd>–<kbd>9</kbd>
+					{m.keys_type()} <kbd>⌫</kbd>
+					{m.keys_erase()} <kbd>+</kbd>
+					{m.keys_insert()} <kbd>−</kbd>
+					{m.keys_remove()}
+					{m.keys_change_cell()}
+				{:else}
+					<kbd>+</kbd>
+					{m.keys_insert()} <kbd>−</kbd>
+					{m.keys_remove()}
+					{m.keys_change_cell()}
+					{m.keys_card_back()}
+				{/if}
 			</p>
 		{:else if trial.phase === 'pending-decision'}
 			<FateDialog
@@ -306,6 +399,7 @@
 		{:else if trial.countdown.durationMs > 0}
 			<!-- A 0 s pause shows nothing: the next phase starts directly (US23 CA4). -->
 			<PauseCountdown
+				discipline={trial.discipline.name}
 				next={trial.phase === 'paused-before-memorization' ? 'memorization' : 'recall'}
 				remainingMs={pauseRemaining}
 				durationMs={trial.countdown.durationMs}
@@ -387,6 +481,9 @@
 		margin-top: 2rem;
 		padding-top: 2rem;
 		border-top: 1px solid var(--line);
+	}
+	.ends {
+		margin-left: auto;
 	}
 	.edits,
 	.ends {

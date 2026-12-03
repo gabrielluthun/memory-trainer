@@ -45,6 +45,12 @@ describe('disciplines — the look of each discipline on the platform', () => {
 		expect(lookOf('words').color).toBe('#a85a14');
 	});
 
+	it('International Names is ochre, Names keeps its violet', () => {
+		const colorOf = (name: string) => DISCIPLINES.find((look) => look.name === name)?.color;
+		expect(colorOf('international-names')).toBe('#8a6d00');
+		expect(colorOf('names')).toBe('#6b5fa8');
+	});
+
 	it('the edge under the header is the colour of the discipline', () => {
 		for (const name of ['numbers', 'cards', 'images', 'words'] as const) {
 			expect(lookOf(name).edge).toBe(lookOf(name).color);

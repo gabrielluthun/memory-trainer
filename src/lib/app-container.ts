@@ -9,6 +9,7 @@ import { SettingsService } from './application/settings-service.svelte';
 import { SyncService } from './application/sync-service.svelte';
 import { TrialSession } from './application/trial-session.svelte';
 import { UpdateService } from './application/update-service.svelte';
+import { CardsDiscipline } from './domain/disciplines/cards';
 import { NumbersDiscipline } from './domain/disciplines/numbers';
 import {
 	BrowserInstallContext,
@@ -71,7 +72,8 @@ function build(): App {
 	const settings = new SettingsService(settingsStore, wallClock, language);
 	const trials = new DexieTrialStore(db, new TrialMapper());
 	const numbers = new NumbersDiscipline();
-	const catalog = new DisciplineCatalog({ numbers });
+	const cards = new CardsDiscipline();
+	const catalog = new DisciplineCatalog({ numbers, cards });
 	const clock = new BrowserMonotonicClock();
 	const scheduler = new BrowserScheduler();
 	// One Hanko session for signing in and for the token of the Data API (ADR 0030, ADR 0031).
@@ -82,7 +84,7 @@ function build(): App {
 		outbox: trials,
 		trials,
 		settings: settingsStore,
-		remote: new DataApiClient(PUBLIC_DATA_API_URL, auth, [numbers]),
+		remote: new DataApiClient(PUBLIC_DATA_API_URL, auth, [numbers, cards]),
 		auth,
 		network,
 		scheduler,

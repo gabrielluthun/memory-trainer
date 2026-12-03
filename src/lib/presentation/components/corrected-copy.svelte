@@ -4,22 +4,50 @@
 	 * Right in blue pen; wrong answer struck out with the right digit in red; blank cell dashed,
 	 * filled in red. Each row gets its mark in the margin, computed from the correction (RG12).
 	 */
-	import type { ItemResult } from '../../domain/disciplines/discipline';
+	import type { Card } from '../../domain/disciplines/cards';
+	import type { DisciplineName, ItemResult } from '../../domain/disciplines/discipline';
 	import { isSubgroupStart, type DisplayPattern } from '../../domain/navigation/display-pattern';
 	import { m } from '../../paraglide/messages';
+	import { getLocale } from '../../paraglide/runtime';
+	import { cardIndex, cardLabel } from '../cards';
 	import { rowMark, rowSizeFor, rowsOf } from '../grid-rows';
+	import CardFace from './card-face.svelte';
 
-	let { results, pattern }: { results: ItemResult<number, number>[]; pattern: DisplayPattern } =
-		$props();
+	/**
+	 * The results of Numbers (digits) or of Cards (card codes). A card is written as printed on a
+	 * deck ("K♠", the ten as "10") and named in words for assistive technologies, never by its code.
+	 */
+	let {
+		results,
+		pattern,
+		discipline = 'numbers'
+	}: {
+		results: ItemResult<unknown, unknown>[];
+		pattern: DisplayPattern;
+		discipline?: DisciplineName;
+	} = $props();
+
+	const isCards = $derived(discipline === 'cards');
+	const language = $derived(getLocale() === 'fr' ? 'fr' : 'en');
 
 	let width = $state(1200);
-	const rowSize = $derived(rowSizeFor(width, pattern));
+	/** Mock-up 07: 13 cards per row on a computer (one suit), 8 on a phone; Numbers follows its pattern. */
+	const rowSize = $derived(isCards ? (width < 760 ? 8 : 13) : rowSizeFor(width, pattern));
 	const rows = $derived(rowsOf(results.length, rowSize));
 
-	function label({ position, expected, answer, correct }: ItemResult<number, number>): string {
-		if (correct) return m.copy_cell_right({ position, answer: answer ?? '' });
-		if (answer === null) return m.copy_cell_blank({ position, expected });
-		return m.copy_cell_wrong({ position, answer, expected });
+	/** What a value looks like on the sheet: a digit, or the index of a card ("10♥"). */
+	function written(value: unknown): string {
+		return isCards ? cardIndex(value as Card) : String(value);
+	}
+	/** What a value is called for assistive technologies. */
+	function named(value: unknown): string {
+		return isCards ? cardLabel(value as Card, language) : String(value);
+	}
+
+	function label({ position, expected, answer, correct }: ItemResult<unknown, unknown>): string {
+		if (correct) return m.copy_cell_right({ position, answer: named(answer) });
+		if (answer === null) return m.copy_cell_blank({ position, expected: named(expected) });
+		return m.copy_cell_wrong({ position, answer: named(answer), expected: named(expected) });
 	}
 </script>
 
@@ -29,10 +57,23 @@
 	<div class="sheet-head">
 		<h2 id="copy-title">{m.copy_title()}</h2>
 		<ul class="legend" aria-label={m.copy_legend()}>
-			<li><span class="sample">7</span> {m.copy_legend_right()}</li>
-			<li><span class="sample wrong"><s>2</s></span> {m.copy_legend_wrong()}</li>
+			<li>
+				<span class="sample" class:card-sample={isCards}>
+					{#if isCards}<CardFace code="7C" />{:else}7{/if}
+				</span>
+				{m.copy_legend_right()}
+			</li>
+			<li>
+				<span class="sample wrong"><s>{isCards ? cardIndex('KS') : 2}</s></span>
+				{m.copy_legend_wrong()}
+			</li>
 			<li><span class="sample blank"></span> {m.copy_legend_blank()}</li>
-			<li><span class="mark">17<small>/20</small></span> {m.copy_legend_row_mark()}</li>
+			<li>
+				<span class="mark">
+					{#if isCards}11<small>/13</small>{:else}17<small>/20</small>{/if}
+				</span>
+				{m.copy_legend_row_mark()}
+			</li>
 		</ul>
 	</div>
 
@@ -40,24 +81,29 @@
 		{#each rows as row, rowIndex (rowIndex)}
 			{@const mark = rowMark(results, row)}
 			<div class="row">
-				<ol class="cells" start={row[0] + 1}>
+				<ol class="cells" class:card-rows={isCards} style:--cols={rowSize} start={row[0] + 1}>
 					{#each row as index (index)}
 						{@const result = results[index]}
 						<li
 							class="cell"
 							class:wrong={!result.correct && result.answer !== null}
 							class:blank={result.answer === null}
-							class:group-start={isSubgroupStart(index, pattern) && index % rowSize !== 0}
+							class:card={isCards}
+							class:group-start={!isCards &&
+								isSubgroupStart(index, pattern) &&
+								index % rowSize !== 0}
 							aria-label={label(result)}
 						>
 							<span class="position" aria-hidden="true">{result.position}</span>
 							{#if result.correct}
-								<span class="answer" aria-hidden="true">{result.answer}</span>
+								<span class="answer" aria-hidden="true">
+									{#if isCards}<CardFace code={result.answer as Card} />{:else}{result.answer}{/if}
+								</span>
 							{:else}
 								{#if result.answer !== null}<s class="struck" aria-hidden="true">
-										{result.answer}
+										{written(result.answer)}
 									</s>{/if}
-								<span class="expected" aria-hidden="true">{result.expected}</span>
+								<span class="expected" aria-hidden="true">{written(result.expected)}</span>
 							{/if}
 						</li>
 					{/each}
@@ -118,6 +164,10 @@
 		color: var(--pen);
 		font-family: var(--font-digits);
 	}
+	/* A right card is in the ink of the card, as in the copy (black, red for hearts and diamonds). */
+	.sample.card-sample {
+		color: var(--ink);
+	}
 	.sample.wrong {
 		border-color: var(--correction);
 		background: var(--correction-wash);
@@ -163,6 +213,33 @@
 		/* Room for the position number above the digit (mock-up 07). */
 		padding-top: 0.9rem;
 	}
+	/* Cards: every row has the same columns, so that all the cards have the same size. */
+	.cells.card-rows {
+		display: grid;
+		grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+		max-width: calc(var(--cols) * 6.2rem + (var(--cols) - 1) * 0.45rem);
+	}
+	.cell.card {
+		max-width: none;
+	}
+	/* A card of the copy: bigger, the struck card over the right one (mock-up 07). */
+	.cell.card {
+		flex-direction: column;
+		gap: 0;
+		font-size: clamp(0.9rem, 1.8vw, 1.6rem);
+		font-weight: 700;
+		padding-top: 0.5rem;
+	}
+	.cell.card .answer {
+		color: var(--ink);
+	}
+	.cell.card .struck {
+		font-size: 0.55em;
+	}
+	.cell.card .expected {
+		font-size: 1.15em;
+		font-weight: 400;
+	}
 	.cell.group-start {
 		margin-left: 0.9rem;
 	}
@@ -206,12 +283,30 @@
 			padding: 1.25rem 1rem;
 		}
 		/* Mock-up 07 on a phone: no legend, no position numbers, a narrower margin. */
-		.legend,
-		.position {
+		.legend {
 			display: none;
+		}
+		.cells:not(.card-rows) .position {
+			display: none;
+		}
+		.cell.card .position {
+			top: 0.1rem;
+			left: 0.25rem;
+			font-size: 0.55rem;
+		}
+		.cell.card .expected {
+			font-size: 0.9em;
 		}
 		.cell {
 			padding-top: 0;
+		}
+		.cell.card {
+			font-size: 0.95rem;
+			padding-top: 0.3rem;
+		}
+		.cells.card-rows {
+			gap: 0.3rem;
+			max-width: none;
 		}
 		.cells {
 			gap: 0.3rem;

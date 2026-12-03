@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { FakeMonotonicClock } from '../../../tests/fakes/fake-monotonic-clock';
 import { InMemoryTrialRepository } from '../../../tests/fakes/in-memory-trial-repository';
-import { NumbersDiscipline, type Digit } from '../domain/disciplines/numbers';
+import { CardsDiscipline } from '../domain/disciplines/cards';
+import { NumbersDiscipline } from '../domain/disciplines/numbers';
 import type { TrialSnapshot } from '../domain/trial/trial';
 import { DisciplineCatalog } from './discipline-catalog';
 import { InterruptedTrialRecovery } from './interrupted-trial-recovery';
 
-const interrupted: TrialSnapshot<Digit, Digit> = {
+const interrupted: TrialSnapshot<unknown, unknown> = {
 	id: 'trial-1',
 	discipline: 'numbers',
 	mode: 'standard',
@@ -27,7 +28,10 @@ let recovery: InterruptedTrialRecovery;
 beforeEach(() => {
 	repository = new InMemoryTrialRepository();
 	recovery = new InterruptedTrialRecovery({
-		catalog: new DisciplineCatalog({ numbers: new NumbersDiscipline() }),
+		catalog: new DisciplineCatalog({
+			numbers: new NumbersDiscipline(),
+			cards: new CardsDiscipline()
+		}),
 		clock: new FakeMonotonicClock(),
 		repository
 	});
@@ -40,6 +44,24 @@ describe('InterruptedTrialRecovery — catalog', () => {
 		const pending = await recovery.check();
 
 		expect(pending?.disciplineName).toBe('numbers');
+	});
+
+	it('recovery rebuilds an interrupted Cards trial', async () => {
+		repository.snapshot = {
+			...interrupted,
+			discipline: 'cards',
+			displayPattern: [3],
+			items: ['AS', 'KH', 'TC'],
+			answers: ['AS', null, 'TC']
+		};
+
+		const pending = await recovery.check();
+
+		expect(pending).toMatchObject({
+			disciplineName: 'cards',
+			phase: 'pending-decision',
+			answers: ['AS', null, 'TC']
+		});
 	});
 });
 

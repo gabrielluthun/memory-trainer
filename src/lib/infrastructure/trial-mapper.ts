@@ -176,21 +176,26 @@ export class TrialMapper {
 
 	/** One trial with its detail, item by item (US11, RG19). */
 	toDetail(record: TrialRecord): TrialDetail {
+		const discipline = isDiscipline(record.discipline) ? record.discipline : 'numbers';
+		const [expectedColumn, answeredColumn] = ITEM_COLUMNS[discipline];
 		return {
 			...this.toSummary(record),
-			// The history only shows Numbers trials for now: the other disciplines come with their screens.
-			results: record.items.flatMap((item) =>
-				'expected_digit' in item
-					? [
-							{
-								position: item.position,
-								expected: item.expected_digit,
-								answer: item.answered_digit,
-								correct: item.is_correct === true
-							}
-						]
+			// Numbers and Cards have their screens; the other disciplines come with theirs.
+			results:
+				discipline === 'numbers' || discipline === 'cards'
+					? record.items.flatMap((item) =>
+							expectedColumn in item
+								? [
+										{
+											position: item.position,
+											expected: (item as unknown as Record<string, unknown>)[expectedColumn],
+											answer: (item as unknown as Record<string, unknown>)[answeredColumn],
+											correct: item.is_correct === true
+										}
+									]
+								: []
+						)
 					: []
-			)
 		};
 	}
 }

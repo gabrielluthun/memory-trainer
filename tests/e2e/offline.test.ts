@@ -106,3 +106,56 @@ test('SE5 — the cache holds the app only, never an answer of the Data API or o
 	expect(cached.length).toBeGreaterThan(0);
 	expect(cached.every((url) => new URL(url).origin === new URL(page.url()).origin)).toBe(true);
 });
+
+test('US20 CA1 — a two-level address of Numbers opened cold offline gets the app', async ({
+	page,
+	context
+}) => {
+	await installed(page);
+	await context.setOffline(true);
+
+	await page.goto('/train/numbers');
+
+	await expect(page.getByRole('heading', { name: 'Lancer un essai de Numbers' })).toBeVisible();
+});
+
+test('a Cards trial is done offline, its cards come from the cache', async ({ page, context }) => {
+	await installed(page);
+	await context.setOffline(true);
+	const failed: string[] = [];
+	page.on('requestfailed', (request) => failed.push(request.url()));
+
+	// A deep address opened cold is served the app from the cache (absolute asset paths).
+	await page.goto('/train/cards');
+	await expect(page.getByRole('heading', { name: 'Lancer un essai de Cards' })).toBeVisible();
+	await page.getByRole('button', { name: 'Commencer' }).click();
+	await expect(page.getByText('Groupe 1 sur 18')).toBeVisible();
+
+	// Every card of the group is an image that loaded, from the cache.
+	const cards = page.locator('.track li.current img');
+	await expect(cards).toHaveCount(3);
+	await expect
+		.poll(() =>
+			cards.evaluateAll((images) =>
+				images.every((image) => (image as HTMLImageElement).naturalWidth > 0)
+			)
+		)
+		.toBe(true);
+	await page.keyboard.press('ArrowRight');
+	await expect(page.getByText('Groupe 2 sur 18')).toBeVisible();
+	await expect
+		.poll(() =>
+			page
+				.locator('.track li.current img')
+				.evaluateAll((images) =>
+					images.every((image) => (image as HTMLImageElement).naturalWidth > 0)
+				)
+		)
+		.toBe(true);
+
+	await page.keyboard.press('Enter');
+	await expect(page.getByRole('heading', { name: 'Votre rappel' })).toBeVisible();
+	await page.getByRole('button', { name: 'Finished' }).click();
+	await expect(page.getByRole('heading', { name: /sur 52/ })).toBeVisible();
+	expect(failed.filter((url) => url.includes('/content/cards/'))).toEqual([]);
+});

@@ -1,7 +1,9 @@
 <script lang="ts">
+	import type { DisciplineName } from '../../domain/disciplines/discipline';
 	import { resolve } from '$app/paths';
 	import { m } from '../../paraglide/messages';
 	import { getLocale } from '../../paraglide/runtime';
+	import { lookOf } from '../disciplines';
 	import { formatDuration } from '../format.ts';
 
 	/**
@@ -13,12 +15,23 @@
 		itemCount,
 		memorizationMs,
 		recallMs,
-		mode
-	}: { score: number; itemCount: number; memorizationMs: number; recallMs: number; mode: string } =
-		$props();
+		mode,
+		discipline = 'numbers'
+	}: {
+		score: number;
+		itemCount: number;
+		memorizationMs: number;
+		recallMs: number;
+		mode: string;
+		/** "Rejouer" starts this discipline again. */
+		discipline?: DisciplineName;
+	} = $props();
+
+	// The main action takes the colour of the discipline of the trial (--disc).
+	const look = $derived(lookOf(discipline));
 </script>
 
-<section class="result" aria-labelledby="score-title">
+<section class="result" aria-labelledby="score-title" style:--disc={look.color}>
 	<h1 id="score-title" class="score">
 		<svg class="circle" viewBox="0 0 320 130" aria-hidden="true" preserveAspectRatio="none">
 			<path
@@ -48,10 +61,7 @@
 
 	<div class="actions">
 		<a class="button button-secondary" href={resolve('/history')}>{m.history()}</a>
-		<a
-			class="button button-primary"
-			href={resolve('/train/[discipline]', { discipline: 'numbers' })}
-		>
+		<a class="button button-primary" href={resolve('/train/[discipline]', { discipline })}>
 			<span aria-hidden="true">▶</span>
 			{m.result_replay()}
 		</a>

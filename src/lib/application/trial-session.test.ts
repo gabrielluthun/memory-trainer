@@ -3,6 +3,7 @@ import { FakeMonotonicClock } from '../../../tests/fakes/fake-monotonic-clock';
 import { FakeScheduler } from '../../../tests/fakes/fake-scheduler';
 import { InMemoryTrialRepository } from '../../../tests/fakes/in-memory-trial-repository';
 import { SeededRandomSource } from '../../../tests/fakes/seeded-random-source';
+import { CardsDiscipline } from '../domain/disciplines/cards';
 import { NumbersDiscipline, type Digit } from '../domain/disciplines/numbers';
 import { DisciplineCatalog } from './discipline-catalog';
 import type { SequenceRecall } from '../domain/recall/sequence-recall';
@@ -40,7 +41,10 @@ beforeEach(() => {
 	};
 	let id = 0;
 	session = new TrialSession({
-		catalog: new DisciplineCatalog({ numbers: new NumbersDiscipline() }),
+		catalog: new DisciplineCatalog({
+			numbers: new NumbersDiscipline(),
+			cards: new CardsDiscipline()
+		}),
 		clock,
 		wallClock: { now: () => new Date('2026-11-22T10:00:00Z') },
 		random: new SeededRandomSource(7),
@@ -74,6 +78,112 @@ describe('TrialSession — recall input', () => {
 	});
 });
 
+describe('TrialSession — Cards', () => {
+	const customCards = (itemCount: number): LaunchSettings => ({
+		mode: 'custom',
+		custom: { itemCount, memorizationMs: 10_000 }
+	});
+	const recallCards = () => {
+		session.launch('cards', { launch: customCards(5) });
+		scheduler.advance(10_000);
+	};
+
+	it('a Cards trial places cards and its reserve follows', () => {
+		recallCards();
+
+		session.place('AS');
+
+		expect(session.answers[0]).toBe('AS');
+		expect(session.reserve).not.toContain('AS');
+		expect(session.reserve.filter((card) => card === null)).toHaveLength(1);
+		expect(session.selected).toBe(1);
+	});
+
+	it('sendBack, insert and remove work on a Cards recall', () => {
+		recallCards();
+		session.place('AS');
+		session.place('KH');
+
+		session.sendBack(0);
+		expect(session.answers.slice(0, 2)).toEqual([null, 'KH']);
+		expect(session.reserve).toContain('AS');
+
+		session.select(1);
+		session.insert();
+		expect(session.answers.slice(0, 3)).toEqual([null, null, 'KH']);
+
+		session.select(2);
+		session.remove();
+		expect(session.answers.slice(0, 3)).toEqual([null, null, null]);
+		expect(session.reserve).toContain('KH');
+	});
+
+	it('moves the selection on a Cards recall', () => {
+		recallCards();
+
+		session.moveSelection(2);
+
+		expect(session.selected).toBe(2);
+	});
+
+	it('type() on a Cards recall throws a clear error, and place() on a Numbers recall too', () => {
+		recallCards();
+		expect(() => session.type(3)).toThrow('not a sequence recall');
+		expect(() => session.backspace()).toThrow('not a sequence recall');
+
+		session.launch('numbers');
+		scheduler.advance(60_000);
+		expect(() => session.place('AS')).toThrow('not a placement recall');
+		expect(() => session.sendBack(0)).toThrow('not a placement recall');
+	});
+
+	it('a custom Cards trial is bounded by 52 cards', () => {
+		expect(() => session.launch('cards', { launch: customCards(53) })).toThrow(RangeError);
+		expect(session.current).toBeNull();
+	});
+
+	it('tells the custom limit of each discipline', () => {
+		expect(session.maxCustomItemsOf('numbers')).toBe(500);
+		expect(session.maxCustomItemsOf('cards')).toBe(52);
+	});
+});
+
+describe('TrialSession — content language', () => {
+	class FakeWords extends NumbersDiscipline {
+		override readonly name = 'words' as unknown as 'numbers';
+	}
+	const sessionWithWords = () =>
+		new TrialSession({
+			catalog: new DisciplineCatalog({ words: new FakeWords() }),
+			clock,
+			wallClock: { now: () => new Date('2026-11-22T10:00:00Z') },
+			random: new SeededRandomSource(7),
+			ids: { next: () => 'words-1' },
+			scheduler,
+			repository,
+			settings
+		});
+
+	it('the launch gives the language of Words to the trial', () => {
+		const words = sessionWithWords();
+		words.launch('words', {
+			launch: {
+				mode: 'standard',
+				custom: { itemCount: 10, memorizationMs: 60_000 },
+				contentLanguage: 'en'
+			}
+		});
+
+		expect(words.current).toMatchObject({ contentLanguage: 'en' });
+	});
+
+	it('the language of the trial is null without one', () => {
+		session.launch('numbers');
+
+		expect(session.current).toMatchObject({ contentLanguage: null });
+	});
+});
+
 describe('TrialSession — catalog', () => {
 	it('TrialSession launches the discipline given by its name', () => {
 		session.launch('numbers');
@@ -82,7 +192,7 @@ describe('TrialSession — catalog', () => {
 	});
 
 	it('refuses to launch a discipline that is not playable yet', () => {
-		expect(() => session.launch('cards')).toThrow('cards');
+		expect(() => session.launch('images')).toThrow('images');
 		expect(session.current).toBeNull();
 	});
 });
@@ -179,7 +289,7 @@ describe('TrialSession — US01, a standard Numbers trial', () => {
 		scheduler.advance(0);
 		session.finishMemorization();
 		scheduler.advance(0);
-		const items = session.current?.items ?? [];
+		const items = (session.current?.items ?? []) as Digit[];
 		session.type(items[0]);
 		session.type((items[1] + 1) % 10);
 

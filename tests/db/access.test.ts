@@ -1,6 +1,7 @@
 import type { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { as, createAccount, createDatabase } from './support/database';
+import { cardsTrial } from './support/batch-2-trials';
 import { numbersTrial } from './support/numbers-trial';
 
 // The access cases of docs/04-specifications/acces.md (section 6), plus the global checks of
@@ -8,6 +9,7 @@ import { numbersTrial } from './support/numbers-trial';
 // every table readable by the backup role (ES04, ADR 0018).
 
 let db: PGlite;
+const CARDS_TRIAL = cardsTrial({ seed: 5 });
 
 const count = async (sql: string) => {
 	const { rows } = await db.query<{ n: number }>(`SELECT count(*)::int AS n FROM (${sql}) AS q`);
@@ -25,6 +27,9 @@ beforeAll(async () => {
 	await upload('owner-1', 1);
 	await upload('owner-1', 2);
 	await upload('owner-2', 3);
+	await as(db, 'authenticated', 'owner-2', () =>
+		db.query('SELECT submit_trial($1::jsonb)', [JSON.stringify(CARDS_TRIAL)])
+	);
 });
 
 afterAll(async () => {
@@ -41,9 +46,10 @@ describe('authenticated: each owner only sees their own rows', () => {
 		});
 	});
 
-	it('owner-2 sees their single trial', async () => {
+	it('owner-2 sees their two trials, Numbers and Cards', async () => {
 		await as(db, 'authenticated', 'owner-2', async () => {
-			expect(await count('SELECT * FROM trials')).toBe(1);
+			expect(await count('SELECT * FROM trials')).toBe(2);
+			expect(await count('SELECT * FROM trial_items_cards')).toBe(52);
 		});
 	});
 
@@ -69,6 +75,23 @@ describe('authenticated: each owner only sees their own rows', () => {
 						memorization_limit_ms, recall_limit_ms, memorization_ms, recall_ms, score)
 					 VALUES ($1, 'owner-2', 'numbers', 'standard', 'completed', now(), 80, 60000, 240000, 1000, 1000, 0)`,
 					[trial.trial_id]
+				)
+			)
+		).rejects.toThrow(/row-level security/);
+	});
+
+	it('RLS — an owner cannot add items to the Cards trial of another owner', async () => {
+		// owner-2 owns a Cards trial of 52 cards (see beforeAll); owner-1 does not see it.
+		await as(db, 'authenticated', 'owner-1', async () => {
+			expect(await count('SELECT * FROM trial_items_cards')).toBe(0);
+		});
+
+		await expect(
+			as(db, 'authenticated', 'owner-1', () =>
+				db.query(
+					`INSERT INTO trial_items_cards (trial_id, position, expected_card, answered_card)
+					 VALUES ($1, 99, 'AS', NULL)`,
+					[CARDS_TRIAL.trial_id]
 				)
 			)
 		).rejects.toThrow(/row-level security/);
@@ -122,8 +145,9 @@ describe('anonymous: nothing at all', () => {
 describe('backup_reader: reads everything, writes nothing', () => {
 	it('sees every trial and every digit', async () => {
 		await as(db, 'backup_reader', null, async () => {
-			expect(await count('SELECT * FROM trials')).toBe(3);
+			expect(await count('SELECT * FROM trials')).toBe(4);
 			expect(await count('SELECT * FROM trial_items_numbers')).toBe(240);
+			expect(await count('SELECT * FROM trial_items_cards')).toBe(52);
 			expect(await count('SELECT * FROM accounts')).toBe(2);
 		});
 	});

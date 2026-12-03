@@ -21,6 +21,10 @@ describe('NumbersDiscipline', () => {
 		});
 	});
 
+	it('dictionnaire — a custom Numbers trial has up to 500 digits', () => {
+		expect(numbers.maxCustomItems).toBe(500);
+	});
+
 	it('RG02 — draws one digit per item from the random source', () => {
 		expect(numbers.draw(5, scripted(3, 1, 4, 1, 5))).toEqual([3, 1, 4, 1, 5]);
 	});
