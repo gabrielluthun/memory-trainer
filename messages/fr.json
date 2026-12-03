@@ -91,6 +91,7 @@
 	"pause_memorization_starts_in": "La mémorisation commence dans",
 	"pause_recall_starts_in": "Le rappel commence dans",
 	"pause_seconds": "{seconds} secondes",
+	"pause_cards_hidden": "Les cartes sont cachées jusqu’au départ du chronomètre.",
 	"pause_digits_hidden": "Les chiffres sont cachés jusqu’au départ du chronomètre.",
 	"pause_recall_hint": "Le rappel commence au départ du chronomètre.",
 	"pause_start_now": "Commencer maintenant",
