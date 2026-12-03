@@ -160,7 +160,7 @@
 	"interrupted_title_yesterday_afternoon": "Que faire de l'essai d'hier après-midi ?",
 	"interrupted_title_yesterday_evening": "Que faire de l'essai d'hier soir ?",
 	"interrupted_title_on": "Que faire de l'essai du {date} ?",
-	"interrupted_intro": "Numbers {mode}, commencé {started} à {time}. Il s'est arrêté pendant {phase} : onglet fermé, batterie vide ou plantage.",
+	"interrupted_intro": "{discipline} {mode}, commencé {started} à {time}. Il s'est arrêté pendant {phase} : onglet fermé, batterie vide ou plantage.",
 	"interrupted_mode_standard": "standard",
 	"interrupted_mode_custom": "personnalisé",
 	"interrupted_started_today": "aujourd'hui",
