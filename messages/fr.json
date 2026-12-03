@@ -83,6 +83,7 @@
 	"launch_recall_in_order_cards": "Placez les cartes dans l’ordre",
 	"launch_start": "Commencer",
 	"launch_enter_to_start": "Entrée pour commencer",
+	"launch_start_error": "Impossible de lancer l’essai : réglages invalides. Modifiez-les puis réessayez.",
 	"launch_settings": "Paramètres",
 	"discipline_settings_title": "Paramètres de {discipline}",
 
