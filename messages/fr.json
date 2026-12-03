@@ -69,7 +69,7 @@
 	"launch_custom_recall_note": "En mode personnalisé, le rappel dure toujours 4 minutes.",
 	"launch_pause_before_memorization": "Pause avant la mémorisation",
 	"launch_pause_before_recall": "Pause avant le rappel",
-	"launch_last_settings_hint": "Reprend vos derniers réglages pour Numbers.",
+	"launch_last_settings_hint": "Reprend vos derniers réglages pour {discipline}.",
 	"launch_plan": "Déroulé",
 	"launch_no_pause": "Aucune",
 	"launch_digits_hidden": "Les chiffres sont cachés",
