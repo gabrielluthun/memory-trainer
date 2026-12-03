@@ -91,6 +91,7 @@
 	"pause_memorization_starts_in": "Memorization starts in",
 	"pause_recall_starts_in": "Recall starts in",
 	"pause_seconds": "{seconds} seconds",
+	"pause_cards_hidden": "The cards are hidden until the timer starts.",
 	"pause_digits_hidden": "The digits stay hidden until the stopwatch starts.",
 	"pause_recall_hint": "Recall begins when the stopwatch starts.",
 	"pause_start_now": "Start now",
