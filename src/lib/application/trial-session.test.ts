@@ -138,7 +138,13 @@ describe('TrialSession — Cards', () => {
 	});
 
 	it('a custom Cards trial is bounded by 52 cards', () => {
-		expect(() => session.launch('cards', { launch: customCards(53) })).toThrow();
+		expect(() => session.launch('cards', { launch: customCards(53) })).toThrow(RangeError);
+		expect(session.current).toBeNull();
+	});
+
+	it('tells the custom limit of each discipline', () => {
+		expect(session.maxCustomItemsOf('numbers')).toBe(500);
+		expect(session.maxCustomItemsOf('cards')).toBe(52);
 	});
 });
 
