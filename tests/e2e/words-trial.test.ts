@@ -415,3 +415,132 @@ test('mobile — the recall fits above the system keyboard, buttons included', a
 	const frame = page.locator('.text-recall .columns');
 	expect(await frame.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
 });
+
+// US04 (S'entraîner à Words), result: RG12, RG43, mock-up 07 (platform variant).
+
+/**
+ * A trial of 20 words (columns of 15 and 5) whose first word is the longest of the list, written
+ * as follows: 1 right, 2 right but in capitals (counts, shown with "≈"), 3 wrong, 4 left blank,
+ * the others right. Returns the words of the trial.
+ */
+async function finishWithEveryCase(page: Page): Promise<string[]> {
+	await page.goto('/train/words');
+	await page.getByRole('radio', { name: 'Personnalisé' }).click();
+	await page.locator('#item-count').fill('20');
+	await zeroPauses(page);
+	await page.evaluate(
+		({ count, target }) => {
+			const real = crypto.getRandomValues.bind(crypto);
+			let step = 0;
+			crypto.getRandomValues = ((buffer: Uint32Array<ArrayBuffer>) => {
+				if (!(buffer instanceof Uint32Array) || buffer.length !== 1) return real(buffer);
+				const i = count - 1 - step++;
+				buffer[0] = i === target ? 0 : i;
+				return buffer;
+			}) as typeof crypto.getRandomValues;
+			(window as unknown as { restoreRandom: () => void }).restoreRandom = () => {
+				crypto.getRandomValues = real;
+			};
+		},
+		{ count: pool.length, target: pool.indexOf(LONGEST) }
+	);
+	await page.getByRole('button', { name: 'Commencer' }).click();
+	await expect(page.getByText('Groupe 1 sur 20')).toBeVisible();
+	await page.evaluate(() => (window as unknown as { restoreRandom: () => void }).restoreRandom());
+
+	const words = (await page.locator('.word-columns .word').allTextContents()).map((word) =>
+		word.trim()
+	);
+	expect(words).toHaveLength(20);
+	expect(words[0]).toBe(LONGEST);
+	await page.keyboard.press('Enter');
+	await expect(page.getByRole('heading', { name: 'Votre rappel' })).toBeAttached();
+
+	const written = words.map((word, index) =>
+		index === 1 ? word.toUpperCase() : index === 2 ? '<script>' : index === 3 ? '' : word
+	);
+	for (const word of written) {
+		if (word !== '') await page.keyboard.type(word);
+		await page.keyboard.press('Enter');
+	}
+	await page.getByRole('button', { name: 'Finished' }).click();
+	return words;
+}
+
+test('US04 CA3, CA5 — the result counts the right words, foret ≈ forêt stays in blue pen, a wrong word is struck out with the right one in red', async ({
+	page,
+	isMobile
+}) => {
+	const words = await finishWithEveryCase(page);
+
+	// 18 right out of 20: only the wrong word and the blank one are lost.
+	await expect(page.getByRole('heading', { name: /18\s*sur 20/ })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Copie corrigée' })).toBeVisible();
+	const sheet = page.locator('.words-copy');
+	await expect(sheet.locator('.column')).toHaveCount(2);
+	await expect(sheet.locator('.column').nth(0).locator('li')).toHaveCount(15);
+	await expect(sheet.locator('.column').nth(1).locator('li')).toHaveCount(5);
+
+	// One mark per column: 13/15 (word 3 wrong, word 4 blank), 5/5.
+	await expect(page.getByLabel('Colonne 1 : 13 sur 15')).toBeVisible();
+	await expect(page.getByLabel('Colonne 2 : 5 sur 5')).toBeVisible();
+
+	// The longest word is whole, on one line, and right.
+	const first = sheet.locator('.columns li').nth(0);
+	await expect(first).toHaveAccessibleName(`Mot 1 : ${LONGEST}, juste`);
+	const lines = await first.locator('.answer').evaluate((element) => {
+		const range = document.createRange();
+		range.selectNodeContents(element);
+		return range.getClientRects().length;
+	});
+	expect(lines).toBe(1);
+	expect(await sheet.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+
+	// Right but in capitals: still in blue pen, followed by the expected word, small.
+	const accent = sheet.locator('.columns li').nth(1);
+	await expect(accent).toHaveAccessibleName(
+		`Mot 2 : ${words[1].toUpperCase()}, juste à un accent près, attendu ${words[1]}`
+	);
+	await expect(accent.locator('.answer')).toHaveText(words[1].toUpperCase());
+	await expect(accent.locator('.expected-small')).toHaveText(`≈ ${words[1]}`);
+	await expect(accent.locator('s')).toHaveCount(0);
+
+	// Wrong: struck out, the right word in red. Shown as text, never as markup (ES12).
+	const wrong = sheet.locator('.columns li').nth(2);
+	await expect(wrong).toHaveAccessibleName(`Mot 3 : <script> au lieu de ${words[2]}`);
+	await expect(wrong.locator('s')).toHaveText('<script>');
+	await expect(wrong.locator('.expected')).toHaveText(words[2]);
+	expect(await sheet.locator('script').count()).toBe(0);
+
+	// Blank: dashed, the expected word in red.
+	const blank = sheet.locator('.columns li').nth(3);
+	await expect(blank).toHaveAccessibleName(`Mot 4 : vide, attendu ${words[3]}`);
+	await expect(blank.locator('.expected')).toHaveText(words[3]);
+	await expect(blank).toHaveClass(/\bblank\b/);
+
+	// The legend is the one of Words, not the one of the digits (a phone has none, mock-up 07).
+	expect(await page.getByLabel(/^Ligne \d/).count()).toBe(0);
+	if (isMobile) return;
+	const legend = page.getByRole('list', { name: 'Légende' });
+	await expect(legend).toContainText('Note de la colonne');
+	await expect(legend).toContainText('Juste, accents et majuscules ignorés');
+	await expect(legend).not.toContainText('Note de la ligne');
+});
+
+test('US04 — Rejouer starts Words again, and its result is in the colour of Words', async ({
+	page
+}) => {
+	await finishWithEveryCase(page);
+	const color = await page
+		.getByRole('link', { name: /Rejouer/ })
+		.or(page.getByRole('button', { name: /Rejouer/ }))
+		.first()
+		.evaluate((element) => getComputedStyle(element).backgroundColor);
+	expect(color).toBe('rgb(168, 90, 20)');
+	await page
+		.getByRole('link', { name: /Rejouer/ })
+		.or(page.getByRole('button', { name: /Rejouer/ }))
+		.first()
+		.click();
+	await expect(page).toHaveURL(/\/train\/words$/);
+});
