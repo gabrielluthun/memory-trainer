@@ -5,8 +5,6 @@
 	import { m } from '../../paraglide/messages';
 	import { getLocale } from '../../paraglide/runtime';
 	import { syncStatus } from '../sync-status';
-	import { DISCIPLINES } from '../disciplines';
-	import Logo from './logo.svelte';
 
 	/** Minimal: the brand only, as on the sign-in screen. */
 	let { minimal = false }: { minimal?: boolean } = $props();
@@ -41,108 +39,31 @@
 	] as const;
 
 	const home = resolve('/');
-	// The menu of the disciplines (computer): only the playable ones lead to a launch.
-	let menuOpen = $state(false);
-	const menu = DISCIPLINES.slice(0, 4);
-	const launchHref = (name: string) =>
-		app.catalog.playable().some((playable) => playable === name)
-			? resolve('/train/[discipline]', { discipline: name })
-			: null;
 
 	/** The trial detail opened from the history keeps the "Historique" tab active. */
 	function isActive(href: string): boolean {
 		const path = page.url.pathname;
 		return href === home ? path === home : path === href || path.startsWith(`${href}/`);
 	}
-
-	let toggle = $state<HTMLButtonElement>();
-
-	/** Escape closes the menu and gives the focus back to its button, so it is not lost on the body. */
-	function closeOnEscape(event: KeyboardEvent) {
-		if (event.key !== 'Escape' || !menuOpen) return;
-		menuOpen = false;
-		toggle?.focus();
-	}
-
-	// Leaving a page closes the menu.
-	$effect(() => {
-		void page.url.pathname;
-		menuOpen = false;
-	});
 </script>
 
-<svelte:window
-	ononline={() => (online = true)}
-	onoffline={() => (online = false)}
-	onkeydown={closeOnEscape}
-/>
+<svelte:window ononline={() => (online = true)} onoffline={() => (online = false)} />
 
 <header class="app-header">
-	<a class="brand" href={home}>
-		<Logo />
-		<span>Mnemora</span>
-	</a>
+	<!-- The wordmark alone (prototype): the squares of the logo stay for the icon of the app. -->
+	<a class="brand" href={home}>Mnemora</a>
 	{#if !minimal}
 		<!-- On a computer, links in the top bar; on a phone, a tab bar at the bottom (mock-up 14). -->
 		<nav aria-label={m.main_navigation()}>
 			{#each links as link (link.href)}
-				{#if link.icon === 'grid'}
-					<!-- The link goes to the page; the arrow opens the menu of the disciplines (computer). -->
-					<div
-						class="entry"
-						role="presentation"
-						onfocusout={(event) => {
-							if (!event.currentTarget.contains(event.relatedTarget as Node | null))
-								menuOpen = false;
-						}}
-					>
-						<a
-							href={link.href}
-							class:active={isActive(link.href)}
-							aria-current={isActive(link.href) ? 'page' : undefined}
-						>
-							{@render icon(link.icon)}
-							<span>{link.label()}</span>
-						</a>
-						<button
-							bind:this={toggle}
-							class="more"
-							type="button"
-							aria-expanded={menuOpen}
-							aria-controls="disciplines-menu"
-							aria-label={m.disciplines_menu()}
-							onclick={() => (menuOpen = !menuOpen)}
-						>
-							<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-						</button>
-						{#if menuOpen}
-							<ul id="disciplines-menu" class="menu">
-								{#each menu as look (look.name)}
-									{@const href = launchHref(look.name)}
-									<li>
-										{#if href}
-											<a {href}><i aria-hidden="true">{look.glyph}</i>{look.label}</a>
-										{:else}
-											<span class="soon" aria-disabled="true">
-												<i aria-hidden="true">{look.glyph}</i>{look.label}
-												<small>{m.home_coming_soon()}</small>
-											</span>
-										{/if}
-									</li>
-								{/each}
-							</ul>
-						{/if}
-					</div>
-				{:else}
-					<a
-						href={link.href}
-						class:active={isActive(link.href)}
-						aria-current={isActive(link.href) ? 'page' : undefined}
-					>
-						{@render icon(link.icon)}
-						<span>{link.label()}</span>
-					</a>
-				{/if}
+				<a
+					href={link.href}
+					class:active={isActive(link.href)}
+					aria-current={isActive(link.href) ? 'page' : undefined}
+				>
+					{@render icon(link.icon)}
+					<span>{link.label()}</span>
+				</a>
 			{/each}
 		</nav>
 		{#if status?.signIn}
@@ -219,81 +140,8 @@
 		display: flex;
 		gap: 0.25rem;
 	}
-	nav a,
-	.more {
+	nav a {
 		color: var(--text-secondary);
-	}
-	.entry {
-		position: relative;
-		display: flex;
-		align-items: center;
-	}
-	.more {
-		display: grid;
-		place-items: center;
-		width: 1.8rem;
-		height: 2rem;
-		margin-left: -0.6rem;
-		border: 0;
-		border-radius: var(--r-2);
-		background: none;
-		cursor: pointer;
-	}
-	.more:hover {
-		color: var(--text-primary);
-	}
-	.more svg {
-		width: 1rem;
-		height: 1rem;
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 2;
-		stroke-linecap: round;
-		stroke-linejoin: round;
-	}
-	.menu {
-		position: absolute;
-		top: calc(100% + 0.4rem);
-		left: 0;
-		z-index: 20;
-		min-width: 15rem;
-		margin: 0;
-		padding: 0.4rem;
-		list-style: none;
-		background: var(--surface-raised);
-		border-radius: var(--r-2);
-		box-shadow: var(--elev-3);
-	}
-	.menu a,
-	.menu .soon {
-		display: flex;
-		align-items: center;
-		gap: 0.6rem;
-		padding: 0.5rem 0.7rem;
-		border-radius: var(--r-1);
-		color: var(--text-primary);
-		font-weight: 550;
-		text-decoration: none;
-	}
-	.menu a:hover {
-		background: var(--surface-sunken);
-	}
-	.menu .soon {
-		color: var(--text-muted);
-	}
-	.menu small {
-		margin-left: auto;
-		font-size: var(--fs-caption);
-	}
-	.menu i {
-		display: grid;
-		place-items: center;
-		min-width: 2rem;
-		height: 1.6rem;
-		border-radius: var(--r-1);
-		background: var(--surface-sunken);
-		font: 600 0.75rem var(--font-mono);
-		font-style: normal;
 	}
 	.status {
 		display: flex;
@@ -384,6 +232,12 @@
 		stroke-linecap: round;
 		stroke-linejoin: round;
 	}
+	/* Text alone in the top bar (prototype); the icons are for the tab bar of the phone. */
+	@media (min-width: 761px) {
+		nav .icon {
+			display: none;
+		}
+	}
 	/* Between the phone and the wide screen (iPad in portrait): a tighter header, and the texts of the
 	   status and the account kept for screen readers only, so the header fits without scrolling. */
 	@media (min-width: 761px) and (max-width: 1000px) {
@@ -427,12 +281,6 @@
 		}
 		.account {
 			padding: 0 0.5rem;
-		}
-		.more {
-			display: none;
-		}
-		.entry {
-			display: contents;
 		}
 		/* Tab bar at the bottom, within thumb reach; the active tab is marked by a rule on top. */
 		nav {
