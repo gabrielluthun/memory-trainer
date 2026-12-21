@@ -12,6 +12,7 @@
 	import FateDialog from '#lib/presentation/components/fate-dialog.svelte';
 	import MemorizationCarousel from '#lib/presentation/components/memorization-carousel.svelte';
 	import WordColumns from '#lib/presentation/components/word-columns.svelte';
+	import TextRecall from '#lib/presentation/components/text-recall.svelte';
 	import RecallGrid from '#lib/presentation/components/recall-grid.svelte';
 	import PlayingCard from '#lib/presentation/components/playing-card.svelte';
 	import PlacementRecall from '#lib/presentation/components/placement-recall.svelte';
@@ -130,6 +131,8 @@
 				action();
 			}
 		} else if (trial?.phase === 'recalling') {
+			// The word fields (Words) handle their own keys; + and − are letters there.
+			if ((event.target as HTMLElement | null)?.dataset?.textCell !== undefined) return;
 			// The hidden field of the grid handles its own input (touch screens).
 			if ((event.target as HTMLElement | null)?.dataset?.recallField !== undefined) {
 				if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') event.preventDefault();
@@ -229,7 +232,7 @@
 				<span>/ {formatCountdown(trial.format.memorizationMs)}</span>
 			{:else if trial.phase === 'recalling'}
 				<span>
-					{m.trial_cell()} <strong>{session.selected + 1}</strong>
+					{typesText ? m.trial_word() : m.trial_cell()} <strong>{session.selected + 1}</strong>
 					{m.trial_of({ count: trial.items.length })}
 				</span>
 				<span class="clock" data-testid="recall-countdown">{formatCountdown(recallRemaining)}</span>
@@ -333,18 +336,29 @@
 			{:else}
 				<section class="sheet" aria-labelledby="recall-title">
 					{@render heading()}
-					<RecallGrid
-						answers={session.answers as (Digit | null)[]}
-						selected={session.selected}
-						pattern={session.displayPattern}
-						onselect={(index: number) => session.select(index)}
-						ontype={(digit: number) => session.type(digit)}
-						onbackspace={() => session.backspace()}
-						oninsert={() => session.insert()}
-						onremove={() => session.remove()}
-					/>
+					{#if typesText}
+						<TextRecall
+							answers={session.answers as (string | null)[]}
+							selected={session.selected}
+							onselect={(index: number) => session.select(index)}
+							onwrite={(text: string) => session.write(text)}
+							onnext={() => session.nextCell()}
+							onprevious={() => session.previousCell()}
+						/>
+					{:else}
+						<RecallGrid
+							answers={session.answers as (Digit | null)[]}
+							selected={session.selected}
+							pattern={session.displayPattern}
+							onselect={(index: number) => session.select(index)}
+							ontype={(digit: number) => session.type(digit)}
+							onbackspace={() => session.backspace()}
+							oninsert={() => session.insert()}
+							onremove={() => session.remove()}
+						/>
+					{/if}
 					<div class="sheet-actions">
-						{#if typesDigits}
+						{#if typesDigits || typesText}
 							<!-- pointerdown keeps the focus in the hidden field: the touch keyboard stays open. -->
 							<div class="edits">
 								<button
@@ -354,7 +368,9 @@
 									onpointerdown={(event) => event.preventDefault()}
 									onclick={() => session.insert()}
 								>
-									+ {m.recall_insert()}<span class="long"> {m.recall_insert_more()}</span>
+									+ {m.recall_insert()}<span class="long">
+										{typesText ? m.recall_insert_word_more() : m.recall_insert_more()}
+									</span>
 								</button>
 								<button
 									class="button button-secondary"
@@ -363,7 +379,9 @@
 									onpointerdown={(event) => event.preventDefault()}
 									onclick={() => session.remove()}
 								>
-									− {m.recall_remove()}<span class="long"> {m.recall_remove_more()}</span>
+									− {m.recall_remove()}<span class="long">
+										{typesText ? m.recall_remove_word_more() : m.recall_remove_more()}
+									</span>
 								</button>
 							</div>
 						{/if}
@@ -390,6 +408,12 @@
 					{m.keys_insert()} <kbd>−</kbd>
 					{m.keys_remove()}
 					{m.keys_change_cell()}
+				{:else if typesText}
+					<kbd>↓</kbd>
+					<kbd>{m.keys_enter()}</kbd>
+					{m.keys_next_word()} <kbd>↑</kbd>
+					{m.keys_previous_word()}
+					{m.keys_words_edit()}
 				{:else}
 					<kbd>+</kbd>
 					{m.keys_insert()} <kbd>−</kbd>
