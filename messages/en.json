@@ -235,6 +235,12 @@
 	"settings_pause_before_memorization": "Before memorization",
 	"settings_pause_before_recall": "Before recall",
 	"settings_saved": "Saved on this device.",
+	"focus_title": "Focused training",
+	"focus_hint": "Choose a part only: tens from 00 to 99, or suits. A focused trial does not count in the history.",
+	"focus_tens_from": "From",
+	"focus_tens_to": "to",
+	"focus_suits": "Suits",
+	"focus_note": "Focused training: {part} — not counted in the history",
 
 	"sign_in_title": "Sign in",
 	"sign_in_lead": "To find your trials on your computer, phone and tablet.",

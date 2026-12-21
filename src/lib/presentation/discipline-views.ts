@@ -27,6 +27,8 @@ export interface DisciplineView {
 	launch: LaunchTexts;
 	/** What the display pattern of the settings counts ("1 à 3 groupes de 1 à 5 mots…"). */
 	patternHint: () => string;
+	/** The focused training offered in the settings: tens (Numbers), suits (Cards), or none. */
+	focus?: 'tens' | 'suits';
 }
 
 /** What the launch screen says about a discipline. */
@@ -75,7 +77,8 @@ export const DISCIPLINE_VIEWS: Record<DisciplineName, DisciplineView> = {
 		hiddenDuringPause: () => m.pause_digits_hidden(),
 		trialTitle: () => m.numbers_trial(),
 		launch: digitsLaunch,
-		patternHint: () => m.settings_pattern_hint()
+		patternHint: () => m.settings_pattern_hint(),
+		focus: 'tens'
 	},
 	cards: {
 		input: 'placement',
@@ -85,7 +88,8 @@ export const DISCIPLINE_VIEWS: Record<DisciplineName, DisciplineView> = {
 		reserveHint: () => m.reserve_hint(),
 		trialTitle: () => m.cards_trial(),
 		launch: cardsLaunch,
-		patternHint: () => m.settings_pattern_hint_cards()
+		patternHint: () => m.settings_pattern_hint_cards(),
+		focus: 'suits'
 	},
 	images: {
 		input: 'placement',

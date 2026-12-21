@@ -1,7 +1,7 @@
 import type { Discipline, DisciplineName } from '../domain/disciplines/discipline';
 
 /** The order disciplines are listed in. */
-const ORDER: readonly DisciplineName[] = ['numbers', 'cards', 'images', 'words'];
+const ORDER: readonly DisciplineName[] = ['numbers', 'cards', 'words', 'images'];
 
 /**
  * The disciplines the application can play. A discipline missing here is known but not playable

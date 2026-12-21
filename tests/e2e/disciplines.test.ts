@@ -6,9 +6,15 @@ test('the Disciplines page shows 6 cards, Numbers, Cards and Words playable, the
 	await page.goto('/disciplines');
 
 	await expect(page.getByRole('heading', { level: 1, name: 'Disciplines' })).toBeVisible();
-	for (const name of ['Numbers', 'Cards', 'Images', 'Words', 'Names', 'International Names']) {
+	const names = ['Numbers', 'Cards', 'Words', 'Images', 'Names', 'International Names'];
+	for (const name of names) {
 		await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeVisible();
 	}
+	// What is playable comes first: Words before Images.
+	const titles = (await page.getByRole('heading', { level: 2 }).allTextContents()).map((title) =>
+		title.trim()
+	);
+	expect(titles.filter((title) => names.includes(title))).toEqual(names);
 	await expect(page.getByRole('link', { name: /JOUER/ })).toHaveCount(3);
 	await expect(page.getByText('Bientôt', { exact: true })).toHaveCount(3);
 	await expect(page.getByRole('link', { name: 'Mode personnalisé' })).toHaveCount(3);

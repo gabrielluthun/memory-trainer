@@ -73,3 +73,36 @@ describe('CardsDiscipline', () => {
 		expect(recall.available()).toEqual([...DECK]);
 	});
 });
+
+describe('CardsDiscipline — focused training on suits', () => {
+	it('draws only the 13 cards of each suit chosen, each once', () => {
+		const hearts = new CardsDiscipline().withFocus({ kind: 'suits', suits: ['H'] });
+		const drawn = hearts.draw(13, new SeededRandomSource(5));
+		expect(drawn).toHaveLength(13);
+		expect(new Set(drawn).size).toBe(13);
+		expect(drawn.every((card) => card.endsWith('H'))).toBe(true);
+	});
+
+	it('two suits give a standard trial of 26 cards and a custom trial of 26 at most', () => {
+		const two = new CardsDiscipline().withFocus({ kind: 'suits', suits: ['S', 'D'] });
+		expect(two.standardFormat().itemCount).toBe(26);
+		expect(two.maxCustomItems).toBe(26);
+		expect(two.draw(26, new SeededRandomSource(2)).every((card) => /[SD]$/.test(card))).toBe(true);
+		expect(two.focus).toEqual({ kind: 'suits', suits: ['S', 'D'] });
+	});
+
+	it('the recall offers only the cards of the suits chosen', () => {
+		const clubs = new CardsDiscipline().withFocus({ kind: 'suits', suits: ['C'] });
+		const recall = clubs.createRecall(13);
+		expect(recall.available().filter((card) => card !== null)).toHaveLength(13);
+		expect(recall.available().every((card) => card === null || card.endsWith('C'))).toBe(true);
+	});
+
+	it('refuses no suit, an unknown suit, or a focus on tens', () => {
+		const cards = new CardsDiscipline();
+		expect(() => cards.withFocus({ kind: 'suits', suits: [] })).toThrow(RangeError);
+		expect(() => cards.withFocus({ kind: 'suits', suits: ['X' as never] })).toThrow(RangeError);
+		expect(() => cards.withFocus({ kind: 'tens', from: 0, to: 1 })).toThrow(RangeError);
+		expect(new CardsDiscipline().focus).toBeNull();
+	});
+});
