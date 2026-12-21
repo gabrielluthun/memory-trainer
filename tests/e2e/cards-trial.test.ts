@@ -21,21 +21,22 @@ test('a custom Cards trial shows 3 named cards per group and → moves to the ne
 	await page.getByRole('button', { name: 'Commencer' }).click();
 
 	await expect(page.getByText('Groupe 1 sur 2')).toBeVisible();
-	const current = page.locator('.track li.current img');
+	const current = page.locator('.track li.current .card');
 	await expect(current).toHaveCount(3);
-	const names = await current.evaluateAll((images) =>
-		images.map((image) => image.getAttribute('alt'))
+	const names = await current.evaluateAll((cards) =>
+		cards.map((card) => card.getAttribute('aria-label'))
 	);
 	for (const name of names) {
 		expect(name).toMatch(/^(As|Deux|Trois|Quatre|Cinq|Six|Sept|Huit|Neuf|Dix|Valet|Dame|Roi) de /);
 	}
-	expect(await page.locator('.track li.current').innerText()).toBe('');
+	// The cards show their index as printed ("K♠", "10♥"), never their code ("KS", "TH").
+	expect(await page.locator('.track li.current').innerText()).not.toMatch(/\b[2-9TAJQK][SHDC]\b/);
 
 	await page.keyboard.press('ArrowRight');
 	await expect(page.getByText('Groupe 2 sur 2')).toBeVisible();
 	const next = await page
-		.locator('.track li.current img')
-		.evaluateAll((images) => images.map((image) => image.getAttribute('alt')));
+		.locator('.track li.current .card')
+		.evaluateAll((cards) => cards.map((card) => card.getAttribute('aria-label')));
 	expect(next).toHaveLength(3);
 	expect(next).not.toEqual(names);
 });
@@ -213,8 +214,8 @@ async function playCardsTrial(page: Page, right: number) {
 	const names: string[] = [];
 	for (let group = 0; group < 18; group++) {
 		const group_ = await page
-			.locator('.track li.current img')
-			.evaluateAll((images) => images.map((image) => image.getAttribute('alt') ?? ''));
+			.locator('.track li.current .card')
+			.evaluateAll((cards) => cards.map((card) => card.getAttribute('aria-label') ?? ''));
 		names.push(...group_);
 		if (group < 17) await page.keyboard.press('ArrowRight');
 	}
@@ -337,7 +338,7 @@ test('the menu goes from the Numbers launch to the Cards launch', async ({ page 
 	await zeroPauses(page);
 	await page.getByRole('button', { name: 'Commencer' }).click();
 	await expect(page.getByText('Groupe 1 sur 18')).toBeVisible();
-	await expect(page.locator('.track li.current img')).toHaveCount(3);
+	await expect(page.locator('.track li.current .card')).toHaveCount(3);
 });
 
 test('a custom trial of 53 cards cannot start, 52 can', async ({ page }) => {
