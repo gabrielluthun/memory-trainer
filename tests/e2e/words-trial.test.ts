@@ -249,6 +249,44 @@ test('the large box never cuts a word and keeps its height, with the longest wor
 	expect(short.oneLine && last.oneLine).toBe(true);
 });
 
+test('US04 CA4 — at 834 px (iPad in portrait), the longest word stays in its frame and in its column', async ({
+	page
+}) => {
+	test.skip(isPhone(page), 'The list of 4 columns is not shown on a phone.');
+	await page.setViewportSize({ width: 834, height: 1194 });
+	await startWithLongestWord(page);
+
+	const current = page.locator('.word-columns li.current').first();
+	await expect(current.locator('.word')).toHaveText(LONGEST);
+	const fit = await current.evaluate((item) => {
+		const word = item.querySelector('.word') as HTMLElement;
+		const column = item.closest('.column') as HTMLElement;
+		const box = item.getBoundingClientRect();
+		const wordBox = word.getBoundingClientRect();
+		const columnBox = column.getBoundingClientRect();
+		return {
+			wordFits: word.scrollWidth <= word.clientWidth,
+			wordInFrame: wordBox.right <= box.right + 0.5 && wordBox.left >= box.left - 0.5,
+			frameInColumn: box.left >= columnBox.left - 0.5 && box.right <= columnBox.right + 0.5,
+			lines: (() => {
+				const range = document.createRange();
+				range.selectNodeContents(word);
+				return range.getClientRects().length;
+			})()
+		};
+	});
+	expect(fit).toEqual({ wordFits: true, wordInFrame: true, frameInColumn: true, lines: 1 });
+	// The 4 columns stay side by side, none going out of the card.
+	const columns = page.locator('.word-columns .column');
+	const sheet = await page.locator('.words .sheet').boundingBox();
+	const last = await columns.last().boundingBox();
+	expect(last!.x + last!.width).toBeLessThanOrEqual(sheet!.x + sheet!.width);
+
+	await page.screenshot({
+		path: '.superpowers/sdd/2026-12-03-lot-2-words/captures/final/memorisation-words-834px-plus-long-mot.png'
+	});
+});
+
 // US04 (S'entraîner à Words), recall: RG10, mock-up 05. One text field per word.
 
 async function startRecall(page: Page) {
@@ -320,28 +358,64 @@ test('US04 CA2 — Enter on the 15th word goes to the 16th, in the next column',
 	await expect(wordField(page, 16)).toBeVisible();
 });
 
-test('RG10 — + and − insert and remove a word cell', async ({ page }) => {
+test('RG10 — the buttons insert and remove a word cell, named by their visible label', async ({
+	page
+}) => {
 	await startRecall(page);
 	await page.keyboard.type('chaise');
 	await page.keyboard.press('Enter');
 	await page.keyboard.type('bateau');
 
+	// The accessible name takes up the visible label (WCAG 2.5.3): not "une case" for a word.
+	const insert = page.getByRole('button', { name: 'Insérer' });
+	const remove = page.getByRole('button', { name: 'Supprimer' });
+	if (!isPhone(page)) {
+		await expect(insert).toHaveAccessibleName('+ Insérer un mot');
+		await expect(remove).toHaveAccessibleName('− Supprimer le mot');
+	}
+
 	// Insert at the selected word: it is empty and has the focus; "bateau" moves down (still 50 cells).
-	await page.getByRole('button', { name: 'Insérer une case' }).click();
+	await insert.click();
 	await expect(page.getByText('Mot 2 sur 50')).toBeVisible();
 	await expect(wordField(page, 2)).toHaveValue('');
 	await expect(wordField(page, 2)).toBeFocused();
 	await expect(wordField(page, 3)).toHaveValue('bateau');
 
-	await page.getByRole('button', { name: 'Supprimer la case' }).click();
+	await remove.click();
 	await expect(page.getByText('Mot 2 sur 50')).toBeVisible();
 	await expect(wordField(page, 2)).toHaveValue('bateau');
 	await expect(wordField(page, 2)).toBeFocused();
+});
 
-	// The keys + and − are letters of the keyboard like the others: they write in the field.
-	await page.keyboard.type('+');
-	await expect(wordField(page, 2)).toHaveValue('bateau+');
+test('RG10 — the keys + and − are shortcuts in a word field: they insert and remove, and do not write', async ({
+	page
+}) => {
+	await startRecall(page);
+	await page.keyboard.type('chaise');
+	await page.keyboard.press('Enter');
+	await page.keyboard.type('bateau');
+
+	// + inserts a blank word at the selection (the focus is in the field of "bateau").
+	await page.keyboard.press('+');
 	await expect(page.getByText('Mot 2 sur 50')).toBeVisible();
+	await expect(wordField(page, 2)).toHaveValue('');
+	await expect(wordField(page, 2)).toBeFocused();
+	await expect(wordField(page, 3)).toHaveValue('bateau');
+	await expect(wordField(page, 1)).toHaveValue('chaise');
+
+	// − removes the selected word and brings the rest back: nothing was written either time.
+	await page.keyboard.press('-');
+	await expect(wordField(page, 2)).toHaveValue('bateau');
+	await expect(wordField(page, 2)).toBeFocused();
+	await expect(wordField(page, 3)).toHaveValue('');
+	await expect(page.getByText('Mot 2 sur 50')).toBeVisible();
+});
+
+test('RG10 — a word field takes 60 characters at most', async ({ page }) => {
+	await startRecall(page);
+	await expect(wordField(page, 1)).toHaveAttribute('maxlength', '60');
+	await page.keyboard.type('a'.repeat(80));
+	await expect(wordField(page, 1)).toHaveValue('a'.repeat(60));
 });
 
 test('mobile — one column at a time with ‹ and ›', async ({ page }) => {
@@ -374,6 +448,31 @@ test('mobile — one column at a time with ‹ and ›', async ({ page }) => {
 	expect(box && box.y >= 0 && box.y + box.height <= height).toBe(true);
 });
 
+test('mobile — zooming with two fingers at the recall does not bring the page back to the top', async ({
+	page
+}) => {
+	test.skip(!isPhone(page), 'Only the phone zooms with a pinch.');
+	await startRecall(page);
+	await page.evaluate(() => {
+		const spacer = document.createElement('div');
+		spacer.style.height = '3000px';
+		document.body.append(spacer);
+		window.scrollTo(0, 200);
+	});
+	expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+
+	// The visual viewport shrinks because of the zoom (scale 2), not because of a keyboard.
+	await page.evaluate(() => {
+		const viewport = window.visualViewport!;
+		Object.defineProperty(viewport, 'height', { configurable: true, get: () => 300 });
+		Object.defineProperty(viewport, 'scale', { configurable: true, get: () => 2 });
+		viewport.dispatchEvent(new Event('resize'));
+	});
+	await page.waitForTimeout(150);
+
+	expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+});
+
 test('mobile — the recall fits above the system keyboard, buttons included', async ({ page }) => {
 	test.skip(!isPhone(page), 'Only the phone has a system keyboard.');
 	await startRecall(page);
@@ -398,8 +497,8 @@ test('mobile — the recall fits above the system keyboard, buttons included', a
 	// The frame of the list is tall enough for several words, not a sliver.
 	const listHeight = await page.locator('.text-recall .columns').evaluate((el) => el.clientHeight);
 	expect(listHeight).toBeGreaterThanOrEqual(120);
-	await visible(page.getByRole('button', { name: 'Insérer une case' }));
-	await visible(page.getByRole('button', { name: 'Supprimer la case' }));
+	await visible(page.getByRole('button', { name: 'Insérer' }));
+	await visible(page.getByRole('button', { name: 'Supprimer' }));
 	await visible(page.getByRole('button', { name: 'Finished' }));
 	const right = await page.getByRole('button', { name: 'Finished' }).boundingBox();
 	expect(right!.x + right!.width).toBeLessThanOrEqual(size.width);
@@ -505,7 +604,7 @@ test('US04 CA3, CA5 — the result counts the right words, foret ≈ forêt stay
 	// Right but in capitals: still in blue pen, followed by the expected word, small.
 	const accent = sheet.locator('.columns li').nth(1);
 	await expect(accent).toHaveAccessibleName(
-		`Mot 2 : ${words[1].toUpperCase()}, juste à un accent près, attendu ${words[1]}`
+		`Mot 2 : ${words[1].toUpperCase()}, juste à un accent ou une majuscule près, attendu ${words[1]}`
 	);
 	await expect(accent.locator('.answer')).toHaveText(words[1].toUpperCase());
 	await expect(accent.locator('.expected-small')).toHaveText(`≈ ${words[1]}`);
