@@ -1,15 +1,14 @@
 <script lang="ts">
 	/**
-	 * Memorization of Words (RG44, mock-up 04): all the words at once, in columns of 15 read from
-	 * top to bottom then column after column. The current group is framed with the blue pen; on a
-	 * phone only two columns are shown, and the view moves on when the current word reaches the
-	 * next two.
+	 * Memorization of Words (RG44, mock-up 04): a large box shows the current group in very big
+	 * letters, one word per line; below it, all the words at once in columns of 15 read from top
+	 * to bottom then column after column, the current group framed with the blue pen. On a phone
+	 * only the large box is shown.
 	 */
 	import { patternSize, type DisplayPattern } from '../../domain/navigation/display-pattern';
 	import { m } from '../../paraglide/messages';
 
 	const COLUMN_SIZE = 15;
-	const COLUMNS_PER_VIEW = 2;
 
 	let {
 		words,
@@ -29,28 +28,19 @@
 			words.slice(index * COLUMN_SIZE, (index + 1) * COLUMN_SIZE)
 		)
 	);
-
-	// The phone view: the pair of columns (1-2, then 3-4) holding the whole current group. A group
-	// across two pairs (29 to 32 with a pattern of 4) shows its first column and the next one.
-	const firstWordColumn = $derived(Math.floor(start / COLUMN_SIZE));
-	const lastWordColumn = $derived(Math.floor((Math.max(end, start + 1) - 1) / COLUMN_SIZE));
-	const viewStart = $derived.by(() => {
-		const pairStart = Math.floor(firstWordColumn / COLUMNS_PER_VIEW) * COLUMNS_PER_VIEW;
-		return lastWordColumn >= pairStart + COLUMNS_PER_VIEW ? firstWordColumn : pairStart;
-	});
-	const firstColumn = $derived(viewStart + 1);
-	const lastColumn = $derived(Math.min(viewStart + COLUMNS_PER_VIEW, columns.length));
 </script>
 
 <div class="words">
+	<!-- The box is as high as the largest group needs, so the page never jumps between groups. -->
+	<div class="big-box" aria-hidden="true" style:--lines={groupSize}>
+		{#each words.slice(start, end) as word, place (place)}
+			<span class="big-word">{word}</span>
+		{/each}
+	</div>
 	<div class="sheet" aria-hidden="true">
 		<div class="word-columns">
 			{#each columns as column, columnIndex (columnIndex)}
-				<ol
-					class="column"
-					class:in-view={columnIndex >= viewStart && columnIndex < viewStart + COLUMNS_PER_VIEW}
-					start={columnIndex * COLUMN_SIZE + 1}
-				>
+				<ol class="column" start={columnIndex * COLUMN_SIZE + 1}>
 					{#each column as word, row (row)}
 						{@const index = columnIndex * COLUMN_SIZE + row}
 						{@const current = index >= start && index < end}
@@ -67,18 +57,6 @@
 			{/each}
 		</div>
 	</div>
-	<p class="where" aria-hidden="true">
-		<span>
-			{firstColumn === lastColumn
-				? m.words_column_shown({ column: firstColumn, count: columns.length })
-				: m.words_columns_shown({ first: firstColumn, last: lastColumn, count: columns.length })}
-		</span>
-		<span class="dots">
-			{#each Array.from({ length: columns.length }, (_, number) => number) as dot (dot)}
-				<span class="dot" class:on={dot >= viewStart && dot < viewStart + COLUMNS_PER_VIEW}></span>
-			{/each}
-		</span>
-	</p>
 	<p class="visually-hidden" aria-live="polite">
 		{m.trial_group_announcement({
 			number: groupIndex + 1,
@@ -160,45 +138,37 @@
 		border-bottom-right-radius: 0;
 		margin-bottom: 0;
 	}
-	.where {
-		display: none;
+	.big-box {
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		align-items: center;
+		box-sizing: border-box;
+		/* About four times the size of the list; less when a group holds many words. */
+		font-size: clamp(2rem, calc(30rem / var(--lines)), 6rem);
+		line-height: 1.25;
+		min-height: calc(var(--lines) * 1.25em + 3rem);
+		margin-bottom: 1.5rem;
+		padding: 1.5rem 2rem;
+		background: var(--sheet);
+		border: 1.5px solid var(--ink);
+		border-radius: 0.5rem;
+		color: var(--ink);
+		font-weight: 700;
+		text-align: center;
+	}
+	.big-word {
+		max-width: 100%;
+		overflow-wrap: anywhere;
 	}
 	@media (max-width: 760px) {
 		.sheet {
-			padding: 1.25rem 0.5rem;
-		}
-		.word-columns {
-			grid-template-columns: repeat(2, 1fr);
-			gap: 0 0.5rem;
-			font-size: 1.1rem;
-		}
-		.column:not(.in-view) {
 			display: none;
 		}
-		li {
-			gap: 0.5rem;
-			padding: 0.25rem 0.3rem 0.25rem 0.3rem;
-		}
-		.where {
-			display: flex;
-			justify-content: center;
-			align-items: center;
-			gap: 1.25rem;
-			margin: 1.5rem 0 0;
-			color: var(--ink-muted);
-		}
-		.dots {
-			display: flex;
-			gap: 0.5rem;
-		}
-		.dot {
-			width: 0.7rem;
-			height: 0.7rem;
-			border-radius: 50%;
-			background: var(--line);
-		}
-		.dot.on {
-			background: var(--pen);
+		.big-box {
+			font-size: clamp(1.75rem, calc(16rem / var(--lines)), 3.5rem);
+			padding: 1.5rem 1rem;
+			margin-bottom: 0;
 		}
 	}
 </style>
