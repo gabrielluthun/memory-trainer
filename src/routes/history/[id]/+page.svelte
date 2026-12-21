@@ -38,6 +38,7 @@
 <AppHeader />
 
 <main class="result">
+	<a class="back" href={resolve('/history')}><span aria-hidden="true">‹</span> {m.history()}</a>
 	{#if detail === null}
 		<div class="missing">
 			<p>{m.detail_missing()}</p>
@@ -78,20 +79,27 @@
 	.result {
 		max-width: 110rem;
 		margin: 0 auto;
-		padding: 0 2.5rem 3rem;
+		padding: var(--s-6) var(--s-6) var(--s-7);
+	}
+	.back {
+		color: var(--text-secondary);
+		font-size: var(--fs-label);
+		text-decoration: none;
+	}
+	.back:hover {
+		color: var(--text-primary);
 	}
 	.missing {
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
-		gap: 1.25rem;
-		padding-top: 3rem;
-		color: var(--ink-muted);
-		font-size: 1.2rem;
+		gap: var(--s-4);
+		padding-top: var(--s-6);
+		color: var(--text-secondary);
 	}
 	@media (max-width: 760px) {
 		.result {
-			padding: 0 1rem 2rem;
+			padding: var(--s-4) var(--s-4) var(--s-6);
 		}
 	}
 </style>
