@@ -290,5 +290,15 @@
 	"discipline_international_names_description": "Des visages et des prénoms du monde entier, écrits en alphabet latin.",
 	"disciplines_lead": "Les épreuves de Memory League : 1 minute de mémorisation, 4 minutes de rappel. Ou le mode personnalisé.",
 	"discipline_play": "JOUER",
-	"discipline_custom_mode": "Mode personnalisé"
+	"discipline_custom_mode": "Mode personnalisé",
+	"recall_word": "Mot {number}",
+	"recall_column": "Colonne {number} sur {count}",
+	"recall_previous_column": "Colonne précédente",
+	"recall_next_column": "Colonne suivante",
+	"recall_insert_word_more": "un mot",
+	"recall_remove_word_more": "le mot",
+	"keys_next_word": "mot suivant",
+	"keys_previous_word": "précédent",
+	"keys_words_edit": "boutons ou clic pour insérer, supprimer, changer de case",
+	"trial_word": "Mot"
 }
