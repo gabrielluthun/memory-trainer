@@ -1,16 +1,20 @@
 <script lang="ts">
 	import { m } from '../../paraglide/messages';
+	import type { DisciplineName } from '../../domain/disciplines/discipline';
+	import { viewOf } from '../discipline-views';
 
 	/**
-	 * Preparation pause (mock-up 03, US23): only the countdown is shown, the digits stay hidden.
+	 * Preparation pause (mock-up 03, US23): only the countdown is shown, the digits or cards stay hidden.
 	 * "Commencer maintenant" (or Enter) cuts the pause short.
 	 */
 	let {
+		discipline,
 		next,
 		remainingMs,
 		durationMs,
 		onskip
 	}: {
+		discipline: DisciplineName;
 		next: 'memorization' | 'recall';
 		remainingMs: number;
 		durationMs: number;
@@ -43,7 +47,11 @@
 	</div>
 
 	<p class="hint">
-		{next === 'memorization' ? m.pause_digits_hidden() : m.pause_recall_hint()}
+		{#if next === 'recall'}
+			{m.pause_recall_hint()}
+		{:else}
+			{viewOf(discipline).hiddenDuringPause()}
+		{/if}
 	</p>
 
 	<button class="button button-secondary skip" type="button" onclick={onskip}>

@@ -1,4 +1,4 @@
-import type { DisciplineName } from '../disciplines/discipline';
+import type { ContentLanguage, DisciplineName } from '../disciplines/discipline';
 import { Format } from '../format';
 import { assertDisplayPattern, type DisplayPattern } from '../navigation/display-pattern';
 import type { Mode, PreparationPauses } from '../trial/trial';
@@ -14,7 +14,7 @@ export const PAUSE_DURATIONS_MS = [0, 5_000, 10_000, 20_000] as const;
 /** Settings stored before the display pattern (ADR 0027): one group size per discipline. */
 export interface LegacySettingsData {
 	interfaceLanguage: Language;
-	groupSizes: Record<DisciplineName, number>;
+	groupSizes: Partial<Record<DisciplineName, number>> & { numbers: number };
 	pauses?: Partial<Record<DisciplineName, PreparationPauses>>;
 	modifiedAt: Date;
 }
@@ -28,12 +28,25 @@ const NO_PAUSE: PreparationPauses = { beforeMemorizationMs: 0, beforeRecallMs: 0
 export interface LaunchSettings {
 	mode: Mode;
 	custom: { itemCount: number; memorizationMs: number };
+	/** Language of the last Words trial (US04 CA1, RG05). Words only. */
+	contentLanguage?: ContentLanguage;
 }
+
+/** The display pattern of each discipline until the practitioner changes it (RG11). */
+const DEFAULT_GROUP_PATTERNS: Record<DisciplineName, DisplayPattern> = {
+	numbers: [2],
+	cards: [3],
+	images: [2],
+	words: [1]
+};
+
+/** The language Words proposes until another is chosen (RG05). */
+const DEFAULT_CONTENT_LANGUAGE: ContentLanguage = 'fr';
 
 export interface SettingsData {
 	interfaceLanguage: Language;
 	/** Display pattern per discipline (RG11, ADR 0027). */
-	groupPatterns: Record<DisciplineName, DisplayPattern>;
+	groupPatterns: Partial<Record<DisciplineName, DisplayPattern>>;
 	/** Last pauses chosen per discipline (RG25). Missing in settings stored before US23. */
 	pauses?: Partial<Record<DisciplineName, PreparationPauses>>;
 	/** Last launch settings per discipline (ADR 0028). Missing in settings stored before US09. */
@@ -50,18 +63,19 @@ export interface SettingsData {
 export class Settings {
 	private constructor(private readonly data: SettingsData) {}
 
-	/** French interface, groups of 2 digits (wireframes); dated at the epoch, so any change wins. */
+	/** French interface, the default patterns of RG11; dated at the epoch, so any change wins. */
 	static defaults(): Settings {
 		return new Settings({
 			interfaceLanguage: 'fr',
-			groupPatterns: { numbers: [2] },
+			groupPatterns: structuredClone(DEFAULT_GROUP_PATTERNS),
 			modifiedAt: new Date(0)
 		});
 	}
 
 	/**
 	 * Rebuilds stored settings. Settings stored before the display pattern only had a group size:
-	 * 1 to 5 becomes the matching pattern, a larger one the default "2" (ADR 0027).
+	 * 1 to 5 becomes the matching pattern, a larger one the default "2" (ADR 0027). A discipline
+	 * missing from the stored patterns, such as one added since, takes its default (RG11).
 	 */
 	static restore(data: SettingsData | LegacySettingsData): Settings {
 		const groupPatterns =
@@ -70,7 +84,7 @@ export class Settings {
 				: { numbers: data.groupSizes.numbers <= 5 ? [data.groupSizes.numbers] : [2] };
 		return new Settings({
 			interfaceLanguage: data.interfaceLanguage,
-			groupPatterns: { ...groupPatterns },
+			groupPatterns: { ...structuredClone(DEFAULT_GROUP_PATTERNS), ...groupPatterns },
 			pauses: { ...data.pauses },
 			launches: { ...('launches' in data ? data.launches : {}) },
 			modifiedAt: data.modifiedAt
@@ -94,7 +108,7 @@ export class Settings {
 	}
 
 	groupPatternFor(discipline: DisciplineName): DisplayPattern {
-		return this.data.groupPatterns[discipline];
+		return this.data.groupPatterns[discipline] ?? DEFAULT_GROUP_PATTERNS[discipline];
 	}
 
 	withGroupPattern(discipline: DisciplineName, pattern: DisplayPattern, at: Date): Settings {
@@ -130,10 +144,14 @@ export class Settings {
 	 */
 	launchFor(discipline: DisciplineName, standard: Format): LaunchSettings {
 		const launch = this.data.launches?.[discipline];
-		if (launch) return { mode: launch.mode, custom: { ...launch.custom } };
+		const contentLanguage =
+			discipline === 'words' ? (launch?.contentLanguage ?? DEFAULT_CONTENT_LANGUAGE) : undefined;
+		const language = contentLanguage ? { contentLanguage } : {};
+		if (launch) return { mode: launch.mode, custom: { ...launch.custom }, ...language };
 		return {
 			mode: 'standard',
-			custom: { itemCount: standard.itemCount, memorizationMs: standard.memorizationMs }
+			custom: { itemCount: standard.itemCount, memorizationMs: standard.memorizationMs },
+			...language
 		};
 	}
 
@@ -143,7 +161,11 @@ export class Settings {
 			...this.data,
 			launches: {
 				...this.data.launches,
-				[discipline]: { mode: launch.mode, custom: { ...launch.custom } }
+				[discipline]: {
+					mode: launch.mode,
+					custom: { ...launch.custom },
+					...(launch.contentLanguage ? { contentLanguage: launch.contentLanguage } : {})
+				}
 			},
 			modifiedAt: at
 		});

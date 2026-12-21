@@ -75,3 +75,16 @@ Les points à vérifier relevés dans les documents de sécurité, regroupés po
 | Chiffrement au repos de Neon et de R2 | [Sécurité de la base](bdd.md) |
 | Empreinte du script de démarrage de SvelteKit dans la CSP ; adresses de Neon et de Hanko | [Sécurité du front](front.md) |
 | Contrôle de l'émetteur des jetons par la Data API ; notifications d'erreur des Workers | [Sécurité du back](back.md) |
+
+## 5. Lot 2 : ce qui change
+
+Le lot 2 n'ajoute ni service, ni donnée personnelle, ni composant serveur. Il ajoute des contenus publics, un lot d'images sur l'appareil et la saisie libre de mots.
+
+| Document | Lot 2 |
+|---|---|
+| [Introduction](introduction.md) | N/A : périmètre, principes et référentiels inchangés |
+| [Défense en profondeur](defense-en-profondeur.md) | MEN05 : contenus importés contrôlés, SVG nettoyés |
+| [Surface d'attaque](surface-attaque.md) | Contenus publiés avec le site ; sharp ; images sous Git LFS dans le repo public |
+| [Sécurité de la base](bdd.md) | N/A : les 3 nouvelles tables ont leurs règles RLS et leur lecture par `backup_reader` ([accès aux données](../04-specifications/acces.md)) ; les mots saisis sont bornés par la base (1 à 60 caractères, ES07) |
+| [Sécurité du front](front.md) | Section 8 : contrôle des contenus à l'import ; Cache Storage ; sharp |
+| [Sécurité du back](back.md) | N/A : aucun composant serveur nouveau ; `submit_trial` reçoit les nouveaux éléments, contrôlés par la base |

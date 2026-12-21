@@ -4,7 +4,7 @@ Amont : [MLD](mld.md), [MCD](mcd.md), [dictionnaire de données](dictionnaire.md
 
 ## En bref
 
-- **Le modèle physique du lot 1**, pour **PostgreSQL 16** (Neon) : vue d'ensemble des tables, index, déclencheurs et fonctions.
+- **Le modèle physique des lots 1 et 2**, pour **PostgreSQL** (Neon) : vue d'ensemble des tables, index, déclencheurs et fonctions.
 - **Le détail de chaque colonne** (type PostgreSQL, vide permis, défaut, contraintes) et les **types ENUM** sont dans le [dictionnaire de données](dictionnaire.md), source unique sur chaque donnée.
 - **Les contrôles sur plusieurs lignes passent par des déclencheurs différés**, vérifiés à la fin de chaque transaction et quel que soit le chemin d'écriture : bon nombre d'éléments, une ligne de sous-table par élément, score et « juste » cohérents.
 - **Un déclencheur refuse toute modification ou suppression d'un essai**, pour tous les rôles, en plus des droits (RG18, ES05).
@@ -19,7 +19,10 @@ erDiagram
     accounts ||--o{ trials : "owner_id"
     disciplines ||--o{ trials : "discipline"
     trials ||--|{ trial_items : "trial_id"
-    trial_items ||--|| trial_items_numbers : "trial_id, position"
+    trial_items ||--o| trial_items_numbers : "trial_id, position"
+    trial_items ||--o| trial_items_cards : "trial_id, position"
+    trial_items ||--o| trial_items_images : "trial_id, position"
+    trial_items ||--o| trial_items_words : "trial_id, position"
     accounts ||--o{ discipline_settings : "owner_id"
     disciplines ||--o{ discipline_settings : "discipline"
 
@@ -44,6 +47,7 @@ erDiagram
         integer recall_limit_ms "NOT NULL, = 240000"
         integer memorization_ms "NOT NULL, 0 à limite"
         integer recall_ms "NOT NULL, 0 à limite"
+        content_language content_language "Words seulement"
         smallint score "vide sauf si completed"
     }
     trial_items {
@@ -57,6 +61,24 @@ erDiagram
         smallint expected_digit "NOT NULL, 0 à 9"
         smallint answered_digit "0 à 9 ou vide"
     }
+    trial_items_cards {
+        uuid trial_id PK, FK
+        smallint position PK, FK
+        text expected_card "NOT NULL, 52 codes, unique par essai"
+        text answered_card "52 codes ou vide, unique par essai"
+    }
+    trial_items_images {
+        uuid trial_id PK, FK
+        smallint position PK, FK
+        text expected_image "NOT NULL, id du manifeste, unique par essai"
+        text answered_image "id du manifeste ou vide, unique par essai"
+    }
+    trial_items_words {
+        uuid trial_id PK, FK
+        smallint position PK, FK
+        text expected_word "NOT NULL, 1 à 40 caractères, unique par essai"
+        text answered_word "1 à 60 caractères ou vide"
+    }
     discipline_settings {
         text owner_id PK, FK
         text discipline PK, FK
@@ -66,6 +88,7 @@ erDiagram
         trial_mode launch_mode "NOT NULL"
         smallint custom_item_count "NOT NULL, 1 à 500"
         smallint custom_memorization_s "NOT NULL, 1 à 3600"
+        content_language content_language "Words seulement"
     }
 ```
 
@@ -85,6 +108,8 @@ Aucun index en plus de ceux créés par les clés primaires et l'unicité :
 | `trials (sequence_number)` | Unicité | Réception et sauvegarde par numéro d'ordre (ADR 0011) |
 | `trial_items (trial_id, position)` | Clé primaire | Lecture des éléments d'un essai |
 | `trial_items_numbers (trial_id, position)` | Clé primaire | Jointure avec `trial_items` |
+| `trial_items_cards`, `trial_items_images`, `trial_items_words (trial_id, position)` | Clé primaire | Jointure avec `trial_items` |
+| `trial_items_cards (trial_id, expected_card)`, `(trial_id, answered_card)` ; idem pour les images ; `trial_items_words (trial_id, expected_word)` | Unicité | Aucune carte, image ou mot en double dans un essai (RG21, saisie par placement) |
 | `discipline_settings (owner_id, discipline)` | Clé primaire | Lecture et mise à jour des réglages |
 
 L'historique et les statistiques se lisent sur l'appareil, pas dans Neon : ils ne demandent aucun index.
@@ -93,9 +118,9 @@ L'historique et les statistiques se lisent sur l'appareil, pas dans Neon : ils n
 
 | Déclencheur | Sur | Quand | Rôle | Règles |
 |---|---|---|---|---|
-| **trials_integrity**, **trial_items_integrity**, **trial_items_numbers_integrity** | Les 3 tables d'essai | Après chaque insertion, **contrôle différé** à la fin de la transaction | Vérifie l'essai entier : `item_count` éléments de 1 à `item_count`, une ligne de `trial_items_numbers` par élément, `is_correct` cohérent, score = nombre de justes | RG12, RG19, ES07, contrainte XT |
-| **trials_immutable**, **trial_items_immutable**, **trial_items_numbers_immutable** | Les 3 tables d'essai | Avant chaque modification ou suppression | Refuse, quel que soit le rôle | RG18, ES05 |
-| **…_no_truncate** | Les 3 tables d'essai | Avant un vidage de table | Refuse | RG18, ES05 |
+| **trials_integrity**, **trial_items_integrity** et un déclencheur par table de détail | Les 6 tables d'essai | Après chaque insertion, **contrôle différé** à la fin de la transaction | Vérifie l'essai entier : `item_count` éléments de 1 à `item_count` ; une ligne **dans la table de détail de sa discipline** par élément, et aucune ailleurs ; `is_correct` cohérent (égal à « réponse = attendu » pour Numbers, Cards et Images ; pour Words, faux si le mot est vide) ; score = nombre de justes ; `content_language` présente si et seulement si l'essai est un Words | RG05, RG12, RG19, RG43, ES07, contrainte XT |
+| **…_immutable** | Les 6 tables d'essai | Avant chaque modification ou suppression | Refuse, quel que soit le rôle | RG18, ES05 |
+| **…_no_truncate** | Les 6 tables d'essai | Avant un vidage de table | Refuse | RG18, ES05 |
 
 Le contrôle différé tourne une fois par ligne insérée, soit 161 fois pour un essai de 80 chiffres, et lit au plus 160 lignes à chaque fois : quelques millisecondes en tout.
 
@@ -105,23 +130,25 @@ L'identité vient du jeton, par `auth.user_id()`, fournie par Neon. Les droits d
 
 | Fonction | S'exécute avec | Reçoit | Renvoie | Ce qu'elle fait | Décisions |
 |---|---|---|---|---|---|
-| **submit_trial** | Les droits de l'appelant, sous RLS | L'essai clos et ses éléments, en JSON | `inserted` ou `duplicate` ; une erreur si une valeur est refusée | Prend le verrou du numéro d'ordre, ignore un essai déjà reçu, pose le propriétaire depuis le jeton, insère l'essai, ses éléments et leurs chiffres | ADR 0010, 0011 |
-| **save_settings** | Les droits du propriétaire des tables (seul chemin d'écriture des paramètres) | Les paramètres, leur heure de modification et les réglages par discipline (motif, pauses, derniers réglages de lancement), en JSON | `saved` ou `ignored` | Ne remplace les paramètres que si l'heure reçue est plus récente, puis met à jour chaque discipline. Ne touche que la ligne de l'identité du jeton | ADR 0012, 0018, 0028 |
+| **submit_trial** | Les droits de l'appelant, sous RLS | L'essai clos et ses éléments, en JSON | `inserted` ou `duplicate` ; une erreur si une valeur est refusée | Prend le verrou du numéro d'ordre, ignore un essai déjà reçu, pose le propriétaire depuis le jeton, insère l'essai, ses éléments et leurs valeurs, dans la table de détail de sa discipline | ADR 0010, 0011 |
+| **save_settings** | Les droits du propriétaire des tables (seul chemin d'écriture des paramètres) | Les paramètres, leur heure de modification et les réglages par discipline (motif, pauses, derniers réglages de lancement, langue des mots pour Words), en JSON | `saved` ou `ignored` | Ne remplace les paramètres que si l'heure reçue est plus récente, puis met à jour chaque discipline. Ne touche que la ligne de l'identité du jeton | ADR 0012, 0018, 0028 |
 
 ## 6. Données initiales
 
 | Donnée | Comment |
 |---|---|
-| Ligne `numbers` de `disciplines` | Dans le script |
+| Lignes de `disciplines` | `numbers` au lot 1 ; `cards`, `images`, `words` par la migration du lot 2 |
 | Ligne du compte dans `accounts` | Migration à part, exécutée par la CI avec l'identifiant Hanko tiré d'un **secret GitHub** (ES09, ES10). Une clé étrangère bloque ensuite tout autre compte (ES01). |
-| Règles RLS | Activées sur les 6 tables : tout est refusé, sauf ce que l'[accès aux données](../acces.md) autorise (ES04) |
+| Règles RLS | Activées sur les 9 tables : tout est refusé, sauf ce que l'[accès aux données](../acces.md) autorise (ES04) |
 
 ## 7. Où est appliquée chaque contrainte du MCD
 
 | Contrainte (MCD, section 4) | Mécanisme |
 |---|---|
 | **Bon nombre d'éléments** | Déclencheur différé |
-| **Bonne sous-entité** (XT) | Déclencheur différé : une ligne de `trial_items_numbers` par élément |
+| **Bonne sous-entité** (XT) | Déclencheur différé : une ligne dans la table de détail de la discipline de l'essai, et dans aucune autre |
+| **Aucun élément en double** (RG21) | Unicité par essai sur les cartes, les images et les mots |
+| **Langue du contenu** | Déclencheur différé : présente si et seulement si l'essai est un Words |
 | **Score cohérent** | `CHECK` (présent si `completed`) et déclencheur différé (égal au nombre de justes) |
 | **Élément juste cohérent** | Déclencheur différé |
 | **Temps dans les limites** | `CHECK` sur `trials` |
@@ -149,6 +176,8 @@ Le script `bdd/schema.sql` a été exécuté le 2026-11-20 sur **PostgreSQL 16.4
 | Élément ajouté directement à un essai existant | Refusé | Refusé : 80 attendus, 81 trouvés |
 | Paramètres plus récents, puis plus anciens | `saved`, puis `ignored` | `saved`, puis `ignored`, la valeur récente est gardée |
 | Numéros d'ordre de deux essais acceptés | Croissants | 1 puis 6 : croissants, avec des trous laissés par les essais refusés (attendu, ADR 0011) |
+
+Au lot 2, les mêmes cas sont repris pour Cards, Images et Words, plus : carte ou image en double, élément dans la mauvaise table de détail, Words sans langue, mot vide marqué juste. Ils tournent dans les tests de la base, construits depuis la migration du lot 2 ([stratégie de tests](../../06-qualite-deploiement/tests.md)).
 
 **Volume** : les lignes d'un essai de 80 chiffres occupent environ **7 Ko** de données. Avec les index et les en-têtes, l'estimation de 12 à 14 Ko reste valable ; la mesure exacte sera refaite sur Neon.
 

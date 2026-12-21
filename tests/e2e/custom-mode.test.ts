@@ -130,3 +130,31 @@ test('US09 CA4 — the next launch proposes the last mode and custom settings', 
 	await expect(itemCount(page)).toHaveValue('12');
 	await expect(duration(page)).toHaveValue('0:45');
 });
+
+test('Enter in the "Nombre" field starts the trial', async ({ page }) => {
+	await openLaunch(page);
+	await custom(page).click();
+	await itemCount(page).fill('10');
+
+	await page.keyboard.press('Enter');
+
+	await expect(page.getByText(/^Groupe 1 sur \d+$/)).toBeVisible();
+});
+
+test('Enter in the "Durée" field starts the trial, but not while it is invalid', async ({
+	page
+}) => {
+	await openLaunch(page);
+	await custom(page).click();
+	await itemCount(page).fill('10');
+	await duration(page).fill('abc');
+	await page.keyboard.press('Enter');
+	await expect(page.getByRole('heading', { name: 'Lancer un essai de Numbers' })).toBeVisible();
+	await expect(page.getByText(/^Groupe \d+ sur \d+$/)).toHaveCount(0);
+	expect(new URL(page.url()).pathname).toBe('/train/numbers');
+
+	await duration(page).fill('0:30');
+	await page.keyboard.press('Enter');
+
+	await expect(page.getByText(/^Groupe 1 sur \d+$/)).toBeVisible();
+});

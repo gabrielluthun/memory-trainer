@@ -1,6 +1,6 @@
 {
 	"name": "memory-trainer",
-	"version": "0.1.2",
+	"version": "0.2.0",
 	"private": true,
 	"type": "module",
 	"engines": {
@@ -15,6 +15,8 @@
 		"build": "vite build && node scripts/write-security-headers.ts",
 		"preview": "vite preview",
 		"prepare": "npm run i18n; svelte-kit sync || echo ''; git config core.hooksPath .githooks 2>/dev/null || true",
+		"import:cards": "node scripts/import-cards.ts",
+		"import:words": "node scripts/import-words.ts",
 		"i18n": "paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide --strategy custom-settings baseLocale",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
@@ -31,14 +33,14 @@
 		"db:status": "dbmate --migrations-table dbmate.schema_migrations status"
 	},
 	"devDependencies": {
-		"@electric-sql/pglite": "^0.5.17",
+		"@electric-sql/pglite": "^0.6.0",
 		"@eslint/js": "^10.0.1",
 		"@inlang/paraglide-js": "^3.2.2",
-		"@inlang/plugin-message-format": "^4.6.1",
+		"@inlang/plugin-message-format": "^4.6.2",
 		"@playwright/test": "^1.65.1",
 		"@sveltejs/adapter-static": "^4.0.1",
 		"@sveltejs/kit": "^3.2.0",
-		"@sveltejs/vite-plugin-svelte": "^7.3.1",
+		"@sveltejs/vite-plugin-svelte": "^7.3.2",
 		"@types/node": "^26",
 		"@vite-pwa/sveltekit": "^2.0.4",
 		"@vitest/coverage-v8": "^5.1.1",
@@ -52,14 +54,17 @@
 		"svelte": "^5.57.3",
 		"svelte-check": "^4.7.8",
 		"typescript": "^6.0.3",
-		"typescript-eslint": "^8.72.2",
+		"typescript-eslint": "^8.74.0",
 		"vite": "^8.3.8",
 		"vitest": "^5.1.1",
 		"wrangler": "^4.166.0"
 	},
+	"overrides": {
+		"ws": "8.23.1"
+	},
 	"dependencies": {
 		"@neondatabase/postgrest-js": "^0.2.0-beta",
-		"@neondatabase/serverless": "^1.2.0",
+		"@neondatabase/serverless": "^1.2.1",
 		"@teamhanko/hanko-elements": "^3.2.0",
 		"dexie": "^4.4.7"
 	}

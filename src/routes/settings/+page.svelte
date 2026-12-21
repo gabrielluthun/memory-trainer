@@ -1,34 +1,13 @@
 <script lang="ts">
 	import { getApp } from '#lib/app-container.ts';
 	import AppHeader from '#lib/presentation/components/app-header.svelte';
-	import PausePicker from '#lib/presentation/components/pause-picker.svelte';
-	import { patternSize, splitGroup } from '#lib/domain/navigation/display-pattern.ts';
 	import type { Language } from '#lib/domain/settings/settings.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { daysBetween, formatTrialDate } from '#lib/presentation/format.ts';
 
 	const app = getApp();
-	const sizes = [1, 2, 3, 4, 5];
 	let saved = $state(false);
-
-	// Display pattern: 1 to 3 subgroups of 1 to 5 digits (RG11, ADR 0027).
-	const pattern = $derived(app.settings.current.groupPatternFor('numbers'));
-	const sample = [4, 2, 7, 9, 1, 8, 3, 6, 0, 5, 2, 4, 7, 1, 9];
-	const preview = $derived(
-		splitGroup(sample.slice(0, patternSize(pattern)), pattern)
-			.map((subgroup) => subgroup.join(''))
-			.join(' ')
-	);
-
-	/** Sets subgroup `index` to `value`; an empty value removes it and the ones after. */
-	function changePattern(index: number, value: string) {
-		const next = pattern.slice(0, index);
-		if (value !== '') next.push(Number(value), ...pattern.slice(index + 1));
-		void save(() => app.settings.setGroupPattern('numbers', next));
-	}
-
-	const pauses = $derived(app.settings.current.pausesFor('numbers'));
 
 	// Interface language (US19, mock-up 10): each name in its own language, for screen readers.
 	const language = $derived(app.settings.current.interfaceLanguage);
@@ -89,50 +68,6 @@
 						{option.short}
 					</button>
 				{/each}
-			</div>
-		</div>
-
-		<div class="row">
-			<div>
-				<span id="pattern-title" class="title">{m.settings_pattern()}</span>
-				<p class="hint">{m.settings_pattern_hint()}</p>
-			</div>
-			<div class="pattern" role="group" aria-labelledby="pattern-title">
-				{#each [0, 1, 2] as index (index)}
-					<select
-						aria-label={m.settings_pattern_group({ number: index + 1 })}
-						value={pattern[index] ?? ''}
-						disabled={index > pattern.length}
-						onchange={(event) => changePattern(index, event.currentTarget.value)}
-					>
-						{#if index > 0}<option value="">—</option>{/if}
-						{#each sizes as size (size)}
-							<option value={size}>{size}</option>
-						{/each}
-					</select>
-				{/each}
-				<output class="preview" aria-label={m.settings_preview()}>{preview}</output>
-			</div>
-		</div>
-
-		<div class="row pauses">
-			<div>
-				<span class="title">{m.settings_pauses()}</span>
-				<p class="hint">{m.settings_pauses_hint()}</p>
-			</div>
-			<div class="pickers">
-				<PausePicker
-					label={m.settings_pause_before_memorization()}
-					valueMs={pauses.beforeMemorizationMs}
-					onchange={(ms: number) =>
-						save(() => app.settings.setPauses('numbers', { ...pauses, beforeMemorizationMs: ms }))}
-				/>
-				<PausePicker
-					label={m.settings_pause_before_recall()}
-					valueMs={pauses.beforeRecallMs}
-					onchange={(ms: number) =>
-						save(() => app.settings.setPauses('numbers', { ...pauses, beforeRecallMs: ms }))}
-				/>
 			</div>
 		</div>
 	</div>
@@ -207,14 +142,6 @@
 	.row + .row {
 		border-top: 1px solid var(--line);
 	}
-	.pauses {
-		flex-direction: column;
-		align-items: stretch;
-	}
-	.pickers {
-		display: grid;
-		gap: 1.5rem;
-	}
 	.title {
 		display: block;
 		font-weight: 700;
@@ -248,36 +175,6 @@
 		background: var(--sheet);
 		color: var(--ink);
 		box-shadow: var(--shadow);
-	}
-	.pattern {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.6rem;
-	}
-	.preview {
-		min-width: 8rem;
-		margin-left: 0.75rem;
-		font-family: var(--font-digits);
-		font-weight: 700;
-		font-size: 1.6rem;
-		white-space: pre;
-	}
-	select:disabled {
-		opacity: 0.45;
-	}
-	select {
-		min-width: 4.5rem;
-		min-height: 3.5rem;
-		padding: 0 1rem;
-		border: 1.5px solid var(--line);
-		border-radius: var(--radius);
-		background: var(--sheet);
-		color: var(--ink);
-		font: inherit;
-		font-family: var(--font-digits);
-		font-size: 1.3rem;
-		text-align: center;
 	}
 	.status {
 		min-height: 1.5rem;

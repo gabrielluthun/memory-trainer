@@ -35,9 +35,41 @@ describe('settingsPayload — what save_settings receives (ADR 0012, ADR 0028)',
 				pause_before_recall_s: 20,
 				launch_mode: 'custom',
 				custom_item_count: 40,
-				custom_memorization_s: 30
+				custom_memorization_s: 30,
+				content_language: null
 			}
 		]);
+	});
+
+	it('RG05 — carries the language of Words, and none for the other disciplines', () => {
+		const standard = new NumbersDiscipline().standardFormat();
+		const settings = Settings.defaults().withLaunch(
+			'words',
+			{ mode: 'standard', custom: standard, contentLanguage: 'en' },
+			at
+		);
+		const named = (name: 'numbers' | 'cards' | 'words') => ({
+			name,
+			standardFormat: () => standard
+		});
+
+		const payload = settingsPayload(settings, [named('numbers'), named('cards'), named('words')]);
+
+		expect(payload.disciplines.map((d) => [d.discipline, d.content_language])).toEqual([
+			['numbers', null],
+			['cards', null],
+			['words', 'en']
+		]);
+	});
+
+	it('RG05 — Words without a chosen language is sent in French, the default', () => {
+		const standard = new NumbersDiscipline().standardFormat();
+
+		const [words] = settingsPayload(Settings.defaults(), [
+			{ name: 'words', standardFormat: () => standard }
+		]).disciplines;
+
+		expect(words.content_language).toBe('fr');
 	});
 
 	it('RG15 — before any custom trial, the custom settings are the standard format', () => {
@@ -65,7 +97,8 @@ describe('settingsFromApi — settings read from the Data API (ADR 0012)', () =>
 				pause_before_recall_s: 10,
 				launch_mode: 'custom',
 				custom_item_count: 40,
-				custom_memorization_s: 30
+				custom_memorization_s: 30,
+				content_language: null
 			}
 		]
 	};
@@ -120,5 +153,53 @@ describe('settingsFromApi — settings read from the Data API (ADR 0012)', () =>
 
 		expect(settings?.groupPatternFor('numbers')).toEqual([2]);
 		expect(settings?.pausesFor('numbers').beforeMemorizationMs).toBe(0);
+	});
+
+	const cardsRow = {
+		discipline: 'cards',
+		group_pattern: [2],
+		pause_before_memorization_s: 5,
+		pause_before_recall_s: 10,
+		launch_mode: 'custom',
+		custom_item_count: 20,
+		custom_memorization_s: 30,
+		content_language: null
+	};
+	const standard = new NumbersDiscipline().standardFormat();
+
+	it('settings from the base — the pattern, pauses and launch of Cards are read next to those of Numbers', () => {
+		const numbers = { ...row.discipline_settings[0], group_pattern: [2, 2] };
+		const settings = settingsFromApi({ ...row, discipline_settings: [numbers, cardsRow] });
+
+		expect(settings?.groupPatternFor('cards')).toEqual([2]);
+		expect(settings?.groupPatternFor('numbers')).toEqual([2, 2]);
+		expect(settings?.pausesFor('cards')).toEqual({
+			beforeMemorizationMs: 5_000,
+			beforeRecallMs: 10_000
+		});
+		expect(settings?.launchFor('cards', standard)).toEqual({
+			mode: 'custom',
+			custom: { itemCount: 20, memorizationMs: 30_000 }
+		});
+	});
+
+	it('settings from the base — the language of Words is read', () => {
+		const words = { ...cardsRow, discipline: 'words', content_language: 'en' };
+		const settings = settingsFromApi({ ...row, discipline_settings: [words] });
+
+		expect(settings?.launchFor('words', standard).contentLanguage).toBe('en');
+	});
+
+	it('settings from the base — an unknown discipline is ignored', () => {
+		const names = { ...cardsRow, discipline: 'names' };
+		const settings = settingsFromApi({ ...row, discipline_settings: [names] });
+
+		expect(settings).not.toBeNull();
+		for (const name of ['numbers', 'cards', 'images', 'words'] as const) {
+			expect(settings?.pausesFor(name).beforeMemorizationMs).toBe(0);
+			expect(settings?.launchFor(name, standard).mode).toBe('standard');
+		}
+		expect(settings?.toData().pauses).toEqual({});
+		expect(settings?.toData().launches).toEqual({});
 	});
 });

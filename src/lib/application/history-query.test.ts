@@ -11,6 +11,7 @@ const summary = (id: string, mode: 'standard' | 'custom'): TrialSummary => ({
 	itemCount: 80,
 	score: 70,
 	memorizationMs: 50_000,
+	recallMs: 120_000,
 	rejected: false
 });
 

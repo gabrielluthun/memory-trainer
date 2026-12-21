@@ -17,11 +17,18 @@ export const CUSTOM_LIMITS = {
 const RECALL_MS = 240_000;
 
 export const Format = {
-	/** A custom format (RG15): items and memorization time chosen, 4 minutes of recall. */
-	custom(itemCount: number, memorizationMs: number): Format {
-		const { minItems, maxItems, minMemorizationMs, maxMemorizationMs } = CUSTOM_LIMITS;
+	/**
+	 * A custom format (RG15): items and memorization time chosen, 4 minutes of recall.
+	 * `maxItems` is the limit of the discipline: 500 by default, 52 for Cards.
+	 */
+	custom(
+		itemCount: number,
+		memorizationMs: number,
+		maxItems: number = CUSTOM_LIMITS.maxItems
+	): Format {
+		const { minItems, minMemorizationMs, maxMemorizationMs } = CUSTOM_LIMITS;
 		if (!Number.isInteger(itemCount) || itemCount < minItems || itemCount > maxItems) {
-			throw new RangeError(`A custom trial has 1 to 500 items, got ${itemCount}`);
+			throw new RangeError(`A custom trial has 1 to ${maxItems} items, got ${itemCount}`);
 		}
 		if (
 			!Number.isInteger(memorizationMs / 1_000) ||

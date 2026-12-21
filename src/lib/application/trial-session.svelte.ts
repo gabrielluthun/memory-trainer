@@ -1,9 +1,12 @@
-import type { Digit, NumbersDiscipline } from '../domain/disciplines/numbers';
-import type { DisciplineName } from '../domain/disciplines/discipline';
+import type { Digit } from '../domain/disciplines/numbers';
+import type { Discipline, DisciplineName } from '../domain/disciplines/discipline';
 import { Format } from '../domain/format';
 import type { DisplayPattern } from '../domain/navigation/display-pattern';
 import type { RandomSource } from '../domain/random';
-import type { SequenceRecall } from '../domain/recall/sequence-recall';
+import { PlacementRecall } from '../domain/recall/placement-recall';
+import type { PositionedRecall } from '../domain/recall/recall-input';
+import { SequenceRecall } from '../domain/recall/sequence-recall';
+import { TextRecall } from '../domain/recall/text-recall';
 import type { LaunchSettings, Settings } from '../domain/settings/settings';
 import type { MonotonicClock } from '../domain/timing/timing';
 import {
@@ -15,10 +18,11 @@ import {
 	type PendingDecision,
 	type RecallingTrial
 } from '../domain/trial/trial';
+import type { DisciplineCatalog } from './discipline-catalog';
 import type { Cancel, IdGenerator, Scheduler, TrialRepository, WallClock } from './ports';
 
 export interface TrialSessionDependencies {
-	discipline: NumbersDiscipline;
+	catalog: DisciplineCatalog;
 	clock: MonotonicClock;
 	wallClock: WallClock;
 	random: RandomSource;
@@ -40,15 +44,18 @@ export interface TrialSessionDependencies {
 }
 
 export type TrialPhase =
-	| PausedBeforeMemorization
-	| MemorizingTrial
-	| PausedBeforeRecall
-	| RecallingTrial
-	| PendingDecision
-	| CompletedTrial;
+	| PausedBeforeMemorization<unknown, unknown>
+	| MemorizingTrial<unknown, unknown>
+	| PausedBeforeRecall<unknown, unknown>
+	| RecallingTrial<unknown, unknown>
+	| PendingDecision<unknown, unknown>
+	| CompletedTrial<unknown, unknown>;
 
 /** The phases saved on the device while they run (SEQ02). */
-type OngoingPhase = MemorizingTrial | PausedBeforeRecall | RecallingTrial;
+type OngoingPhase =
+	| MemorizingTrial<unknown, unknown>
+	| PausedBeforeRecall<unknown, unknown>
+	| RecallingTrial<unknown, unknown>;
 
 /** The ongoing trial is saved every 2 s: at most 2 s lost after an interruption (SEQ02). */
 const SAVE_INTERVAL_MS = 2_000;
@@ -64,14 +71,16 @@ export type AbandonChoice = 'keep-out-of-stats' | 'count-as-is' | 'discard';
  */
 export class TrialSession {
 	current = $state<TrialPhase | null>(null);
-	answers = $state<(Digit | null)[]>([]);
+	answers = $state<unknown[]>([]);
+	/** The cards still to place on a placement recall, null where already placed. */
+	reserve = $state<unknown[]>([]);
 	selected = $state(0);
 	memorizationMs = $state<number | null>(null);
 	/** Display pattern of the trial in progress, fixed at launch (RG11). */
 	displayPattern = $state<DisplayPattern>([2]);
 	groupIndex = $state(0);
 	groupCount = $state(0);
-	group = $state<Digit[]>([]);
+	group = $state<unknown[]>([]);
 
 	#cancelPending: Cancel | null = null;
 	#cancelSaves: Cancel | null = null;
@@ -86,18 +95,27 @@ export class TrialSession {
 	constructor(private readonly deps: TrialSessionDependencies) {}
 
 	/**
-	 * US01, US09: a standard or custom trial. Without a choice, the last pauses and launch
+	 * US01, US09: a standard or custom trial of the named discipline, which must be playable.
+	 * Without a choice, the last pauses and launch
 	 * settings of the discipline are used (RG25, US09 CA4). Custom settings out of bounds are
 	 * refused before anything starts (RG15).
 	 */
-	start(options: { pauses?: PreparationPauses; launch?: LaunchSettings } = {}): void {
-		const { discipline, random, ids, wallClock, clock } = this.deps;
+	launch(
+		name: DisciplineName,
+		options: { pauses?: PreparationPauses; launch?: LaunchSettings } = {}
+	): void {
+		const { random, ids, wallClock, clock } = this.deps;
+		const discipline = this.#discipline(name);
 		const current = this.deps.settings.current;
 		const standard = discipline.standardFormat();
 		const launch = options.launch ?? current.launchFor(discipline.name, standard);
 		const format =
 			launch.mode === 'custom'
-				? Format.custom(launch.custom.itemCount, launch.custom.memorizationMs)
+				? Format.custom(
+						launch.custom.itemCount,
+						launch.custom.memorizationMs,
+						discipline.maxCustomItems
+					)
 				: standard;
 		this.#stopSaving();
 		this.displayPattern = current.groupPatternFor(discipline.name);
@@ -114,6 +132,8 @@ export class TrialSession {
 				format,
 				pauses,
 				displayPattern: this.displayPattern,
+				// Words are in French only: no choice of language, whatever the settings hold.
+				contentLanguage: discipline.name === 'words' ? 'fr' : null,
 				items: discipline.draw(format.itemCount, random),
 				startedAt: wallClock.now()
 			},
@@ -226,12 +246,37 @@ export class TrialSession {
 	}
 
 	type(digit: Digit): void {
-		this.#editRecall((recall) => recall.type(digit));
+		this.#editSequence((recall) => recall.type(digit));
+	}
+
+	/** Puts a card in the selected cell of a placement recall (Cards). */
+	place(item: unknown): void {
+		this.#editPlacement((recall) => recall.place(item));
+	}
+
+	/** Takes the card of a cell back to the reserve (Cards). */
+	sendBack(index: number): void {
+		this.#editPlacement((recall) => recall.sendBack(index));
+	}
+
+	/** Replaces the text of the selected cell of a text recall (Words). */
+	write(text: string): void {
+		this.#editText((recall) => recall.write(text));
+	}
+
+	/** Enter or ↓ on a text recall: the next cell (Words). */
+	nextCell(): void {
+		this.#editText((recall) => recall.next());
+	}
+
+	/** ↑ on a text recall: the previous cell (Words). */
+	previousCell(): void {
+		this.#editText((recall) => recall.previous());
 	}
 
 	/** Click or tap on a recall cell (RG10). */
 	select(index: number): void {
-		this.#editRecall((recall) => recall.select(index));
+		this.#editPositioned((recall) => recall.select(index));
 	}
 
 	/** Arrow keys on the recall grid; the selection stays inside the grid (RG10). */
@@ -239,28 +284,38 @@ export class TrialSession {
 		const recalling = this.current;
 		if (recalling?.phase !== 'recalling') return;
 		const last = recalling.items.length - 1;
-		recalling.recall.select(Math.min(last, Math.max(0, recalling.recall.selected + delta)));
+		const recall = this.#positionedRecall(recalling);
+		recall.select(Math.min(last, Math.max(0, recall.selected + delta)));
 		this.#syncRecall(recalling);
 	}
 
 	/** Backspace: erases the selected cell if filled, otherwise the one on its left (RG10, US08). */
 	backspace(): void {
-		this.#editRecall((recall) => recall.backspace());
+		this.#editSequence((recall) => recall.backspace());
 	}
 
 	/** + : inserts a blank cell at the selection (US08 CA2). */
 	insert(): void {
-		this.#editRecall((recall) => recall.insert());
+		this.#editPositioned((recall) => recall.insert());
 	}
 
 	/** − : removes the selected cell (US08 CA2). */
 	remove(): void {
-		this.#editRecall((recall) => recall.remove());
+		this.#editPositioned((recall) => recall.remove());
 	}
 
-	/** Format of a standard trial, shown on the launch screen (RG01). */
-	get standardFormat(): Format {
-		return this.deps.discipline.standardFormat();
+	/** Format of a standard trial of the discipline, shown on the launch screen (RG01). */
+	standardFormatOf(name: DisciplineName): Format {
+		return this.#discipline(name).standardFormat();
+	}
+
+	/** Most items of a custom trial of the discipline: 500 for Numbers, 52 for Cards, 200 for Words (RG15). */
+	maxCustomItemsOf(name: DisciplineName): number {
+		return this.#discipline(name).maxCustomItems;
+	}
+
+	#discipline(name: DisciplineName): Discipline<unknown, unknown> {
+		return this.deps.catalog.get(name);
 	}
 
 	/**
@@ -355,22 +410,81 @@ export class TrialSession {
 		this.#cancelPending = this.deps.scheduler.after(delayMs, task);
 	}
 
-	#syncNavigation(memorizing: MemorizingTrial): void {
+	#syncNavigation(memorizing: MemorizingTrial<unknown, unknown>): void {
 		this.groupIndex = memorizing.navigation.current;
 		this.groupCount = memorizing.navigation.groupCount;
 		this.group = memorizing.currentGroup();
 	}
 
 	/** Applies a gesture to the recall grid, only during the recall, then refreshes the screen. */
-	#editRecall(edit: (recall: SequenceRecall) => void): void {
+	#edit<Recall>(
+		access: (recalling: RecallingTrial<unknown, unknown>) => Recall,
+		change: (recall: Recall) => void
+	): void {
 		const recalling = this.current;
 		if (recalling?.phase !== 'recalling') return;
-		edit(recalling.recall);
+		change(access(recalling));
 		this.#syncRecall(recalling);
 	}
 
-	#syncRecall(recalling: RecallingTrial): void {
+	#editPositioned(change: (recall: PositionedRecall<unknown>) => void): void {
+		this.#edit((recalling) => this.#positionedRecall(recalling), change);
+	}
+
+	#editSequence(change: (recall: SequenceRecall) => void): void {
+		this.#edit((recalling) => this.#sequenceRecall(recalling), change);
+	}
+
+	#editText(change: (recall: TextRecall) => void): void {
+		this.#edit((recalling) => this.#textRecall(recalling), change);
+	}
+
+	#editPlacement(change: (recall: PlacementRecall<unknown>) => void): void {
+		this.#edit((recalling) => this.#placementRecall(recalling), change);
+	}
+
+	/** The recall of any discipline whose cells are selected by position (Numbers, Cards, Words). */
+	#positionedRecall(recalling: RecallingTrial<unknown, unknown>): PositionedRecall<unknown> {
+		const recall = recalling.recall;
+		if (
+			!(recall instanceof SequenceRecall) &&
+			!(recall instanceof PlacementRecall) &&
+			!(recall instanceof TextRecall)
+		) {
+			throw new Error(
+				`The ${recalling.disciplineName} recall is not a sequence recall, a placement recall nor a text recall`
+			);
+		}
+		return recall as PositionedRecall<unknown>;
+	}
+
+	/** The grid of a sequence discipline (Numbers): digits typed one after the other. */
+	#sequenceRecall(recalling: RecallingTrial<unknown, unknown>): SequenceRecall {
+		if (!(recalling.recall instanceof SequenceRecall)) {
+			throw new Error(`The ${recalling.disciplineName} recall is not a sequence recall`);
+		}
+		return recalling.recall;
+	}
+
+	/** The grid of a placement discipline (Cards): items taken from a reserve. */
+	#placementRecall(recalling: RecallingTrial<unknown, unknown>): PlacementRecall<unknown> {
+		if (!(recalling.recall instanceof PlacementRecall)) {
+			throw new Error(`The ${recalling.disciplineName} recall is not a placement recall`);
+		}
+		return recalling.recall;
+	}
+
+	/** The grid of a text discipline (Words): a word typed in each cell. */
+	#textRecall(recalling: RecallingTrial<unknown, unknown>): TextRecall {
+		if (!(recalling.recall instanceof TextRecall)) {
+			throw new Error(`The ${recalling.disciplineName} recall is not a text recall`);
+		}
+		return recalling.recall;
+	}
+
+	#syncRecall(recalling: RecallingTrial<unknown, unknown>): void {
 		this.answers = recalling.recall.answers();
-		this.selected = recalling.recall.selected;
+		this.selected = this.#positionedRecall(recalling).selected;
+		this.reserve = recalling.recall instanceof PlacementRecall ? recalling.recall.available() : [];
 	}
 }

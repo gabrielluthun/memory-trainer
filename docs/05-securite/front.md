@@ -9,12 +9,15 @@ Amont : [surface d'attaque](surface-attaque.md), [défense en profondeur](defens
 - **Les scripts ne viennent que de l'application** ; les styles en ligne sont autorisés (décision ci-dessous).
 - **Aucun texte n'est inséré comme du HTML** : Svelte échappe tout par défaut, et le lint interdit `{@html}` (ES12).
 - **Les données de l'appareil ne sont pas chiffrées** : elles sont peu sensibles, et protégées par le verrouillage de l'appareil (MEN12, risque accepté). Le stockage du jeton de session est traité en [sécurité du back](back.md).
+- **Lot 2** : les contenus venus de sites tiers sont contrôlés à l'import. Les SVG des cartes sont nettoyés, les images réencodées, le manifeste borné (section 8). La CSP ne change pas.
 
 ## Décision prise 
 
 | Décision | Choix du développeur | Exigences |
 |---|---|---|
 | **Styles en ligne dans la CSP** | **Autorisés** : les attributs `style` sont permis, pour que Svelte s'utilise normalement (positions du carrousel, transitions). Les scripts restent limités à ceux de l'application. | ES13 |
+| **SVG des cartes** (lot 2) | **Gardés et nettoyés à l'import**, affichés par `<img>` (section 8) | ES12, ES13 |
+| **Outil d'import des contenus** (lot 2) | **Scripts Node avec sharp**, en dépendance de développement (section 6) | ES14 |
 
 ## 1. En-têtes de sécurité
 
@@ -58,6 +61,8 @@ L'application est publiée sur un sous-domaine `pages.dev`, gratuit (ENF06). Le 
 | `{@html}` **interdit**                      | Règle de lint `svelte/no-at-html-tags`, en erreur dans la CI                                                      | ES12       |
 | **Pas de code construit à partir de texte** | Ni `eval`, ni `new Function`, ni gestionnaire d'événement écrit dans une chaîne ; la CSP le bloque de toute façon | ES12, ES13 |
 | **Contenus importés**                       | Les listes de mots et de prénoms (lots 2 et 3) sont traitées comme du texte, jamais comme du HTML                 | ES12       |
+| **Manifeste des images** (lot 2)            | Auteurs, titres et sources viennent de sites tiers : affichés comme du texte ; un lien de source n'est accepté qu'en `https:` | ES12       |
+| **SVG des cartes** (lot 2)                  | Nettoyés à l'import (section 8), affichés uniquement par `<img>`, qui n'exécute jamais de script                  | ES12, ES13 |
 
 Test prévu par ES12 : un texte contenant `<script>` s'affiche tel quel.
 
@@ -67,7 +72,8 @@ Test prévu par ES12 : un texte contenant `<script>` s'affiche tel quel.
 |---|---|---|---|
 | **IndexedDB** (Dexie.js) | Essais, paramètres, file d'envoi, essai en cours, repère de réception | Faible | Isolé par le navigateur (une seule origine) ; verrouillage de l'appareil |
 | **localStorage** | Langue de l'interface, copie des paramètres lue au démarrage ([ADR 0029](../04-specifications/adr/0029-langue-reactive.md)) | Aucun | Isolé par le navigateur ; les paramètres restent la référence |
-| **Cache du service worker** | Fichiers de l'application et polices | Aucun | Uniquement les fichiers de l'application ; **jamais les réponses de la Data API** |
+| **Cache du service worker** | Fichiers de l'application et polices ; au lot 2, cartes, listes de mots, illustrations et manifeste | Aucun | Uniquement des fichiers publics du site ; **jamais les réponses de la Data API** |
+| **Cache Storage de l'application** (lot 2) | Le lot de 600 images de l'appareil ([ADR 0034](../04-specifications/adr/0034-contenus-statiques-et-lot-d-images.md)) | Aucun | Images publiques, téléchargées depuis le site seulement ; affichées par une adresse `blob:`, déjà permise par la CSP |
 | **Jeton de session** | Jeton Hanko | Moyen | Traité en [sécurité du back](back.md) |
 
 Les données de l'appareil ne sont pas chiffrées : elles sont peu sensibles, et un appareil perdu est un risque faible, accepté (MEN12). La déconnexion ne vide pas la base locale : l'application reste utilisable hors ligne avec les essais déjà enregistrés.
@@ -87,14 +93,33 @@ Les données de l'appareil ne sont pas chiffrées : elles sont peu sensibles, et
 | **Audit** | `npm audit` dans la CI ; alertes de vulnérabilité de GitHub activées | ES14 |
 | **Peu de dépendances** | Celles du benchmark seulement ; chaque ajout est justifié | ES14, [surface d'attaque](surface-attaque.md) |
 | **Rien depuis un CDN** | Tout est inclus dans le build : aucun script ni police chargé d'un autre site | ES15 |
+| **sharp** (lot 2) | Dépendance de **développement** seulement, pour les scripts d'import des contenus : jamais incluse dans le build. Verrouillée et auditée comme les autres. Justification : conversion des 3 000 images en WebP et recadrage, dans le langage du projet, avec des scripts testés par Vitest | ES14 |
 
 ## 7. Service worker
 
 | Mesure | Pourquoi |
 |---|---|
-| Ne met en cache que les fichiers de l'application, listés au build | Aucune donnée ni aucun jeton dans son cache |
+| Ne met en cache que les fichiers de l'application, listés au build (au lot 2, avec les contenus de moins de 2 Mo, mais pas la banque d'images) | Aucune donnée ni aucun jeton dans son cache |
 | Servi depuis l'application, sur sa propre origine | Il ne peut pas être remplacé par un autre site (`worker-src 'self'`) |
 | Une nouvelle version n'est jamais appliquée pendant un essai ([séquences](../04-specifications/uml/sequences.md)) | Pas de rechargement au milieu d'un rappel |
+
+## 8. Contenus du lot 2
+
+Les contenus sont publics et identiques pour tous ([ADR 0033](../04-specifications/adr/0033-sources-des-contenus-lot-2.md), [ADR 0034](../04-specifications/adr/0034-contenus-statiques-et-lot-d-images.md)). Ils viennent de sites tiers : ils sont traités comme des données non sûres jusqu'à leur import.
+
+> Décision : les **SVG des cartes sont gardés, nettoyés à l'import**, plutôt que convertis en images WebP.
+
+| Contenu | Mesure à l'import | Contrôle |
+|---|---|---|
+| **SVG des cartes** | Seuls les éléments de dessin sont gardés : retrait des scripts, des attributs d'événement (`on…`), des liens (`href` hors du fichier), de `foreignObject`, des styles et images externes | Un test bloque tout SVG qui en contient encore |
+| **Banque d'images** | Réencodée en WebP par sharp : les données cachées du fichier d'origine (métadonnées, position GPS) ne passent pas | Le manifeste liste chaque fichier, et chaque fichier du dossier est dans le manifeste |
+| **Manifeste** | Champs bornés : identifiant (minuscules, chiffres, `-`), licence prise dans une liste fermée, lien de source en `https:` | Un test refuse un manifeste incomplet ou hors liste (LIC07) |
+| **Listes de mots** | Texte brut, une ligne par mot, 1 à 40 caractères, sans doublon | Un test vérifie les 1 000 mots de chaque langue |
+| **Illustrations** | PNG ou WebP réencodés, comme la banque | — |
+
+Les scripts d'import tournent sur le poste du développeur, jamais dans la mise en production. Ce qu'ils produisent est commité, puis vérifié par les tests à chaque push ([stratégie de tests](../06-qualite-deploiement/tests.md)).
+
+La CSP ne change pas au lot 2 : toutes les images viennent du site (`img-src 'self'`), ou du Cache Storage par une adresse `blob:`.
 
 ## Points ouverts
 

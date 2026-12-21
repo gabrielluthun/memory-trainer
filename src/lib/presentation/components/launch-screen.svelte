@@ -1,10 +1,13 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import { getApp } from '#lib/app-container.ts';
 	import { onMount } from 'svelte';
 	import AppHeader from '#lib/presentation/components/app-header.svelte';
+	import DisciplineSettings from '#lib/presentation/components/discipline-settings.svelte';
 	import PausePicker from '#lib/presentation/components/pause-picker.svelte';
+	import type { DisciplineName } from '#lib/domain/disciplines/discipline.ts';
 	import { CUSTOM_LIMITS } from '#lib/domain/format.ts';
 	import type { Mode } from '#lib/domain/trial/trial.ts';
 	import {
@@ -13,26 +16,40 @@
 		stepDown,
 		stepUp
 	} from '#lib/presentation/custom-duration.ts';
+	import { viewOf } from '#lib/presentation/discipline-views.ts';
 	import { formatCountdown } from '#lib/presentation/format.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
+	// The discipline is a playable one (+page.ts). SvelteKit reuses the page between two addresses
+	// of the same route, so the page mounts this screen again under a key: the name, the proposed
+	// settings and the mode asked in the address do not change during the life of the screen.
+	let { discipline }: { discipline: DisciplineName } = $props();
 	const app = getApp();
-	const standard = app.session.standardFormat;
+	// svelte-ignore state_referenced_locally
+	const standard = app.session.standardFormatOf(discipline);
+	// svelte-ignore state_referenced_locally
+	const maxItems = app.session.maxCustomItemsOf(discipline);
+	// svelte-ignore state_referenced_locally
+	const texts = viewOf(discipline).launch;
 	let starting = $state(false);
+	let startError = $state(false);
 
-	// The last pauses, mode and custom settings of Numbers are proposed (RG25, US09 CA4).
-	let pauses = $state(app.settings.current.pausesFor('numbers'));
+	// The last pauses, mode and custom settings last used are proposed for the discipline (RG25, US09 CA4).
+	// svelte-ignore state_referenced_locally
+	let pauses = $state(app.settings.current.pausesFor(discipline));
 	let mode = $state<Mode>('standard');
 	let itemCountText = $state('');
 	let durationText = $state('');
 	let changed = false;
 
 	function proposeLastLaunch() {
-		const launch = app.settings.current.launchFor('numbers', standard);
-		pauses = app.settings.current.pausesFor('numbers');
+		const launch = app.settings.current.launchFor(discipline, standard);
+		pauses = app.settings.current.pausesFor(discipline);
 		mode = launch.mode;
 		itemCountText = String(launch.custom.itemCount);
 		durationText = formatDurationField(launch.custom.memorizationMs / 1_000);
+		// "Mode personnalisé" on a card of the Disciplines page opens the launch in that mode.
+		if (page.url.searchParams.get('mode') === 'custom') mode = 'custom';
 	}
 	proposeLastLaunch();
 
@@ -42,6 +59,21 @@
 			if (!changed) proposeLastLaunch();
 		});
 	});
+
+	let settingsDialog: HTMLDialogElement | undefined = $state();
+	let settingsButton: HTMLButtonElement | undefined = $state();
+	// svelte-ignore state_referenced_locally
+	const disciplineName = discipline.charAt(0).toUpperCase() + discipline.slice(1);
+
+	function openSettings() {
+		settingsDialog?.showModal();
+	}
+
+	// Escape closes the dialog natively; the focus goes back to the button either way.
+	function closeSettings() {
+		settingsDialog?.close();
+		settingsButton?.focus();
+	}
 
 	function choosePauses(update: Partial<typeof pauses>) {
 		changed = true;
@@ -53,10 +85,10 @@
 		mode = chosen;
 	}
 
-	// Custom settings (RG15): 1 to 500 digits, 0:01 to 60:00, whole seconds.
+	// Custom settings (RG15): 1 to 500 digits (52 cards, 200 words), 0:01 to 60:00, whole seconds.
 	const itemCount = $derived.by(() => {
 		const count = /^\d{1,3}$/.test(itemCountText.trim()) ? Number(itemCountText) : NaN;
-		return count >= CUSTOM_LIMITS.minItems && count <= CUSTOM_LIMITS.maxItems ? count : null;
+		return count >= CUSTOM_LIMITS.minItems && count <= maxItems ? count : null;
 	});
 	const durationS = $derived(parseDurationField(durationText));
 	const customValid = $derived(itemCount !== null && durationS !== null);
@@ -84,7 +116,7 @@
 	);
 
 	// Derived: the texts are messages, so the plan follows the language too (ADR 0029).
-	const pauseHint = (ms: number) => (ms === 0 ? m.launch_no_pause() : m.launch_digits_hidden());
+	const pauseHint = (ms: number) => (ms === 0 ? m.launch_no_pause() : texts.hiddenInPlan());
 	const steps = $derived([
 		{
 			name: m.step_pause(),
@@ -103,7 +135,7 @@
 		},
 		{
 			name: m.step_recall(),
-			hint: m.launch_recall_in_order(),
+			hint: texts.recallInOrder(),
 			value: formatCountdown(format.recallMs)
 		}
 	]);
@@ -111,18 +143,39 @@
 	async function start() {
 		if (starting || !canStart) return;
 		starting = true;
-		await app.ready;
-		// In standard mode, the custom settings kept are the last valid ones (US09 CA4).
-		const last = app.settings.current.launchFor('numbers', standard).custom;
-		const custom = customValid
-			? { itemCount: itemCount ?? 0, memorizationMs: (durationS ?? 0) * 1_000 }
-			: last;
-		app.session.start({ pauses, launch: { mode, custom } });
-		await goto(resolve('/trial'));
+		startError = false;
+		try {
+			await app.ready;
+			// In standard mode, the custom settings kept are the last valid ones (US09 CA4). One
+			// received from another device may be out of the bounds: the launch then refuses it.
+			const last = app.settings.current.launchFor(discipline, standard).custom;
+			const custom = customValid
+				? { itemCount: itemCount ?? 0, memorizationMs: (durationS ?? 0) * 1_000 }
+				: last;
+			try {
+				app.session.launch(discipline, { pauses, launch: { mode, custom } });
+			} catch {
+				startError = true;
+				return;
+			}
+			await goto(resolve('/trial'));
+		} finally {
+			starting = false;
+		}
 	}
 
 	function onkeydown(event: KeyboardEvent) {
-		if (event.key === 'Enter' && !event.repeat) {
+		// Enter inside the settings dialog must not start the trial, nor on a control
+		// that has its own action (the Start button itself keeps starting it).
+		if (event.key !== 'Enter' || event.repeat || settingsDialog?.open) return;
+		const target = event.target instanceof Element ? event.target : null;
+		const control = target?.closest('button, a[href], select, textarea, input, summary');
+		// The text fields of the custom mode have no action of their own: Enter starts the trial.
+		const startsTrial =
+			!control ||
+			control.classList.contains('start') ||
+			(control instanceof HTMLInputElement && control.type === 'text');
+		if (startsTrial) {
 			event.preventDefault();
 			void start();
 		}
@@ -130,7 +183,7 @@
 </script>
 
 <svelte:head>
-	<title>{m.launch_title()} — memory-trainer</title>
+	<title>{m.launch_title({ discipline: disciplineName })} — memory-trainer</title>
 </svelte:head>
 
 <svelte:window {onkeydown} />
@@ -139,7 +192,37 @@
 
 <main class="launch">
 	<a class="back" href={resolve('/')}><span aria-hidden="true">‹</span> {m.home()}</a>
-	<h1>{m.launch_title()}</h1>
+	<h1>{m.launch_title({ discipline: disciplineName })}</h1>
+	<button
+		bind:this={settingsButton}
+		class="button button-secondary settings-button"
+		type="button"
+		aria-label={m.discipline_settings_title({ discipline: disciplineName })}
+		onclick={openSettings}
+	>
+		{m.launch_settings()}
+	</button>
+
+	<dialog
+		bind:this={settingsDialog}
+		aria-labelledby="discipline-settings-title"
+		onclose={() => settingsButton?.focus()}
+	>
+		<h2 id="discipline-settings-title">
+			{m.discipline_settings_title({ discipline: disciplineName })}
+		</h2>
+		<DisciplineSettings
+			{discipline}
+			{pauses}
+			onpauses={(next: typeof pauses) => {
+				changed = true;
+				pauses = next;
+			}}
+		/>
+		<button class="button button-secondary" type="button" onclick={closeSettings}>
+			{m.update_close()}
+		</button>
+	</dialog>
 
 	<div class="columns">
 		<section aria-labelledby="mode-title">
@@ -159,19 +242,21 @@
 			</div>
 			<p class="hint">
 				{#if mode === 'standard'}
-					{m.launch_standard_hint({
+					{texts.standardHint({
 						count: standard.itemCount,
 						memorization: standard.memorizationMs / 60_000,
 						recall: standard.recallMs / 60_000
 					})}
 				{:else}
-					{m.launch_custom_hint()}
+					{texts.customHint()}
 				{/if}
 			</p>
 
 			<fieldset class="custom" disabled={mode !== 'custom'} aria-label={m.launch_custom_settings()}>
 				<div class="field">
-					<label for="item-count">{m.launch_item_count()}</label>
+					<label for="item-count">
+						{texts.itemCountLabel()}
+					</label>
 					<input
 						id="item-count"
 						type="text"
@@ -184,7 +269,9 @@
 					/>
 				</div>
 				{#if mode === 'custom' && itemCount === null}
-					<p class="error" id="item-count-error">{m.launch_item_count_error()}</p>
+					<p class="error" id="item-count-error">
+						{texts.itemCountError(maxItems)}
+					</p>
 				{/if}
 				<div class="field">
 					<label for="duration">{m.launch_duration()}</label>
@@ -234,7 +321,7 @@
 					valueMs={pauses.beforeRecallMs}
 					onchange={(ms: number) => choosePauses({ beforeRecallMs: ms })}
 				/>
-				<p class="hint">{m.launch_last_settings_hint()}</p>
+				<p class="hint">{m.launch_last_settings_hint({ discipline: disciplineName })}</p>
 			</div>
 		</section>
 
@@ -262,6 +349,9 @@
 				<span aria-hidden="true">▶</span>
 				{m.launch_start()}
 			</button>
+			{#if startError}
+				<p class="error centered" role="alert">{m.launch_start_error()}</p>
+			{/if}
 			<p class="hint centered">{m.launch_enter_to_start()}</p>
 		</section>
 	</div>
@@ -272,13 +362,27 @@
 		max-width: 80rem;
 		padding: 2.5rem;
 	}
+	.settings-button {
+		margin-bottom: 2rem;
+	}
+	dialog {
+		width: min(42rem, calc(100% - 2rem));
+		padding: 1.5rem 2rem;
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+		background: var(--sheet);
+		color: var(--ink);
+	}
+	dialog::backdrop {
+		background: color-mix(in srgb, var(--ink) 45%, transparent);
+	}
 	.back {
 		color: var(--ink-muted);
 		text-decoration: none;
 		font-size: 1.1rem;
 	}
 	h1 {
-		margin: 2rem 0 2.5rem;
+		margin: 2rem 0 1.5rem;
 		font-size: 3rem;
 	}
 	.columns {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SeededRandomSource } from '../../../../tests/fakes/seeded-random-source';
 import { NumbersDiscipline } from './numbers';
+import { SequenceRecall } from '../recall/sequence-recall';
 import type { RandomSource } from '../random';
 
 /** Returns the given values in order: draws become hand-checkable. */
@@ -18,6 +19,10 @@ describe('NumbersDiscipline', () => {
 			memorizationMs: 60_000,
 			recallMs: 240_000
 		});
+	});
+
+	it('dictionnaire — a custom Numbers trial has up to 500 digits', () => {
+		expect(numbers.maxCustomItems).toBe(500);
 	});
 
 	it('RG02 — draws one digit per item from the random source', () => {
@@ -64,5 +69,12 @@ describe('NumbersDiscipline', () => {
 			false,
 			false
 		]);
+	});
+
+	it('NumbersDiscipline.createRecall returns a SequenceRecall of the item count', () => {
+		const recall = numbers.createRecall(5);
+
+		expect(recall).toBeInstanceOf(SequenceRecall);
+		expect(recall.answers()).toEqual([null, null, null, null, null]);
 	});
 });

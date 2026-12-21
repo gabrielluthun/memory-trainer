@@ -2,6 +2,7 @@
 docs/CHECKLIST.md
 docs/lexique.md
 docs/04-specifications/bdd/schema.sql
+docs/superpowers/plans
 
 # Dependencies
 node_modules

@@ -6,6 +6,8 @@
 	import AppHeader from '#lib/presentation/components/app-header.svelte';
 	import CorrectedCopy from '#lib/presentation/components/corrected-copy.svelte';
 	import TrialResult from '#lib/presentation/components/trial-result.svelte';
+	import { lookOf } from '#lib/presentation/disciplines.ts';
+	import { viewOf } from '#lib/presentation/discipline-views.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
 	/**
@@ -28,10 +30,12 @@
 </script>
 
 <svelte:head>
-	<title>{m.numbers_trial()} — memory-trainer</title>
+	<title>
+		{detail ? viewOf(detail.discipline).trialTitle() : m.numbers_trial()} — memory-trainer
+	</title>
 </svelte:head>
 
-<AppHeader />
+<AppHeader band={detail ? lookOf(detail.discipline).edge : undefined} />
 
 <main class="result">
 	{#if detail === null}
@@ -46,8 +50,9 @@
 			memorizationMs={detail.memorizationMs ?? 0}
 			recallMs={detail.recallMs ?? 0}
 			mode={detail.mode}
+			discipline={detail.discipline}
 		/>
-		<CorrectedCopy results={detail.results} pattern={[...pattern]} />
+		<CorrectedCopy results={detail.results} pattern={[...pattern]} discipline={detail.discipline} />
 	{:else if detail}
 		<!-- Kept out of the statistics: never scored, so there is no corrected copy (RG23). -->
 		<div class="missing">

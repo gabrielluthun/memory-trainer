@@ -58,6 +58,7 @@ flowchart LR
 | **File d'envoi** | Garde les essais à envoyer et les transmet au retour du réseau | Code maison, sur Dexie.js | RG22, ES06 |
 | **Connexion** | Passkeys, émission des jetons JWT | Hanko Cloud ([ADR 0003](adr/0003-connexion-hanko.md)) | ES01 à ES03 |
 | **Données de référence** | Copie de référence, synchronisée entre les appareils | Neon : PostgreSQL et Data API ([ADR 0002](adr/0002-backend-neon.md)) | EF21, ES04 à ES07 |
+| **Contenus** | Cartes, listes de mots, banque d'images et son manifeste, illustrations ; publics, identiques pour tous | Fichiers statiques du site ; images sous Git LFS ; lot de 600 images sur l'appareil ([ADR 0034](adr/0034-contenus-statiques-et-lot-d-images.md)) | ENF02, LIC07 |
 | **Hébergement** | Sert les fichiers de l'application et les en-têtes de sécurité | Cloudflare Pages ([ADR 0005](adr/0005-hebergement-cloudflare-pages.md)) | ES13 |
 | **Sauvegarde** | Exporte les données chaque jour, en JSON | Worker Cloudflare planifié et R2 ([ADR 0009](adr/0009-sauvegarde-cloudflare-worker-r2.md)) | ES17, ES18 |
 | **Repo et CI** | Code source, tests, déploiement, migrations | GitHub ; pipeline détaillé en Q3 | ES09, ES11, ES19 |
@@ -99,6 +100,7 @@ Le détail de chaque flux est dans les diagrammes de séquence (S5).
 | **Synchronisation** | À l'ouverture et au retour du réseau, la file envoie chaque essai à la Data API, avec son identifiant créé sur l'appareil. Un essai déjà reçu est ignoré. Les essais faits sur les autres appareils sont ensuite téléchargés. | RG22, ES06, EF21 |
 | **Connexion** | Passkey auprès de Hanko, qui renvoie un JWT. Chaque requête à la Data API porte ce JWT. Neon le vérifie avec les clés publiques de Hanko, puis les règles RLS filtrent les données du propriétaire. | ES02, ES04 |
 | **Sauvegarde** | Chaque jour, le Worker lit les données avec un rôle en lecture seule et les écrit en JSON dans R2. Les essais étant immuables, seuls les **nouveaux essais** sont exportés, plus un instantané des systèmes. | ES17, ES18 |
+| **Banque d'images** | L'application garde un lot de 600 images dans Cache Storage. Un essai Images y tire ses 30 images. Après chaque partie, en ligne, 30 images du lot sont remplacées au hasard. | ENF02, RG21 |
 | **Déploiement** | Une pull request vers `main` lance les tests. Une fois fusionnée, la CI applique les migrations sur Neon, après une sauvegarde, puis publie sur Cloudflare Pages. | ES19, Q3 |
 
 ## 5. Où sont appliquées les règles

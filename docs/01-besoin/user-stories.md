@@ -16,25 +16,29 @@ Couvre : EF01, EF08, EF10 · RG01, RG02, RG08, RG12, RG13, RG21
 
 ### US02 — S'entraîner à Cards
 Je veux mémoriser puis restituer l'ordre d'un jeu de cartes mélangé, afin de m'entraîner comme sur Memory League.
-Couvre : EF02, EF08, EF10 · RG01, RG03, RG08, RG12, RG13, RG21
+Couvre : EF02, EF08, EF10 · RG01, RG03, RG08, RG11, RG12, RG13, RG21
 - CA1 : un essai standard présente les 52 cartes d'un jeu, chacune une seule fois, dans un ordre aléatoire.
 - CA2 : au rappel, je reconstitue l'ordre en choisissant les cartes ; une carte déjà placée n'est plus proposée.
 - CA3 : le score vaut le nombre de cartes à la bonne position.
+- CA4 : par défaut, les cartes défilent trois par trois pendant la mémorisation ; le motif se règle dans les paramètres de l'épreuve (bouton « Paramètres » de son écran de lancement).
 
 ### US03 — S'entraîner à Images
 Je veux mémoriser une suite d'images puis la remettre dans l'ordre, afin de m'entraîner comme sur Memory League.
-Couvre : EF03, EF08, EF10 · RG01, RG04, RG08, RG12, RG13, RG21
+Couvre : EF03, EF08, EF10 · RG01, RG04, RG08, RG11, RG12, RG13, RG21
 - CA1 : un essai standard présente 30 images différentes, tirées au hasard.
 - CA2 : au rappel, les 30 images sont proposées dans le désordre et je les réordonne.
 - CA3 : le score vaut le nombre d'images à leur place d'origine.
 - CA4 : toutes les images sont chargées avant le début du chronomètre (ENF08).
+- CA5 : par défaut, les images défilent deux par deux pendant la mémorisation ; le motif se règle dans les paramètres de l'épreuve (bouton « Paramètres » de son écran de lancement).
 
 ### US04 — S'entraîner à Words
-Je veux mémoriser puis restituer une liste de mots dans la langue de mon choix, afin de m'entraîner comme sur Memory League.
-Couvre : EF04, EF08, EF10 · RG01, RG05, RG08, RG12, RG13, RG21
-- CA1 : avant l'essai, je choisis le français ou l'anglais ; l'essai présente 50 mots de cette langue, tous différents.
+Je veux mémoriser puis restituer une liste de mots en français, afin de m'entraîner comme sur Memory League.
+Couvre : EF04, EF08, EF10 · RG01, RG05, RG08, RG12, RG13, RG21, RG43, RG44
+- CA1 : l'essai présente 50 mots tirés de la liste officielle d'IAM, tous différents, sans deux mots identiques aux accents près.
 - CA2 : au rappel, je saisis les mots dans l'ordre.
 - CA3 : le score vaut le nombre de mots corrects à la bonne position.
+- CA4 : pendant la mémorisation, les 50 mots s'affichent en colonnes de 15 ; le mot courant est surligné, et → le fait avancer. Une grande boîte au-dessus des colonnes montre le groupe courant en très gros ; sur téléphone, seule la grande boîte est montrée.
+- CA5 : « foret » et « Forêt » sont comptés justes pour « forêt » ; « maizon » est compté faux pour « maison ».
 
 ### US05 — S'entraîner à Names
 Je veux associer des visages à des prénoms de la langue de mon choix, puis les retrouver, afin de m'entraîner comme sur Memory League.
@@ -134,7 +138,7 @@ Couvre : EF29 · RG17, RG36
 Je veux parcourir les éléments à mon rythme et passer au rappel dès que je suis prêt, afin que mon temps de mémorisation reflète ma vitesse réelle.
 Couvre : EF08 · RG08, RG09, RG11, RG13 · ENF01
 - CA1 : dans toutes les disciplines, → avance d'un groupe, ← recule d'un groupe, barre d'espace ou ↑ revient au début.
-- CA1bis : le motif d'affichage se règle dans les paramètres (ex. « 2 2 » ou « 2 3 » chiffres, « 2 » cartes) et s'applique aux essais suivants ; la grille de rappel suit le même découpage.
+- CA1bis : le motif d'affichage se règle dans les paramètres de l'épreuve (ex. « 2 2 » ou « 2 3 » chiffres, « 2 » cartes) et s'applique aux essais suivants ; la grille de rappel suit le même découpage.
 - CA2 : → deux fois rapidement à la fin des éléments, le bouton Finished ou la touche Entrée arrêtent le chronomètre et lancent le rappel.
 - CA3 : le temps enregistré est le temps réellement écoulé, mesuré à la milliseconde.
 - CA4 : à score égal, l'essai au temps le plus court est classé devant ; un score plus élevé l'emporte toujours (10 éléments en 60 s battent 9 en 30 s).

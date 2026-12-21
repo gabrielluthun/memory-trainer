@@ -52,6 +52,18 @@ SELECT
 			SELECT json_agg(n ORDER BY n.trial_id, n.position) FROM trial_items_numbers n
 			WHERE n.trial_id IN (SELECT trial_id FROM batch)
 		), '[]'),
+		'trial_items_cards', coalesce((
+			SELECT json_agg(c ORDER BY c.trial_id, c.position) FROM trial_items_cards c
+			WHERE c.trial_id IN (SELECT trial_id FROM batch)
+		), '[]'),
+		'trial_items_images', coalesce((
+			SELECT json_agg(m ORDER BY m.trial_id, m.position) FROM trial_items_images m
+			WHERE m.trial_id IN (SELECT trial_id FROM batch)
+		), '[]'),
+		'trial_items_words', coalesce((
+			SELECT json_agg(w ORDER BY w.trial_id, w.position) FROM trial_items_words w
+			WHERE w.trial_id IN (SELECT trial_id FROM batch)
+		), '[]'),
 		'accounts', coalesce((SELECT json_agg(a) FROM accounts a), '[]'),
 		'discipline_settings', coalesce((SELECT json_agg(d) FROM discipline_settings d), '[]'),
 		'disciplines', coalesce((SELECT json_agg(d) FROM disciplines d), '[]')

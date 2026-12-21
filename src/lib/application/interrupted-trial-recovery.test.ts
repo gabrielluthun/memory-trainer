@@ -1,16 +1,19 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { FakeMonotonicClock } from '../../../tests/fakes/fake-monotonic-clock';
 import { InMemoryTrialRepository } from '../../../tests/fakes/in-memory-trial-repository';
+import { CardsDiscipline } from '../domain/disciplines/cards';
 import { NumbersDiscipline } from '../domain/disciplines/numbers';
 import type { TrialSnapshot } from '../domain/trial/trial';
+import { DisciplineCatalog } from './discipline-catalog';
 import { InterruptedTrialRecovery } from './interrupted-trial-recovery';
 
-const interrupted: TrialSnapshot = {
+const interrupted: TrialSnapshot<unknown, unknown> = {
 	id: 'trial-1',
 	discipline: 'numbers',
 	mode: 'standard',
 	format: { itemCount: 3, memorizationMs: 60_000, recallMs: 240_000 },
 	displayPattern: [2],
+	contentLanguage: null,
 	items: [1, 2, 3],
 	startedAt: new Date('2026-11-23T21:14:00Z'),
 	phase: 'recalling',
@@ -25,9 +28,40 @@ let recovery: InterruptedTrialRecovery;
 beforeEach(() => {
 	repository = new InMemoryTrialRepository();
 	recovery = new InterruptedTrialRecovery({
-		discipline: new NumbersDiscipline(),
+		catalog: new DisciplineCatalog({
+			numbers: new NumbersDiscipline(),
+			cards: new CardsDiscipline()
+		}),
 		clock: new FakeMonotonicClock(),
 		repository
+	});
+});
+
+describe('InterruptedTrialRecovery — catalog', () => {
+	it('recovery rebuilds an interrupted trial with the discipline of its snapshot', async () => {
+		repository.snapshot = interrupted;
+
+		const pending = await recovery.check();
+
+		expect(pending?.disciplineName).toBe('numbers');
+	});
+
+	it('recovery rebuilds an interrupted Cards trial', async () => {
+		repository.snapshot = {
+			...interrupted,
+			discipline: 'cards',
+			displayPattern: [3],
+			items: ['AS', 'KH', 'TC'],
+			answers: ['AS', null, 'TC']
+		};
+
+		const pending = await recovery.check();
+
+		expect(pending).toMatchObject({
+			disciplineName: 'cards',
+			phase: 'pending-decision',
+			answers: ['AS', null, 'TC']
+		});
 	});
 });
 

@@ -1,6 +1,8 @@
 import type { Language } from '../domain/settings/settings';
+import type { DisciplineName } from '../domain/disciplines/discipline';
 import type { Mode, OngoingPhase } from '../domain/trial/trial';
 import { m } from '../paraglide/messages';
+import { lookOf } from './disciplines';
 import { daysBetween, formatTrialDate } from './format';
 
 type PartOfDay = 'night' | 'morning' | 'afternoon' | 'evening';
@@ -41,7 +43,7 @@ const phases: Record<OngoingPhase, typeof m.interrupted_phase_recalling> = {
  * (mock-up 09, CU06), in the device's time and the interface language (US19).
  */
 export function describeInterruptedTrial(
-	trial: { startedAt: Date; mode: Mode; stoppedIn: OngoingPhase },
+	trial: { startedAt: Date; mode: Mode; stoppedIn: OngoingPhase; discipline: DisciplineName },
 	now: Date,
 	language: Language
 ): { title: string; intro: string } {
@@ -62,6 +64,7 @@ export function describeInterruptedTrial(
 		title,
 		intro: m.interrupted_intro(
 			{
+				discipline: lookOf(trial.discipline).label,
 				mode: modes[trial.mode]({}, locale),
 				started,
 				time,
