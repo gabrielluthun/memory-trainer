@@ -10,6 +10,7 @@
 	import { m } from '../../paraglide/messages';
 	import { getLocale } from '../../paraglide/runtime';
 	import { cardIndex, cardLabel } from '../cards';
+	import { viewOf } from '../discipline-views';
 	import { rowMark, rowSizeFor, rowsOf } from '../grid-rows';
 	import CardFace from './card-face.svelte';
 
@@ -20,14 +21,14 @@
 	let {
 		results,
 		pattern,
-		discipline = 'numbers'
+		discipline
 	}: {
 		results: ItemResult<unknown, unknown>[];
 		pattern: DisplayPattern;
-		discipline?: DisciplineName;
+		discipline: DisciplineName;
 	} = $props();
 
-	const isCards = $derived(discipline === 'cards');
+	const isCards = $derived(viewOf(discipline).input === 'placement');
 	const language = $derived(getLocale() === 'fr' ? 'fr' : 'en');
 
 	let width = $state(1200);
