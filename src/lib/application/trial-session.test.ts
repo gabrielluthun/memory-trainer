@@ -938,3 +938,63 @@ describe('TrialSession — US09, custom mode', () => {
 		expect(session.current).toBeNull();
 	});
 });
+
+describe('TrialSession — focused training', () => {
+	const tensFocus = { kind: 'tens', from: 2, to: 4 } as const;
+
+	it('draws only the focus, and a focused trial is never saved nor stored', async () => {
+		let launchesSaved = 0;
+		const setLaunch = settings.setLaunch;
+		settings.setLaunch = (...args) => {
+			launchesSaved++;
+			return setLaunch.apply(settings, args);
+		};
+		session.launch('numbers', {
+			pauses: { beforeMemorizationMs: 0, beforeRecallMs: 0 },
+			launch: { mode: 'standard', custom: { itemCount: 80, memorizationMs: 60_000 } },
+			focus: tensFocus
+		});
+		scheduler.advance(0);
+		const items = (session.current?.items ?? []) as Digit[];
+		expect(items).toHaveLength(80);
+		for (let i = 0; i < items.length; i += 2) expect([2, 3, 4]).toContain(items[i]);
+
+		session.saveNow();
+		session.finishMemorization();
+		scheduler.advance(0);
+		session.type(items[0]);
+		await session.finishRecall();
+
+		expect(session.current?.phase).toBe('completed');
+		expect(repository.snapshot).toBeNull();
+		expect(repository.closed).toHaveLength(0);
+		expect(launchesSaved).toBe(0);
+	});
+
+	it('a normal trial after a focused one is stored again', async () => {
+		session.launch('numbers', { focus: tensFocus });
+		scheduler.advance(0);
+		session.finishMemorization();
+		scheduler.advance(0);
+		await session.finishRecall();
+
+		session.launch('numbers');
+		scheduler.advance(0);
+		session.finishMemorization();
+		scheduler.advance(0);
+		await session.finishRecall();
+
+		expect(repository.closed).toHaveLength(1);
+	});
+
+	it('the formats follow the focus: two suits make 26 cards', () => {
+		const suits = { kind: 'suits', suits: ['H', 'S'] } as const;
+		expect(session.standardFormatOf('cards', suits).itemCount).toBe(26);
+		expect(session.maxCustomItemsOf('cards', suits)).toBe(26);
+		expect(session.standardFormatOf('cards').itemCount).toBe(52);
+	});
+
+	it('refuses a focus the discipline does not offer', () => {
+		expect(() => session.launch('cards', { focus: tensFocus })).toThrow(RangeError);
+	});
+});
