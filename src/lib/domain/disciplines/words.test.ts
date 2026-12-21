@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SeededRandomSource } from '../../../../tests/fakes/seeded-random-source';
 import { TextRecall } from '../recall/text-recall';
-import { normalizeWord, WordsDiscipline } from './words';
+import { isExactWord, normalizeWord, WordsDiscipline } from './words';
 
 const POOL = [
 	'maison',
@@ -26,6 +26,18 @@ describe('normalizeWord', () => {
 	it('RG43 — keeps inner spaces and any other difference', () => {
 		expect(normalizeWord('pomme de terre')).toBe('pomme de terre');
 		expect(normalizeWord('maizon')).not.toBe(normalizeWord('maison'));
+	});
+});
+
+describe('isExactWord', () => {
+	it('RG43 — a word written as expected is exact, spaces at the edges ignored', () => {
+		expect(isExactWord('forêt', 'forêt')).toBe(true);
+		expect(isExactWord('  forêt  ', 'forêt')).toBe(true);
+	});
+
+	it('RG43 — a word right but for an accent or a capital is not exact', () => {
+		expect(isExactWord('Forêt', 'forêt')).toBe(false);
+		expect(isExactWord('foret', 'forêt')).toBe(false);
 	});
 });
 
