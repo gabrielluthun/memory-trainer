@@ -8,11 +8,15 @@
 	 * correction (RG12). Words are plain text: they are never read as markup.
 	 */
 	import type { ItemResult } from '../../domain/disciplines/discipline';
+	import { isExactWord } from '../../domain/disciplines/words';
 	import { m } from '../../paraglide/messages';
 	import { rowMark, rowsOf } from '../grid-rows';
 
 	const COLUMN_SIZE = 15;
-	/** Beyond this many letters, a phone shows one column instead of two, so no word is cut. */
+	/**
+	 * Beyond this many letters in any word of the trial, a phone shows one column instead of two,
+	 * so no word is cut. One rule for the whole trial: all the columns are laid out alike.
+	 */
 	const LONG_WORD = 11;
 
 	let { results }: { results: ItemResult<string, string>[] } = $props();
@@ -28,13 +32,13 @@
 
 	/** Right (RG43) but not written exactly as expected: an accent or a capital differs. */
 	const isApproximate = ({ correct, expected, answer }: ItemResult<string, string>) =>
-		correct && answer?.trim() !== expected;
+		correct && answer !== null && !isExactWord(answer, expected);
 
 	function label(result: ItemResult<string, string>): string {
 		const { position } = result;
 		const expected = result.expected;
 		if (result.answer === null) return m.words_copy_cell_blank({ position, expected });
-		const answer = result.answer;
+		const answer = result.answer.trim();
 		if (isApproximate(result)) return m.words_copy_cell_accent({ position, answer, expected });
 		if (result.correct) return m.words_copy_cell_right({ position, answer });
 		return m.words_copy_cell_wrong({ position, answer, expected });
@@ -77,7 +81,7 @@
 							<span class="number" aria-hidden="true">{result.position}</span>
 							<span class="text" aria-hidden="true">
 								{#if result.correct}
-									<span class="answer">{result.answer}</span>
+									<span class="answer">{result.answer?.trim()}</span>
 									{#if isApproximate(result)}
 										<span class="expected-small">≈ {result.expected}</span>
 									{/if}
@@ -231,11 +235,12 @@
 	.expected {
 		white-space: nowrap;
 	}
-	.line.blank {
-		width: fit-content;
-		max-width: 100%;
-		box-sizing: border-box;
+	/* The dotted frame is the one of the word itself, which can never go out of it. */
+	.line.blank .text {
+		min-width: auto;
+		padding: 0.05rem 0.6rem;
 		border: 1.5px dashed var(--correction);
+		border-radius: 0.5rem;
 		background: var(--correction-wash);
 	}
 	.mark {
@@ -271,6 +276,9 @@
 		}
 		.sheet.long .columns {
 			grid-template-columns: minmax(0, 1fr);
+		}
+		.sheet-head {
+			margin-bottom: 0.75rem;
 		}
 		.line {
 			gap: 0.5rem;
