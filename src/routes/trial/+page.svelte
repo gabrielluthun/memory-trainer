@@ -270,6 +270,7 @@
 			mode={trial.mode}
 			discipline={trial.discipline.name}
 			{correction}
+			countUp
 			focus={trial.discipline.focus ?? null}
 		/>
 		<CorrectedCopy
