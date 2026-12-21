@@ -45,9 +45,9 @@ test('Words is playable from the Disciplines page, without a language choice', a
 	await page.getByRole('button', { name: 'Commencer' }).click();
 
 	await expect(page).toHaveURL(/\/trial$/);
-	await expect(
-		page.getByText('Les mots sont cachés').or(page.getByText('Groupe 1 sur'))
-	).toBeVisible();
+	// The default pauses are 0 s: the memorization of Words starts at once, all words on screen.
+	await expect(page.getByText('Groupe 1 sur 50')).toBeVisible();
+	await expect(page.locator('.word-columns li')).toHaveCount(50);
 });
 
 test('/train/images goes back to the Disciplines page (not playable yet)', async ({ page }) => {
