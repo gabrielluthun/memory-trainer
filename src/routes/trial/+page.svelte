@@ -17,7 +17,6 @@
 	import PlayingCard from '#lib/presentation/components/playing-card.svelte';
 	import PlacementRecall from '#lib/presentation/components/placement-recall.svelte';
 	import { cardLabel } from '#lib/presentation/cards.ts';
-	import { lookOf } from '#lib/presentation/disciplines.ts';
 	import { viewOf } from '#lib/presentation/discipline-views.ts';
 	import TrialHeader from '#lib/presentation/components/trial-header.svelte';
 	import PauseCountdown from '#lib/presentation/components/pause-countdown.svelte';
@@ -239,7 +238,7 @@
 <svelte:window {onkeydown} />
 
 {#if trial?.phase === 'completed'}
-	<AppHeader band={lookOf(trial.discipline.name).edge} />
+	<AppHeader />
 	<main class="result">
 		<TrialResult
 			score={trial.score}
@@ -290,11 +289,7 @@
 		{/snippet}
 	</TrialHeader>
 
-	<main
-		class="trial"
-		class:text-recall={typesText && trial.phase === 'recalling'}
-		style:--disc={lookOf(trial.discipline.name).color}
-	>
+	<main class="trial" class:text-recall={typesText && trial.phase === 'recalling'}>
 		{#if trial.phase === 'memorizing'}
 			{#if placesItems}
 				<MemorizationCarousel
