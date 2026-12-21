@@ -59,6 +59,7 @@
 				<option value="all">{m.history_all_disciplines()}</option>
 				<option value="numbers">Numbers</option>
 				<option value="cards">Cards</option>
+				<option value="words">Words</option>
 			</select>
 			<select aria-label={m.history_mode()} bind:value={mode}>
 				<option value="all">{m.history_all_modes()}</option>
@@ -78,7 +79,6 @@
 						discipline: discipline === 'all' ? 'numbers' : discipline
 					})}
 				>
-					<span aria-hidden="true">▶</span>
 					{m.launch_trial()}
 				</a>
 			</div>
@@ -148,60 +148,60 @@
 	.history {
 		max-width: 110rem;
 		margin: 0 auto;
-		padding: 3rem 2.5rem;
+		padding: var(--s-7) var(--s-6);
 	}
 	.head {
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: space-between;
 		align-items: center;
-		gap: 1.5rem;
-		margin-bottom: 2rem;
+		gap: var(--s-4);
+		margin-bottom: var(--s-5);
 	}
 	h1 {
 		margin: 0;
-		font-size: 3rem;
+		font-size: var(--fs-display-m);
 	}
 	.filters {
 		display: flex;
-		gap: 1rem;
+		gap: var(--s-2);
 	}
 	.filters select {
-		min-height: 3.25rem;
-		padding: 0 1.25rem;
-		border: 1.5px solid var(--line);
-		border-radius: var(--radius-small);
-		background: var(--sheet);
-		color: var(--ink);
+		min-height: 2.75rem;
+		padding: 0 var(--s-4);
+		border: 1px solid var(--border-strong);
+		border-radius: var(--r-2);
+		background: var(--surface-raised);
+		color: var(--text-primary);
 		font: inherit;
-		font-weight: 700;
+		font-size: var(--fs-label);
+		font-weight: 550;
 	}
 	.empty {
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
-		gap: 1.25rem;
-		color: var(--ink-muted);
-		font-size: 1.2rem;
+		gap: var(--s-4);
+		color: var(--text-secondary);
 	}
 	.sheet {
-		padding: 0.5rem 1rem;
-		background: var(--sheet);
-		border: 1px solid var(--line);
-		border-radius: 1.25rem;
+		padding: var(--s-1) var(--s-4);
+		border-radius: var(--r-3);
+		background: var(--surface-elevated);
+		box-shadow: var(--elev-1);
 	}
 	.columns,
 	.trial {
 		display: grid;
 		grid-template-columns: 1.3fr 1.2fr 1.3fr 1.3fr 1fr 1fr 2rem;
 		align-items: center;
-		gap: 1rem;
-		padding: 1.1rem 1rem;
+		gap: var(--s-4);
+		padding: var(--s-3) var(--s-2);
 	}
 	.columns {
-		border-left: 0.35rem solid transparent;
-		color: var(--ink-muted);
-		font-weight: 700;
+		color: var(--text-muted);
+		font-size: var(--fs-caption);
+		font-weight: 600;
 	}
 	.trials {
 		margin: 0;
@@ -210,25 +210,26 @@
 	}
 	.trials li,
 	.columns {
-		border-bottom: 1px solid var(--line);
+		border-bottom: 1px solid var(--border-subtle);
 	}
 	.trials li:last-child {
 		border-bottom: none;
 	}
 	/* Events have no colour: a glyph and the name tell them apart. */
 	.trial {
-		color: var(--ink);
+		color: var(--text-primary);
 		text-decoration: none;
 	}
 	.trial:hover {
-		background: var(--paper);
+		background: var(--surface-sunken);
 	}
 	.date {
+		color: var(--text-secondary);
+		font-size: var(--fs-label);
 		font-variant-numeric: tabular-nums;
-		color: var(--ink-muted);
 	}
 	.date strong {
-		color: var(--ink);
+		color: var(--text-primary);
 	}
 	.discipline {
 		display: inline-flex;
@@ -248,9 +249,8 @@
 		font: normal 600 0.7rem var(--font-mono);
 	}
 	.badge.custom {
-		border-color: transparent;
-		background: color-mix(in srgb, var(--custom) 14%, transparent);
-		color: var(--custom);
+		border-color: var(--border-strong);
+		color: var(--text-primary);
 	}
 	.score {
 		display: flex;
@@ -258,68 +258,64 @@
 		gap: 0.35rem;
 	}
 	.points {
-		font-family: var(--font-digits);
-		font-weight: 700;
-		font-size: 1.3rem;
+		font-family: var(--font-mono);
+		font-weight: 500;
+		font-variant-numeric: tabular-nums;
 	}
 	.gauge {
 		width: 9rem;
 		max-width: 100%;
-		height: 0.3rem;
-		border-radius: 1rem;
-		background: var(--line);
+		height: 4px;
+		border-radius: 2px;
+		background: var(--surface-sunken);
 		overflow: hidden;
 	}
 	.gauge span {
 		display: block;
 		height: 100%;
-		background: var(--pen);
+		background: var(--text-primary);
 	}
 	.none {
-		color: var(--ink-muted);
+		color: var(--text-secondary);
 	}
 	.memorization {
-		color: var(--ink-muted);
-		font-family: var(--font-digits);
+		color: var(--text-secondary);
+		font-family: var(--font-mono);
+		font-variant-numeric: tabular-nums;
 	}
+	/* The status, as a small pill; a counted trial is said in green, the others are set apart. */
 	.status {
 		justify-self: start;
-		font-weight: 700;
+		padding: 0.1rem 0.6rem;
+		border-radius: var(--r-pill);
+		font-size: var(--fs-caption);
+		font-weight: 600;
 	}
 	.status-completed {
-		color: var(--right);
-	}
-	.status-abandoned,
-	.status-external_error,
-	.status-rejected {
-		padding: 0.15rem 0.6rem;
-		border-radius: 0.4rem;
-		font-size: 0.95rem;
+		background: var(--wash-correct);
+		color: var(--status-correct);
 	}
 	.status-abandoned {
-		border: 1.5px dashed var(--line);
-		color: var(--ink-muted);
+		border: 1px dashed var(--border-strong);
+		color: var(--text-secondary);
 	}
 	.status-external_error {
-		background: color-mix(in srgb, var(--waiting) 14%, transparent);
-		color: var(--waiting);
+		background: var(--wash-omitted);
+		color: var(--status-omitted);
 	}
 	.status-rejected {
-		background: var(--correction-wash);
-		color: var(--correction);
+		background: var(--wash-error);
+		color: var(--status-error);
 	}
 	.chevron {
-		color: var(--ink-muted);
+		color: var(--text-secondary);
 		font-size: 1.6rem;
 		justify-self: end;
 	}
 	/* Mock-up 08 on a phone: cards with the score first, the date under it. */
 	@media (max-width: 760px) {
 		.history {
-			padding: 1.5rem 1rem;
-		}
-		h1 {
-			font-size: 1.8rem;
+			padding: var(--s-5) var(--s-4);
 		}
 		.filters {
 			width: 100%;
@@ -329,7 +325,7 @@
 			min-width: 0;
 		}
 		.sheet {
-			padding: 0 1rem;
+			padding: 0 var(--s-3);
 		}
 		.columns,
 		.chevron,
