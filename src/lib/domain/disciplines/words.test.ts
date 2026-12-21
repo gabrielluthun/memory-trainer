@@ -60,6 +60,18 @@ describe('WordsDiscipline', () => {
 		expect(new Set(first.map(normalizeWord)).size).toBe(4);
 	});
 
+	it('RG05 — both words of a pair stay drawable, each in a different draw', () => {
+		const pair = new WordsDiscipline(['aine', 'ainé']);
+		const always = (value: number) => ({ nextInt: () => value });
+
+		const first = pair.draw(1, always(0));
+		const second = pair.draw(1, always(1));
+
+		expect([...first, ...second].sort()).toEqual(['aine', 'ainé']);
+		expect(pair.draw(1, new SeededRandomSource(1))).toHaveLength(1);
+		expect(() => pair.draw(2, always(0))).toThrow(RangeError);
+	});
+
 	it('RG21 — refuses a draw bigger than the distinct words of the pool', () => {
 		// 6 distinct normalized forms: maison, foret, chateau, chat, arbre, ete
 		expect(words.draw(6, new SeededRandomSource(1))).toHaveLength(6);
