@@ -7,6 +7,7 @@
 	import CorrectedCopy from '#lib/presentation/components/corrected-copy.svelte';
 	import TrialResult from '#lib/presentation/components/trial-result.svelte';
 	import { lookOf } from '#lib/presentation/disciplines.ts';
+	import { viewOf } from '#lib/presentation/discipline-views.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
 	/**
@@ -30,7 +31,7 @@
 
 <svelte:head>
 	<title>
-		{detail?.discipline === 'cards' ? m.cards_trial() : m.numbers_trial()} — memory-trainer
+		{detail ? viewOf(detail.discipline).trialTitle() : m.numbers_trial()} — memory-trainer
 	</title>
 </svelte:head>
 
