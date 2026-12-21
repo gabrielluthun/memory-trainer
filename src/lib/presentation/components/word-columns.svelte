@@ -27,6 +27,8 @@
 	const longest = $derived(
 		Math.max(1, ...words.slice(start, end).map((word) => Array.from(word).length))
 	);
+	// Letters of the longest word of the whole trial: the list shrinks so that it fits in a column.
+	const longestOfTrial = $derived(Math.max(1, ...words.map((word) => Array.from(word).length)));
 	const columns = $derived(
 		Array.from({ length: Math.ceil(words.length / COLUMN_SIZE) }, (_, index) =>
 			words.slice(index * COLUMN_SIZE, (index + 1) * COLUMN_SIZE)
@@ -43,7 +45,7 @@
 			{/each}
 		</div>
 	</div>
-	<div class="sheet" aria-hidden="true">
+	<div class="sheet" aria-hidden="true" style:--longest-of-trial={longestOfTrial}>
 		<div class="word-columns">
 			{#each columns as column, columnIndex (columnIndex)}
 				<ol class="column" start={columnIndex * COLUMN_SIZE + 1}>
@@ -83,8 +85,6 @@
 		display: grid;
 		grid-template-columns: repeat(4, 1fr);
 		gap: 0 1.5rem;
-		/* Smaller on narrow screens, so that the longest words (18 letters) stay whole. */
-		font-size: clamp(0.95rem, 1.45vw, 1.5rem);
 		font-weight: 700;
 		color: var(--ink);
 	}
@@ -93,14 +93,23 @@
 		margin: 0;
 		padding: 0;
 		list-style: none;
+		/* The size of the text follows the width of the column (container query units). */
+		container-type: inline-size;
 	}
 	li {
+		/* Biggest size: smaller on narrow screens. Below it, the longest word of the trial (a bold
+		   letter is at most about 0.68 em wide) and the room of the number and the frame (3.6 em, plus
+		   the 4 px of the border) go in the column: the word is never cut nor wrapped. */
+		font-size: min(
+			clamp(0.95rem, 1.45vw, 1.5rem),
+			calc((100cqi - 4px) / (var(--longest-of-trial) * 0.68 + 3.6))
+		);
 		display: flex;
 		align-items: baseline;
-		gap: 0.9rem;
+		gap: 0.9em;
 		/* The frame is drawn on the sides in every case, so the text never moves. */
 		margin: 0.1rem 0;
-		padding: 0.25rem 0.9rem 0.25rem 0.5rem;
+		padding: 0.25em 0.9em 0.25em 0.5em;
 		border: 2px solid transparent;
 		border-radius: 0.6rem;
 		line-height: 1.3;
@@ -112,7 +121,7 @@
 		flex: 0 0 2.2ch;
 		text-align: right;
 		font-family: var(--font-digits);
-		font-size: 0.8rem;
+		font-size: 0.8em;
 		font-weight: 400;
 		color: var(--ink-faint);
 	}
