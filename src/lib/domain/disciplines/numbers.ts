@@ -53,7 +53,16 @@ export class NumbersDiscipline implements Discipline<Digit, Digit> {
 	score(items: Digit[], answers: (Digit | null)[]): ItemResult<Digit, Digit>[] {
 		return items.map((expected, index) => {
 			const answer = answers[index] ?? null;
-			return { position: index + 1, expected, answer, correct: answer === expected };
+			return {
+				position: index + 1,
+				expected,
+				answer,
+				correct: answer !== null && this.matches(answer, expected)
+			};
 		});
+	}
+
+	matches(answer: Digit, expected: Digit): boolean {
+		return answer === expected;
 	}
 }
