@@ -67,8 +67,8 @@
 		padding: 4rem 1rem;
 	}
 	h1 {
-		color: var(--ink-muted);
-		font-size: 2rem;
+		color: var(--text-secondary);
+		font-size: var(--fs-title);
 		font-weight: 500;
 		text-align: center;
 	}
@@ -86,29 +86,31 @@
 	}
 	circle {
 		fill: none;
-		stroke-width: 10;
+		stroke-width: 6;
 	}
 	.ring-background {
-		stroke: var(--line);
+		stroke: var(--border-subtle);
 	}
 	.left {
-		stroke: var(--pen);
+		stroke: var(--text-primary);
 		stroke-linecap: round;
 		transition: stroke-dashoffset 120ms linear;
 	}
 	strong {
+		font-family: var(--font-mono);
 		font-size: clamp(5rem, 18vw, 9rem);
+		font-weight: 500;
+		font-variant-numeric: tabular-nums;
 		line-height: 1;
 	}
 	.hint {
 		margin: 0;
-		color: var(--ink-muted);
+		color: var(--text-muted);
 		text-align: center;
 	}
 	.skip {
 		min-width: 22rem;
-		min-height: 4.25rem;
-		font-size: 1.3rem;
+		min-height: 3.5rem;
 	}
 	@media (max-width: 760px) {
 		.skip {
