@@ -5,6 +5,7 @@ import { InMemoryTrialRepository } from '../../../tests/fakes/in-memory-trial-re
 import { SeededRandomSource } from '../../../tests/fakes/seeded-random-source';
 import { CardsDiscipline } from '../domain/disciplines/cards';
 import { NumbersDiscipline, type Digit } from '../domain/disciplines/numbers';
+import { WordsDiscipline } from '../domain/disciplines/words';
 import { DisciplineCatalog } from './discipline-catalog';
 import type { SequenceRecall } from '../domain/recall/sequence-recall';
 import { Settings } from '../domain/settings/settings';
@@ -148,13 +149,11 @@ describe('TrialSession — Cards', () => {
 	});
 });
 
-describe('TrialSession — content language', () => {
-	class FakeWords extends NumbersDiscipline {
-		override readonly name = 'words' as unknown as 'numbers';
-	}
-	const sessionWithWords = () =>
+describe('TrialSession — Words', () => {
+	const pool = Array.from({ length: 300 }, (_, index) => `mot${index}`);
+	const wordsSession = () =>
 		new TrialSession({
-			catalog: new DisciplineCatalog({ words: new FakeWords() }),
+			catalog: new DisciplineCatalog({ words: new WordsDiscipline(pool) }),
 			clock,
 			wallClock: { now: () => new Date('2026-11-22T10:00:00Z') },
 			random: new SeededRandomSource(7),
@@ -163,24 +162,79 @@ describe('TrialSession — content language', () => {
 			repository,
 			settings
 		});
+	const customWords = (itemCount: number, contentLanguage?: 'fr' | 'en'): LaunchSettings => ({
+		mode: 'custom',
+		custom: { itemCount, memorizationMs: 10_000 },
+		...(contentLanguage ? { contentLanguage } : {})
+	});
+	const recallWords = () => {
+		const words = wordsSession();
+		words.launch('words', { launch: customWords(5) });
+		scheduler.advance(10_000);
+		return words;
+	};
 
-	it('the launch gives the language of Words to the trial', () => {
-		const words = sessionWithWords();
-		words.launch('words', {
-			launch: {
-				mode: 'standard',
-				custom: { itemCount: 10, memorizationMs: 60_000 },
-				contentLanguage: 'en'
-			}
-		});
+	it('a Words trial writes words and its answers follow', () => {
+		const words = recallWords();
 
-		expect(words.current).toMatchObject({ contentLanguage: 'en' });
+		words.write('chat');
+		words.nextCell();
+		words.write('chien');
+		words.nextCell();
+		words.nextCell();
+		words.previousCell();
+
+		expect(words.answers).toEqual(['chat', 'chien', null, null, null]);
+		expect(words.selected).toBe(2);
+
+		words.select(0);
+		words.insert();
+		expect(words.answers).toEqual([null, 'chat', 'chien', null, null]);
+		words.select(1);
+		words.remove();
+		expect(words.answers).toEqual([null, 'chien', null, null, null]);
 	});
 
-	it('the language of the trial is null without one', () => {
+	it('moves the selection on a Words recall, and write() fails on other recalls', () => {
+		const words = recallWords();
+		words.moveSelection(3);
+		expect(words.selected).toBe(3);
+
+		session.launch('numbers');
+		scheduler.advance(60_000);
+		expect(() => session.write('chat')).toThrow('not a text recall');
+		expect(() => session.nextCell()).toThrow('not a text recall');
+		expect(() => session.previousCell()).toThrow('not a text recall');
+	});
+
+	it("the launch gives 'fr' to a Words trial", () => {
+		const words = wordsSession();
+		words.launch('words', { launch: customWords(5) });
+
+		expect(words.current).toMatchObject({ contentLanguage: 'fr' });
+	});
+
+	it("a language of 'en' kept in the settings does not change the language of a Words trial", () => {
+		const words = wordsSession();
+		words.launch('words', { launch: customWords(5, 'en') });
+
+		expect(words.current).toMatchObject({ contentLanguage: 'fr' });
+	});
+
+	it('the language of the trial is null for the other disciplines', () => {
 		session.launch('numbers');
 
 		expect(session.current).toMatchObject({ contentLanguage: null });
+	});
+
+	it('a custom Words trial of 201 words cannot start, 200 can', () => {
+		const words = wordsSession();
+
+		expect(() => words.launch('words', { launch: customWords(201) })).toThrow(RangeError);
+		expect(words.current).toBeNull();
+		words.launch('words', { launch: customWords(200) });
+		expect(words.current?.items).toHaveLength(200);
+		expect(words.maxCustomItemsOf('words')).toBe(200);
 	});
 });
 
