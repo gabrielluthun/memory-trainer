@@ -66,8 +66,8 @@ test('Cards focused on hearts plays the 13 hearts and is never kept; Rejouer kee
 	await page.getByRole('button', { name: 'Commencer' }).click();
 	await expect(page.getByText('Groupe 1 sur 5')).toBeVisible();
 	const names = await page
-		.locator('.track li img')
-		.evaluateAll((images) => images.map((image) => image.getAttribute('alt') ?? ''));
+		.locator('.track li .card')
+		.evaluateAll((cards) => cards.map((card) => card.getAttribute('aria-label') ?? ''));
 	expect(names).toHaveLength(13);
 	for (const name of names) expect(name.toLowerCase()).toMatch(/cœur$/);
 
