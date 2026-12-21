@@ -39,6 +39,11 @@ describe('isExactWord', () => {
 		expect(isExactWord('Forêt', 'forêt')).toBe(false);
 		expect(isExactWord('foret', 'forêt')).toBe(false);
 	});
+
+	it('RG43 — an answer typed with decomposed accents (NFD) is exact all the same', () => {
+		expect(isExactWord('fore\u0302t', 'forêt')).toBe(true);
+		expect(isExactWord('forêt', 'fore\u0302t')).toBe(true);
+	});
 });
 
 describe('WordsDiscipline', () => {
