@@ -2,6 +2,22 @@
 
 Ce qui change pour le pratiquant, version par version. Chaque section est recopiée dans la release GitHub de la version.
 
+## 0.2.1 — Entraînement ciblé
+
+Une nouvelle façon de s'entraîner sur une partie seulement de Numbers ou de Cards, pour travailler les points faibles de son système.
+
+### S'entraîner
+
+- **Entraînement ciblé**, dans les paramètres de l'épreuve (bouton « Paramètres » de l'écran de lancement) :
+  - **Numbers** : seulement les nombres d'une ou de plusieurs dizaines qui se suivent, de « De » à « à » : 00-09, 10-19, 20-49… Par défaut, de 00 à 99 : l'essai est normal.
+  - **Cards** : seulement une ou plusieurs familles parmi ♦ ♣ ♠ ♥. Par défaut, les quatre : le paquet entier. Au rappel, seules les cartes des familles choisies sont proposées.
+- **Jamais compté** : un essai ciblé n'entre ni dans l'historique ni dans les statistiques, et rien n'est envoyé vers vos autres appareils. L'écran de lancement et le résultat l'indiquent (« Entraînement ciblé : 20–49 — non compté dans l'historique »).
+- **Rejouer** relance le même entraînement ciblé. Partout ailleurs, l'écran de lancement repart sur l'épreuve entière : le ciblage n'est jamais retenu.
+
+### Partout
+
+- **Page Disciplines** : Words passe avant Images, pour montrer d'abord les épreuves déjà jouables.
+
 ## 0.2.0 — Ajout des disciplines Cards et Words
 
 Deux nouvelles disciplines au format Memory League rejoignent l'application : **Cards** et **Words**, avec la même philosophie que Numbers (avec ou sans réseau, synchronisation multi-appareils, suivi complet).
