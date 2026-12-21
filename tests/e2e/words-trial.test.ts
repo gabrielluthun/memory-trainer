@@ -244,3 +244,127 @@ test('the large box never cuts a word and keeps its height, with the longest wor
 	expect(last.height).toBe(long.height);
 	expect(short.oneLine && last.oneLine).toBe(true);
 });
+
+// US04 (S'entraîner à Words), recall: RG10, mock-up 05. One text field per word.
+
+async function startRecall(page: Page) {
+	await launch(page);
+	await page.getByRole('button', { name: 'Finished' }).click();
+	await expect(page.getByRole('heading', { name: 'Votre rappel' })).toBeVisible();
+}
+
+const wordField = (page: Page, number: number) =>
+	page.getByRole('textbox', { name: `Mot ${number}`, exact: true });
+
+test('US04 CA2 — typing words in order, Enter goes to the next word', async ({
+	page,
+	isMobile
+}) => {
+	await startRecall(page);
+
+	// The field of the first word has the focus; the browser helpers are off.
+	await expect(wordField(page, 1)).toBeFocused();
+	for (const [name, value] of [
+		['spellcheck', 'false'],
+		['autocapitalize', 'off'],
+		['autocomplete', 'off'],
+		['autocorrect', 'off']
+	]) {
+		await expect(wordField(page, 1)).toHaveAttribute(name, value);
+	}
+
+	await page.keyboard.type('chaise');
+	await page.keyboard.press('Enter');
+	await expect(wordField(page, 2)).toBeFocused();
+	await page.keyboard.type('bateau');
+	await page.keyboard.press('ArrowDown');
+	await expect(wordField(page, 3)).toBeFocused();
+	await page.keyboard.press('ArrowUp');
+	await expect(wordField(page, 2)).toBeFocused();
+	await expect(wordField(page, 1)).toHaveValue('chaise');
+	await expect(wordField(page, 2)).toHaveValue('bateau');
+	await expect(page.getByText('Mot 2 sur 50')).toBeVisible();
+
+	// A click selects a field; what is typed replaces nothing else.
+	await wordField(page, 1).click();
+	await expect(page.getByText('Mot 1 sur 50')).toBeVisible();
+	await page.keyboard.type('s');
+	await expect(wordField(page, 1)).toHaveValue('chaises');
+	await expect(wordField(page, 2)).toHaveValue('bateau');
+
+	// A word that looks like markup is shown as text (ES12).
+	await wordField(page, 3).click();
+	await page.keyboard.type('<script>');
+	await expect(wordField(page, 3)).toHaveValue('<script>');
+
+	if (!isMobile) {
+		// Desktop: the 50 fields are in columns of 15.
+		const columns = page.locator('.text-recall .column');
+		await expect(columns).toHaveCount(4);
+		await expect(columns.nth(0).locator('input')).toHaveCount(15);
+		await expect(columns.nth(3).locator('input')).toHaveCount(5);
+		for (let index = 0; index < 4; index++) await expect(columns.nth(index)).toBeVisible();
+	}
+});
+
+test('US04 CA2 — Enter on the 15th word goes to the 16th, in the next column', async ({ page }) => {
+	await startRecall(page);
+	await wordField(page, 15).click();
+	await page.keyboard.press('Enter');
+	await expect(wordField(page, 16)).toBeFocused();
+	await expect(wordField(page, 16)).toBeVisible();
+});
+
+test('RG10 — + and − insert and remove a word cell', async ({ page }) => {
+	await startRecall(page);
+	await page.keyboard.type('chaise');
+	await page.keyboard.press('Enter');
+	await page.keyboard.type('bateau');
+
+	// Insert at the selected word: it is empty and has the focus; "bateau" moves down (still 50 cells).
+	await page.getByRole('button', { name: 'Insérer une case' }).click();
+	await expect(page.getByText('Mot 2 sur 50')).toBeVisible();
+	await expect(wordField(page, 2)).toHaveValue('');
+	await expect(wordField(page, 2)).toBeFocused();
+	await expect(wordField(page, 3)).toHaveValue('bateau');
+
+	await page.getByRole('button', { name: 'Supprimer la case' }).click();
+	await expect(page.getByText('Mot 2 sur 50')).toBeVisible();
+	await expect(wordField(page, 2)).toHaveValue('bateau');
+	await expect(wordField(page, 2)).toBeFocused();
+
+	// The keys + and − are letters of the keyboard like the others: they write in the field.
+	await page.keyboard.type('+');
+	await expect(wordField(page, 2)).toHaveValue('bateau+');
+	await expect(page.getByText('Mot 2 sur 50')).toBeVisible();
+});
+
+test('mobile — one column at a time with ‹ and ›', async ({ page, isMobile }) => {
+	test.skip(!isMobile, 'Only the phone shows one column at a time.');
+	await startRecall(page);
+
+	await expect(page.getByText('Colonne 1 sur 4')).toBeVisible();
+	await expect(wordField(page, 1)).toBeVisible();
+	await expect(wordField(page, 16)).toBeHidden();
+
+	await page.getByRole('button', { name: 'Colonne suivante' }).click();
+	await expect(page.getByText('Colonne 2 sur 4')).toBeVisible();
+	await expect(wordField(page, 16)).toBeVisible();
+	await expect(wordField(page, 16)).toBeFocused();
+	await expect(wordField(page, 1)).toBeHidden();
+
+	await page.getByRole('button', { name: 'Colonne précédente' }).click();
+	await expect(page.getByText('Colonne 1 sur 4')).toBeVisible();
+	await expect(wordField(page, 1)).toBeVisible();
+
+	// Enter on the 15th word moves the view to the next column.
+	await wordField(page, 15).click();
+	await page.keyboard.press('Enter');
+	await expect(page.getByText('Colonne 2 sur 4')).toBeVisible();
+	await expect(wordField(page, 16)).toBeFocused();
+
+	// The current field stays within the screen.
+	const box = await wordField(page, 16).boundingBox();
+	const height = page.viewportSize()?.height ?? 0;
+	expect(box && box.y >= 0 && box.y + box.height <= height).toBe(true);
+});
