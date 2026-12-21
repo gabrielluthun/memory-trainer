@@ -11,6 +11,7 @@
 	import CorrectedCopy from '#lib/presentation/components/corrected-copy.svelte';
 	import FateDialog from '#lib/presentation/components/fate-dialog.svelte';
 	import MemorizationCarousel from '#lib/presentation/components/memorization-carousel.svelte';
+	import WordColumns from '#lib/presentation/components/word-columns.svelte';
 	import RecallGrid from '#lib/presentation/components/recall-grid.svelte';
 	import PlayingCard from '#lib/presentation/components/playing-card.svelte';
 	import PlacementRecall from '#lib/presentation/components/placement-recall.svelte';
@@ -78,6 +79,7 @@
 	const view = $derived(trial ? viewOf(trial.discipline.name) : undefined);
 	const typesDigits = $derived(view?.input === 'digits');
 	const placesItems = $derived(view?.input === 'placement');
+	const typesText = $derived(view?.input === 'text');
 	const language = $derived(getLocale() === 'fr' ? 'fr' : 'en');
 	/** The reserve of Cards is the deck, one suit after the other (RG03). */
 	const suits = $derived([
@@ -251,6 +253,12 @@
 					itemWidth="clamp(3.4rem, 8vw, 7.5rem)"
 					itemGap="clamp(0.3rem, 0.8vw, 0.9rem)"
 				/>
+			{:else if typesText}
+				<WordColumns
+					words={trial.items as string[]}
+					pattern={session.displayPattern}
+					groupIndex={session.groupIndex}
+				/>
 			{:else}
 				<MemorizationCarousel
 					items={trial.items}
@@ -260,7 +268,7 @@
 					describe={(group: unknown[]) => group.join(' ')}
 				/>
 			{/if}
-			<p class="hint">{m.trial_slide_hint()}</p>
+			{#if !typesText}<p class="hint">{m.trial_slide_hint()}</p>{/if}
 
 			<div class="touch-nav" aria-label={m.trial_navigation()}>
 				<button class="button button-secondary" type="button" onclick={() => session.toStart()}>
