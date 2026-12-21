@@ -1,9 +1,10 @@
 <script lang="ts">
 	/**
 	 * Recall grid (mock-up 05): one cell per digit, rows cut on whole groups, the selected cell
-	 * in blue pen. Digits come from the keyboard or, on touch screens, from the system numeric
-	 * keyboard through a hidden field (wireframes). The field also carries Backspace, + and −
-	 * once a cell has been clicked (RG10, US08).
+	 * framed in the action colour. Digits come from the keyboard or, on touch screens, from the
+	 * system numeric keyboard through a hidden field (wireframes); on a phone, from the number pad
+	 * instead (`keypad`), and the field then opens no keyboard. The field also carries Backspace,
+	 * + and − once a cell has been clicked (RG10, US08).
 	 */
 	import { isSubgroupStart, type DisplayPattern } from '../../domain/navigation/display-pattern';
 	import { m } from '../../paraglide/messages';
@@ -17,7 +18,8 @@
 		ontype,
 		onbackspace,
 		oninsert,
-		onremove
+		onremove,
+		keypad = false
 	}: {
 		answers: (number | null)[];
 		selected: number;
@@ -27,6 +29,8 @@
 		onbackspace: () => void;
 		oninsert: () => void;
 		onremove: () => void;
+		/** The number pad is on screen (phone): the hidden field must not open the system keyboard. */
+		keypad?: boolean;
 	} = $props();
 
 	/**
@@ -94,7 +98,7 @@
 	bind:this={field}
 	class="visually-hidden"
 	type="text"
-	inputmode="numeric"
+	inputmode={keypad ? 'none' : 'numeric'}
 	autocomplete="off"
 	aria-label={m.recall_type_digit()}
 	data-recall-field
@@ -107,11 +111,11 @@
 	.grid {
 		display: flex;
 		flex-direction: column;
-		gap: 0.6rem;
+		gap: var(--s-2);
 	}
 	.row {
 		display: flex;
-		gap: 0.45rem;
+		gap: 0.4rem;
 	}
 	.cell {
 		position: relative;
@@ -119,33 +123,43 @@
 		min-width: 0;
 		max-width: 4.2rem;
 		aspect-ratio: 3 / 4;
-		border: 1.5px solid var(--line);
-		border-radius: 0.6rem;
-		background: var(--sheet);
-		color: var(--pen);
-		font-family: var(--font-digits);
-		font-size: clamp(1.3rem, 2.6vw, 2.3rem);
+		border: 0;
+		border-radius: var(--cell-radius);
+		background: var(--surface-raised);
+		box-shadow: inset 0 0 0 1px var(--border-strong);
+		color: var(--text-primary);
+		font-family: var(--font-mono);
+		font-size: clamp(1.3rem, 2.6vw, 2.1rem);
+		font-weight: 500;
+		font-variant-numeric: tabular-nums;
 		cursor: pointer;
 	}
 	.cell.group-start {
 		margin-left: 0.9rem;
 	}
 	.cell.selected {
-		border: 3px solid var(--pen);
-		background: var(--pen-wash);
-		box-shadow: 0 0 0 4px color-mix(in srgb, var(--pen) 18%, transparent);
+		background: var(--accent-wash);
+		box-shadow: inset 0 0 0 2px var(--accent);
 	}
+	/* The caret: a short line under the empty selected cell, blinking. */
 	.caret {
 		position: absolute;
 		left: 50%;
-		top: 25%;
-		height: 50%;
-		border-left: 2px solid var(--pen);
-		animation: blink 1s steps(1) infinite;
+		bottom: 22%;
+		width: 0.55em;
+		height: 2px;
+		margin-left: -0.275em;
+		background: var(--accent);
+		animation: blink 1.1s steps(1) infinite;
 	}
 	@keyframes blink {
 		50% {
 			opacity: 0;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.caret {
+			animation: none;
 		}
 	}
 	@media (max-width: 760px) {
