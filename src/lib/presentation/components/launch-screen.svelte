@@ -16,6 +16,7 @@
 		stepDown,
 		stepUp
 	} from '#lib/presentation/custom-duration.ts';
+	import { viewOf } from '#lib/presentation/discipline-views.ts';
 	import { formatCountdown } from '#lib/presentation/format.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
@@ -29,7 +30,7 @@
 	// svelte-ignore state_referenced_locally
 	const maxItems = app.session.maxCustomItemsOf(discipline);
 	// svelte-ignore state_referenced_locally
-	const isCards = discipline === 'cards';
+	const isCards = viewOf(discipline).input === 'placement';
 	let starting = $state(false);
 	let startError = $state(false);
 
