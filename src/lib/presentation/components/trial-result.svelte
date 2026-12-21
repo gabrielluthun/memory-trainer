@@ -1,5 +1,6 @@
 <script lang="ts">
-	import type { DisciplineName } from '../../domain/disciplines/discipline';
+	import type { DisciplineName, Focus } from '../../domain/disciplines/discipline';
+	import { focusLabel, focusToParam } from '../focus';
 	import { resolve } from '$app/paths';
 	import { m } from '../../paraglide/messages';
 	import { getLocale } from '../../paraglide/runtime';
@@ -16,7 +17,8 @@
 		memorizationMs,
 		recallMs,
 		mode,
-		discipline
+		discipline,
+		focus = null
 	}: {
 		score: number;
 		itemCount: number;
@@ -25,10 +27,16 @@
 		mode: string;
 		/** "Rejouer" starts this discipline again. */
 		discipline: DisciplineName;
+		/** A focused training: said on the result, and kept by "Rejouer". Never counted. */
+		focus?: Focus | null;
 	} = $props();
 
 	// The main action takes the colour of the discipline of the trial (--disc).
 	const look = $derived(lookOf(discipline));
+	const replay = $derived(
+		resolve('/train/[discipline]', { discipline }) +
+			(focus ? `?focus=${encodeURIComponent(focusToParam(focus))}` : '')
+	);
 </script>
 
 <section class="result" aria-labelledby="score-title" style:--disc={look.color}>
@@ -58,10 +66,14 @@
 	</dl>
 
 	<span class="badge">{mode === 'standard' ? m.mode_standard() : m.mode_custom()}</span>
+	{#if focus}
+		<p class="focus-note">{m.focus_note({ part: focusLabel(focus) })}</p>
+	{/if}
 
 	<div class="actions">
 		<a class="button button-secondary" href={resolve('/history')}>{m.history()}</a>
-		<a class="button button-primary" href={resolve('/train/[discipline]', { discipline })}>
+		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved above, with the focus -->
+		<a class="button button-primary" href={replay}>
 			<span aria-hidden="true">▶</span>
 			{m.result_replay()}
 		</a>
@@ -69,6 +81,12 @@
 </section>
 
 <style>
+	.focus-note {
+		flex-basis: 100%;
+		margin: 0;
+		color: var(--ink-muted);
+		font-weight: 600;
+	}
 	.result {
 		display: flex;
 		flex-wrap: wrap;
