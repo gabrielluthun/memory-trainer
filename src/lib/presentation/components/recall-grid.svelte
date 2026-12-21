@@ -72,6 +72,8 @@
 <div class="grid" style:--row={rowSize}>
 	{#each rows as row, rowIndex (rowIndex)}
 		<div class="row">
+			<!-- Number of the first cell of the row (prototype). -->
+			<span class="no" aria-hidden="true">{row[0] + 1}</span>
 			{#each row as index (index)}
 				<button
 					type="button"
@@ -115,21 +117,27 @@
 	}
 	.row {
 		display: flex;
+		align-items: center;
 		gap: 0.4rem;
+	}
+	.no {
+		flex: 0 0 2.6em;
+		color: var(--text-muted);
+		font: 0.7rem var(--font-mono);
 	}
 	.cell {
 		position: relative;
 		flex: 1 1 0;
 		min-width: 0;
-		max-width: 4.2rem;
+		max-width: 2.75rem;
 		aspect-ratio: 3 / 4;
 		border: 0;
 		border-radius: var(--cell-radius);
 		background: var(--surface-raised);
-		box-shadow: inset 0 0 0 1px var(--border-strong);
+		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border-strong) 45%, var(--border-subtle));
 		color: var(--text-primary);
 		font-family: var(--font-mono);
-		font-size: clamp(1.3rem, 2.6vw, 2.1rem);
+		font-size: clamp(1.1rem, 1.8vw, 1.5rem);
 		font-weight: 500;
 		font-variant-numeric: tabular-nums;
 		cursor: pointer;
@@ -163,6 +171,13 @@
 		}
 	}
 	@media (max-width: 760px) {
+		.no {
+			display: none;
+		}
+		.cell {
+			max-width: 4.2rem;
+			font-size: clamp(1.3rem, 5vw, 2rem);
+		}
 		.row {
 			gap: 0.3rem;
 		}
