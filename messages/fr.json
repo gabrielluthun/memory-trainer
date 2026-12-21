@@ -199,7 +199,7 @@
 	"words_copy_legend_right": "Juste, accents et majuscules ignorés",
 	"words_copy_legend_column_mark": "Note de la colonne",
 	"words_copy_cell_right": "Mot {position} : {answer}, juste",
-	"words_copy_cell_accent": "Mot {position} : {answer}, juste à un accent près, attendu {expected}",
+	"words_copy_cell_accent": "Mot {position} : {answer}, juste à un accent ou une majuscule près, attendu {expected}",
 	"words_copy_cell_blank": "Mot {position} : vide, attendu {expected}",
 	"words_copy_cell_wrong": "Mot {position} : {answer} au lieu de {expected}",
 	"words_copy_column_mark": "Colonne {column} : {right} sur {total}",
