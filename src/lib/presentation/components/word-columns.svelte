@@ -157,7 +157,7 @@
 		padding: 1.5rem 2rem;
 		background: var(--sheet);
 		border: 1.5px solid var(--ink);
-		border-radius: 0.5rem;
+		border-radius: 0;
 		color: var(--ink);
 		/* The size of the letters follows the width of the box (container query units). */
 		container-type: inline-size;
