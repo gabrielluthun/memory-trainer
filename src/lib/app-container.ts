@@ -76,7 +76,12 @@ function build(): App {
 	const numbers = new NumbersDiscipline();
 	const cards = new CardsDiscipline();
 	// The French list of Words: one word per line, read here so the domain imports nothing (R2).
-	const words = new WordsDiscipline(wordsFr.split('\n').filter((line) => line.trim() !== ''));
+	const words = new WordsDiscipline(
+		wordsFr
+			.split(/\r?\n/)
+			.map((word) => word.trim())
+			.filter(Boolean)
+	);
 	const catalog = new DisciplineCatalog({ numbers, cards, words });
 	const clock = new BrowserMonotonicClock();
 	const scheduler = new BrowserScheduler();
