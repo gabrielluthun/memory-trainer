@@ -30,30 +30,30 @@
 <style>
 	.label {
 		display: block;
-		margin-bottom: 0.75rem;
-		font-weight: 700;
-		font-size: 1.1rem;
+		margin-bottom: var(--s-2);
+		font-weight: 600;
 	}
 	.choices {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.75rem;
+		gap: var(--s-2);
 	}
 	button {
 		min-width: 4.75rem;
-		min-height: 3.25rem;
-		border: 1.5px solid var(--line);
-		border-radius: var(--radius-small);
-		background: var(--sheet);
-		color: var(--ink-muted);
-		font-family: var(--font-digits);
-		font-weight: 700;
-		font-size: 1.1rem;
+		min-height: 3rem;
+		border: 1px solid var(--border-strong);
+		border-radius: var(--r-2);
+		background: var(--surface-raised);
+		color: var(--text-secondary);
+		font-family: var(--font-mono);
+		font-weight: 500;
+		font-size: 1rem;
 		cursor: pointer;
 	}
 	button.selected {
-		border-color: var(--pen);
-		background: var(--pen-wash);
-		color: var(--pen);
+		border-color: var(--accent);
+		background: var(--accent-wash);
+		box-shadow: inset 0 0 0 1px var(--accent);
+		color: var(--accent);
 	}
 </style>
