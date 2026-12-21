@@ -92,7 +92,7 @@ async function playCardsTrial(page: Page) {
 	await expect(page.getByRole('heading', { name: /sur 5/ })).toBeVisible();
 }
 
-test('each trial names its discipline and carries its colour (Numbers indigo, Cards red)', async ({
+test('each trial names its discipline with its glyph, without a colour (Chronographe)', async ({
 	page
 }) => {
 	await playTrial(page, 1);
@@ -100,16 +100,17 @@ test('each trial names its discipline and carries its colour (Numbers indigo, Ca
 	await page.goto('/history');
 
 	await expect(trials(page)).toHaveCount(2);
-	// Most recent first: Cards, then Numbers. The name is written; the colour comes with it.
+	// Most recent first: Cards, then Numbers. Events have no colour: a glyph and the name.
 	const expected = [
-		{ name: 'Cards', color: 'rgb(193, 59, 54)' },
-		{ name: 'Numbers', color: 'rgb(79, 91, 213)' }
+		{ name: 'Cards', glyph: 'A♠' },
+		{ name: 'Numbers', glyph: '0–9' }
 	];
-	for (const [index, { name, color }] of expected.entries()) {
+	for (const [index, { name, glyph }] of expected.entries()) {
 		const row = trials(page).nth(index);
-		const pill = row.locator('.discipline');
-		await expect(pill).toHaveText(name);
-		await expect(pill).toHaveCSS('background-color', color);
-		await expect(row).toHaveCSS('border-left-color', color);
+		const discipline = row.locator('.discipline');
+		await expect(discipline).toContainText(name);
+		await expect(discipline.locator('i')).toHaveText(glyph);
+		await expect(discipline).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+		await expect(row).toHaveCSS('border-left-width', '0px');
 	}
 });
