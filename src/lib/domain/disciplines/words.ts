@@ -12,6 +12,14 @@ export function normalizeWord(word: string): string {
 }
 
 /**
+ * Whether an answer is the expected word exactly, spaces at the edges ignored. A right answer
+ * (RG43) that is not exact differs by an accent or a capital: the corrected copy says so.
+ */
+export function isExactWord(answer: string, expected: string): boolean {
+	return answer.trim() === expected;
+}
+
+/**
  * Words: words drawn without replacement from a list, never two alike once accents
  * and case are ignored; one point per word written at the right position (RG05, RG21, RG43).
  */
