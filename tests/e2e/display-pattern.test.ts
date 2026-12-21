@@ -96,7 +96,7 @@ test('RG11 — the Paramètres button of the Cards launch screen sets its patter
 	await page.getByRole('button', { name: 'Commencer' }).click();
 
 	await expect(page.getByText('Groupe 1 sur 3')).toBeVisible();
-	await expect(page.locator('.track li.current img')).toHaveCount(2);
+	await expect(page.locator('.track li.current .card')).toHaveCount(2);
 });
 
 test('the general settings page keeps only the common settings', async ({ page }) => {
