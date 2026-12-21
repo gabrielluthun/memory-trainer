@@ -46,7 +46,7 @@
 </script>
 
 <svelte:head>
-	<title>{m.history()} — memory-trainer</title>
+	<title>{m.history()} — Mnemora</title>
 </svelte:head>
 
 <AppHeader />

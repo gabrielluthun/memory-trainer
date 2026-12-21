@@ -31,7 +31,7 @@
 
 <svelte:head>
 	<title>
-		{detail ? viewOf(detail.discipline).trialTitle() : m.numbers_trial()} — memory-trainer
+		{detail ? viewOf(detail.discipline).trialTitle() : m.numbers_trial()} — Mnemora
 	</title>
 </svelte:head>
 

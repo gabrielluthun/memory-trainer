@@ -10,7 +10,7 @@
 </script>
 
 <svelte:head>
-	<title>{m.disciplines()} — memory-trainer</title>
+	<title>{m.disciplines()} — Mnemora</title>
 </svelte:head>
 
 <AppHeader />

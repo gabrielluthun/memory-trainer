@@ -39,7 +39,7 @@
 </script>
 
 <svelte:head>
-	<title>{m.my_space()} — memory-trainer</title>
+	<title>{m.my_space()} — Mnemora</title>
 </svelte:head>
 
 <svelte:window ononline={() => (online = true)} onoffline={() => (online = false)} />
