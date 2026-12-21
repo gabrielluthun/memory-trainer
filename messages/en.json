@@ -124,6 +124,8 @@
 	"keys_to_start": "first",
 	"keys_enter": "Enter",
 	"keys_finish": "finish",
+	"keys_escape": "Esc",
+	"keys_abandon": "abandon",
 	"keys_type": "type",
 	"keys_erase": "erase",
 	"keys_insert": "insert",
