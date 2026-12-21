@@ -214,35 +214,6 @@
 	}
 }
 
-/*
- * Former names, kept as aliases while the screens move to the semantic tokens; each one goes away
- * with the last component that reads it. --head and --band stay dark: the header still writes in
- * white on them until it is redrawn. --disc is the action colour: events have no colour any more.
- */
-:root {
-	--ink: var(--text-primary);
-	--paper: var(--surface-canvas);
-	--sheet: var(--surface-elevated);
-	--pen: var(--accent);
-	--correction: var(--status-error);
-	--right: var(--status-correct);
-	--custom: var(--text-secondary);
-	--waiting: var(--status-omitted);
-	--head: var(--gr-900);
-	--band: var(--gr-800);
-	--disc: var(--accent);
-	--tab: var(--co-300);
-	--ink-muted: var(--text-secondary);
-	--ink-faint: var(--text-muted);
-	--line: var(--border-subtle);
-	--pen-wash: var(--accent-wash);
-	--correction-wash: var(--wash-error);
-	--font-digits: var(--font-mono);
-	--radius: var(--r-3);
-	--radius-small: var(--r-2);
-	--shadow: var(--elev-2);
-}
-
 /* ============ Base ============ */
 *,
 *::before,
