@@ -16,6 +16,7 @@
 	import PlacementRecall from '#lib/presentation/components/placement-recall.svelte';
 	import { cardLabel } from '#lib/presentation/cards.ts';
 	import { lookOf } from '#lib/presentation/disciplines.ts';
+	import { viewOf } from '#lib/presentation/discipline-views.ts';
 	import TrialHeader from '#lib/presentation/components/trial-header.svelte';
 	import PauseCountdown from '#lib/presentation/components/pause-countdown.svelte';
 	import TrialResult from '#lib/presentation/components/trial-result.svelte';
@@ -73,8 +74,10 @@
 		};
 	});
 
-	// Only Numbers is typed digit by digit; Cards places cards taken from the deck.
-	const typesDigits = $derived(trial?.discipline.name === 'numbers');
+	// How the answer is given (digits, placement, text) comes from the table of the disciplines.
+	const view = $derived(trial ? viewOf(trial.discipline.name) : undefined);
+	const typesDigits = $derived(view?.input === 'digits');
+	const placesItems = $derived(view?.input === 'placement');
 	const language = $derived(getLocale() === 'fr' ? 'fr' : 'en');
 	/** The reserve of Cards is the deck, one suit after the other (RG03). */
 	const suits = $derived([
@@ -160,9 +163,7 @@
 	<div class="sheet-head">
 		<h1 id="recall-title">{m.recall_title()}</h1>
 		<span>
-			{trial?.discipline.name === 'cards'
-				? m.recall_cards_count({ count: trial.items.length })
-				: m.recall_count({ count: trial?.items.length ?? 0 })}
+			{view?.itemsLabel(trial?.items.length ?? 0)}
 		</span>
 	</div>
 {/snippet}
@@ -182,9 +183,7 @@
 {/snippet}
 
 <svelte:head>
-	<title
-		>{trial?.discipline.name === 'cards' ? m.cards_trial() : m.numbers_trial()} — memory-trainer</title
-	>
+	<title>{view?.trialTitle() ?? m.numbers_trial()} — memory-trainer</title>
 </svelte:head>
 
 <svelte:window {onkeydown} />
@@ -241,7 +240,7 @@
 
 	<main class="trial" style:--disc={lookOf(trial.discipline.name).color}>
 		{#if trial.phase === 'memorizing'}
-			{#if trial.discipline.name === 'cards'}
+			{#if placesItems}
 				<MemorizationCarousel
 					items={trial.items}
 					pattern={session.displayPattern}
@@ -305,13 +304,15 @@
 				{m.keys_finish()}
 			</p>
 		{:else if trial.phase === 'recalling'}
-			{#if trial.discipline.name === 'cards'}
+			{#if placesItems}
 				<PlacementRecall
 					answers={session.answers as (Card | null)[]}
 					reserve={session.reserve as (Card | null)[]}
 					selected={session.selected}
 					sections={suits}
 					label={(code: Card) => cardLabel(code, language)}
+					reserveTitle={viewOf(trial.discipline.name).reserveTitle?.() ?? ''}
+					reserveHint={viewOf(trial.discipline.name).reserveHint?.() ?? ''}
 					item={cardFace}
 					{heading}
 					actions={cardActions}
