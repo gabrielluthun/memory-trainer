@@ -174,7 +174,7 @@ Fichiers dans [`illustrations/`](illustrations/), en 1024 × 768.
 | **Lancement de Words** | Tant que Words est en français seulement, **aucun choix de langue** n'est montré (le PNG le montre encore). Plus tard, le choix **Français / English** se placera sous le mode, avec les mêmes boutons à deux choix. Il reprend la dernière langue utilisée, comme les autres réglages de lancement. | US04 CA1, ADR 0028 |
 | **Images hors connexion** | Un encart « Pas encore disponible hors connexion » donne le nombre d'images présentes sur l'appareil (18 sur 30) ; Commencer est désactivé. | ADR 0034 |
 | **Mémorisation de Cards et d'Images** | Le carrousel de Numbers, avec un groupe de 3 cartes ou de 2 images sous le cadre fixe (motifs par défaut). | RG11 |
-| **Mémorisation de Words** | Les 50 mots s'affichent en même temps, en colonnes de 15 ; le mot courant est encadré au stylo bleu. | RG44 |
+| **Mémorisation de Words** | Les 50 mots s'affichent en même temps, en colonnes de 15 ; le mot courant est encadré au stylo bleu. Au-dessus des colonnes, une **grande boîte** à fin contour montre le groupe courant en très gros caractères, un mot par ligne, centrés (le PNG ne la montre pas encore). | RG44 |
 | **Rappel de Cards et d'Images** | En haut, « Votre rappel » : les cases dans l'ordre, la case sélectionnée au stylo bleu. En bas, « Cartes à placer » ou « Images à placer » : un clic pose l'élément dans la case sélectionnée. Un élément posé laisse un **emplacement vide** en bas : les autres ne bougent pas. Sur ordinateur, les cartes à placer sont rangées par couleur (♠, ♥, ♦, ♣), de l'as au roi. | RG10, US02 CA2 |
 | **Rappel de Words** | Une case de saisie par mot, dans les mêmes colonnes de 15 que la mémorisation ; ↑ et ↓ (ou Entrée) passent d'un mot à l'autre. | RG10, RG44 |
 | **Résultat** | La même copie corrigée que Numbers. Une **note par ligne** pour Cards et Images (11/13, 8/10), **par colonne** pour Words (14/15). Cards : carte fausse barrée, bonne carte écrite à la main en rouge. Images : image fausse barrée d'un trait rouge, image attendue en encart. Words : mot faux barré, bon mot écrit à la main. | RG12 |
@@ -183,7 +183,7 @@ Fichiers dans [`illustrations/`](illustrations/), en 1024 × 768.
 
 > Décision remplacée par l'identité « plateforme » : sur mobile aussi, les épreuves sont sur la page Disciplines, en cartes avec JOUER et « Mode personnalisé ».
 
-> Décision : sur mobile, la mémorisation de Words montre **2 colonnes sur 4** ; la vue passe aux deux suivantes quand le mot courant y arrive. Le rappel de Words montre **une colonne à la fois**, avec ‹ et › pour changer de colonne, au-dessus du clavier du système.
+> Décision : sur mobile, la mémorisation de Words montre **seulement la grande boîte** du groupe courant, sans les colonnes (le PNG montre encore 2 colonnes sur 4). Le rappel de Words montre **une colonne à la fois**, avec ‹ et › pour changer de colonne, au-dessus du clavier du système.
 
 > Décision : sur mobile, les 2 images d'un groupe sont **l'une sous l'autre**, pour rester grandes ; la bande glisse toujours de gauche à droite.
 
