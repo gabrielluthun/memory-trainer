@@ -199,7 +199,7 @@
 	"words_copy_legend_right": "Right, accents and capitals ignored",
 	"words_copy_legend_column_mark": "Column mark",
 	"words_copy_cell_right": "Word {position}: {answer}, right",
-	"words_copy_cell_accent": "Word {position}: {answer}, right but for an accent, expected {expected}",
+	"words_copy_cell_accent": "Word {position}: {answer}, right but for an accent or a capital, expected {expected}",
 	"words_copy_cell_blank": "Word {position}: empty, expected {expected}",
 	"words_copy_cell_wrong": "Word {position}: {answer} instead of {expected}",
 	"words_copy_column_mark": "Column {column}: {right} out of {total}",
