@@ -360,6 +360,30 @@
 		stroke-linecap: round;
 		stroke-linejoin: round;
 	}
+	/* Between the phone and the wide screen (iPad in portrait): a tighter header, and the texts of the
+	   status and the account kept for screen readers only, so the header fits without scrolling. */
+	@media (min-width: 761px) and (max-width: 1000px) {
+		.app-header {
+			gap: 0.75rem;
+			padding: 0.9rem 1rem;
+		}
+		nav a {
+			gap: 0.35rem;
+			padding: 0.5rem 0.55rem;
+		}
+		.account .text,
+		.status .text {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
+		.status {
+			padding: 0.45rem 0.5rem;
+		}
+	}
 	@media (max-width: 760px) {
 		.app-header {
 			gap: 1rem;
