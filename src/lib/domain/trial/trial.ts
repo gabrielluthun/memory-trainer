@@ -197,7 +197,7 @@ export class MemorizingTrial<Item, Answer> extends OngoingTrial<Item, Answer> {
 		return this.elapsedMs() >= this.format.memorizationMs;
 	}
 
-	/** Called by the practitioner (Finished, Enter) or by the app when the time is up. */
+	/** Called by the practitioner (Terminer, Enter) or by the app when the time is up. */
 	finishMemorization(): PausedBeforeRecall<Item, Answer> {
 		return new PausedBeforeRecall(this.setup, this.clock, this.#memorizationMs());
 	}
@@ -264,7 +264,7 @@ export class RecallingTrial<Item, Answer> extends OngoingTrial<Item, Answer> {
 		return this.elapsedMs() >= this.format.recallMs;
 	}
 
-	/** Called by the practitioner (Finished) or by the app when the time is up. Scores the trial (RG12). */
+	/** Called by the practitioner (Terminer) or by the app when the time is up. Scores the trial (RG12). */
 	finishRecall(): CompletedTrial<Item, Answer> {
 		const answers = this.recall.answers();
 		return new CompletedTrial(
