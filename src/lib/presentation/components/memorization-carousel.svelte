@@ -1,7 +1,7 @@
 <script lang="ts">
 	/**
 	 * A strip of groups sliding under a fixed frame (wireframes, mock-up 04): the group in the frame
-	 * is the current one, its neighbours stay readable and fade on the edges.
+	 * is the current one; its neighbours stay discreet (0.2.3): 32 % for the nearest, 20 % beyond.
 	 */
 	import type { Snippet } from 'svelte';
 	import {
@@ -57,7 +57,7 @@
 	<div class="frame" aria-hidden="true"></div>
 	<ol class="track" aria-hidden="true">
 		{#each groups as group, index (index)}
-			<li class:current={index === groupIndex}>
+			<li class:current={index === groupIndex} class:near={Math.abs(index - groupIndex) === 1}>
 				{#each group as subgroup, position (position)}
 					{#if position > 0}{space}{/if}<span class="subgroup">
 						{#each subgroup as one, place (place)}{@render item(one)}{/each}
@@ -82,8 +82,9 @@
 		position: relative;
 		overflow: hidden;
 		padding: 2.5rem 0;
-		font-family: var(--font-digits);
-		font-weight: 700;
+		font-family: var(--font-mono);
+		font-weight: 500;
+		font-variant-numeric: tabular-nums;
 		font-size: clamp(3.5rem, 9vw, 7rem);
 		line-height: 1;
 		mask-image: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent);
@@ -95,9 +96,8 @@
 		width: var(--group);
 		height: 1.7em;
 		transform: translate(-50%, -50%);
-		border: 0.06em solid var(--pen);
-		border-radius: 0.14em;
-		background: var(--pen-wash);
+		border: var(--frame-stroke) solid var(--text-primary);
+		border-radius: var(--r-1);
 	}
 	.track {
 		position: relative;
@@ -110,17 +110,22 @@
 		margin-left: 50%;
 		transform: translateX(calc(var(--group) / -2 - var(--index) * (var(--group) + var(--gap))));
 		width: max-content;
-		transition: transform 140ms ease-out;
+		transition: transform var(--t-fast) var(--ease-snap);
 	}
 	.track li {
 		flex: 0 0 var(--group);
 		text-align: center;
-		letter-spacing: 0.08em;
+		letter-spacing: var(--digit-tracking);
 		white-space: pre;
-		color: var(--ink-faint);
+		color: var(--text-primary);
+		opacity: 0.2;
+		transition: opacity var(--t-fast) var(--ease-snap);
+	}
+	.track li.near {
+		opacity: 0.32;
 	}
 	.track li.current {
-		color: var(--ink);
+		opacity: 1;
 	}
 	.subgroup {
 		display: contents;
@@ -130,9 +135,5 @@
 		display: flex;
 		justify-content: center;
 		gap: var(--item-gap);
-		opacity: 0.55;
-	}
-	.boxes .track li.current {
-		opacity: 1;
 	}
 </style>
