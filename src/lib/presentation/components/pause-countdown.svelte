@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { m } from '../../paraglide/messages';
 	import type { DisciplineName } from '../../domain/disciplines/discipline';
+	import { viewOf } from '../discipline-views';
 
 	/**
 	 * Preparation pause (mock-up 03, US23): only the countdown is shown, the digits or cards stay hidden.
@@ -48,10 +49,8 @@
 	<p class="hint">
 		{#if next === 'recall'}
 			{m.pause_recall_hint()}
-		{:else if discipline === 'cards'}
-			{m.pause_cards_hidden()}
 		{:else}
-			{m.pause_digits_hidden()}
+			{viewOf(discipline).hiddenDuringPause()}
 		{/if}
 	</p>
 
