@@ -220,6 +220,8 @@ test('the large box never cuts a word and keeps its height, with the longest wor
 	expect(long.oneLine).toBe(true);
 	expect(long.overflowing).toBe(false);
 	expect(long.fits).toBe(true);
+	// Square corners, unlike the rounded cards around it.
+	await expect(box).toHaveCSS('border-radius', '0px');
 	if (!isMobile) {
 		// The list below does not cut it either.
 		const listed = page.locator('.word-columns li.current .word').first();
