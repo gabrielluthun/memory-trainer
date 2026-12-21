@@ -17,6 +17,7 @@
 	import RecallGrid from '#lib/presentation/components/recall-grid.svelte';
 	import PlayingCard from '#lib/presentation/components/playing-card.svelte';
 	import PlacementRecall from '#lib/presentation/components/placement-recall.svelte';
+	import { correctionOf } from '#lib/domain/trial/correction.ts';
 	import { cardLabel } from '#lib/presentation/cards.ts';
 	import { viewOf } from '#lib/presentation/discipline-views.ts';
 	import TrialHeader from '#lib/presentation/components/trial-header.svelte';
@@ -256,6 +257,9 @@
 <svelte:window {onkeydown} />
 
 {#if trial?.phase === 'completed'}
+	{@const correction = correctionOf(trial.results, (answer, expected) =>
+		trial.discipline.matches(answer, expected)
+	)}
 	<AppHeader />
 	<main class="result">
 		<TrialResult
@@ -265,10 +269,12 @@
 			recallMs={trial.recallMs}
 			mode={trial.mode}
 			discipline={trial.discipline.name}
+			{correction}
 			focus={trial.discipline.focus ?? null}
 		/>
 		<CorrectedCopy
 			results={trial.results}
+			statuses={correction.statuses}
 			pattern={trial.displayPattern}
 			discipline={trial.discipline.name}
 		/>
