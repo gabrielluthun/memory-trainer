@@ -164,7 +164,8 @@ const textDiscipline = (name: DisciplineName, answer: string): Discipline<string
 			expected,
 			answer: answers[index] ?? null,
 			correct: answers[index] === expected
-		}))
+		})),
+	matches: (answer, expected) => answer === expected
 });
 
 const completedTextTrial = (
