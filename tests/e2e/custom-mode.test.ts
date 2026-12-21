@@ -46,16 +46,18 @@ test('US09 CA1, CA2 — a custom trial of 10 digits, from memorization to result
 	await expect(page.getByRole('heading', { name: /sur 10/ })).toBeVisible();
 });
 
-test('US09 — the standard mode keeps the custom fields locked', async ({ page }) => {
+test('US09 — the custom fields show in custom mode only, from the standard format', async ({
+	page
+}) => {
 	await openLaunch(page);
 
 	await expect(page.getByRole('radio', { name: 'Standard' })).toBeChecked();
-	await expect(itemCount(page)).toBeDisabled();
-	await expect(itemCount(page)).toHaveValue('80');
-	await expect(duration(page)).toHaveValue('1:00');
+	await expect(itemCount(page)).toHaveCount(0);
 
 	await custom(page).click();
 	await expect(itemCount(page)).toBeEnabled();
+	await expect(itemCount(page)).toHaveValue('80');
+	await expect(duration(page)).toHaveValue('1:00');
 });
 
 test('CU01 — in custom mode, the plan shows the chosen time and 4 minutes of recall', async ({
