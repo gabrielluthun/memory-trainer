@@ -224,19 +224,19 @@
 		background: transparent;
 		cursor: pointer;
 	}
-	/* The face of a card stays white in both themes. */
+	/* The face of a card, as drawn in the memorization (two inks). */
 	.recall-cell.filled,
 	.reserve-slot {
-		border: 1px solid #c3cada;
-		background: #ffffff;
-		color: #1b2338;
+		border: 1px solid var(--card-edge);
+		background: var(--card-face);
+		color: var(--ink-black);
 	}
 	.recall-cell.selected {
 		border: 2px solid var(--accent);
 		background: var(--accent-wash);
 	}
 	.recall-cell.selected.filled {
-		background: #ffffff;
+		background: var(--card-face);
 	}
 	.number {
 		position: absolute;
@@ -290,7 +290,7 @@
 		cursor: pointer;
 	}
 	.tab.red {
-		color: #c8102e;
+		color: var(--ink-red);
 	}
 	.tab[aria-selected='true'] {
 		background: var(--surface-raised);
