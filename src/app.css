@@ -32,13 +32,6 @@
 	font-weight: 600;
 	font-display: swap;
 }
-/* Handwriting of the corrected copy: removed with the result screen of the redesign. */
-@font-face {
-	font-family: 'Kalam';
-	src: url('/fonts/kalam-latin-700.woff2') format('woff2');
-	font-weight: 700;
-	font-display: swap;
-}
 
 /* ============ 1. Primitives: raw scales ============ */
 :root {
@@ -245,7 +238,6 @@
 	--pen-wash: var(--accent-wash);
 	--correction-wash: var(--wash-error);
 	--font-digits: var(--font-mono);
-	--font-hand: 'Kalam', 'Comic Sans MS', cursive;
 	--radius: var(--r-3);
 	--radius-small: var(--r-2);
 	--shadow: var(--elev-2);
