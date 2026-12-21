@@ -16,12 +16,12 @@ function contrast(a: string, b: string): number {
 }
 
 describe('disciplines — the look of each discipline on the platform', () => {
-	it('lists the four disciplines, then Names and International Names', () => {
+	it('lists the disciplines playable first (Words before Images), then Names and International Names', () => {
 		expect(DISCIPLINES.map((look) => look.name)).toEqual([
 			'numbers',
 			'cards',
-			'images',
 			'words',
+			'images',
 			'names',
 			'international-names'
 		]);

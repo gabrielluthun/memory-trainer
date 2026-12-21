@@ -7,7 +7,8 @@
 	import AppHeader from '#lib/presentation/components/app-header.svelte';
 	import DisciplineSettings from '#lib/presentation/components/discipline-settings.svelte';
 	import PausePicker from '#lib/presentation/components/pause-picker.svelte';
-	import type { DisciplineName } from '#lib/domain/disciplines/discipline.ts';
+	import type { DisciplineName, Focus } from '#lib/domain/disciplines/discipline.ts';
+	import { focusFromParam, focusLabel } from '#lib/presentation/focus.ts';
 	import { CUSTOM_LIMITS } from '#lib/domain/format.ts';
 	import type { Mode } from '#lib/domain/trial/trial.ts';
 	import {
@@ -25,10 +26,14 @@
 	// settings and the mode asked in the address do not change during the life of the screen.
 	let { discipline }: { discipline: DisciplineName } = $props();
 	const app = getApp();
+	// Focused training (only a part of the items, never counted): never stored, it starts off at
+	// each visit; "Rejouer" brings it back through the address (?focus=tens-2-4).
 	// svelte-ignore state_referenced_locally
-	const standard = app.session.standardFormatOf(discipline);
-	// svelte-ignore state_referenced_locally
-	const maxItems = app.session.maxCustomItemsOf(discipline);
+	let focus = $state<Focus | null>(
+		focusFromParam(page.url.searchParams.get('focus'), viewOf(discipline).focus)
+	);
+	const standard = $derived(app.session.standardFormatOf(discipline, focus ?? undefined));
+	const maxItems = $derived(app.session.maxCustomItemsOf(discipline, focus ?? undefined));
 	// svelte-ignore state_referenced_locally
 	const texts = viewOf(discipline).launch;
 	let starting = $state(false);
@@ -153,7 +158,11 @@
 				? { itemCount: itemCount ?? 0, memorizationMs: (durationS ?? 0) * 1_000 }
 				: last;
 			try {
-				app.session.launch(discipline, { pauses, launch: { mode, custom } });
+				app.session.launch(discipline, {
+					pauses,
+					launch: { mode, custom },
+					focus: focus ?? undefined
+				});
 			} catch {
 				startError = true;
 				return;
@@ -218,11 +227,17 @@
 				changed = true;
 				pauses = next;
 			}}
+			{focus}
+			onfocus={(next: Focus | null) => (focus = next)}
 		/>
 		<button class="button button-secondary" type="button" onclick={closeSettings}>
 			{m.update_close()}
 		</button>
 	</dialog>
+
+	{#if focus}
+		<p class="focus-note" role="status">{m.focus_note({ part: focusLabel(focus) })}</p>
+	{/if}
 
 	<div class="columns">
 		<section aria-labelledby="mode-title">
@@ -358,6 +373,14 @@
 </main>
 
 <style>
+	.focus-note {
+		margin: 0 0 1.5rem;
+		padding: 0.75rem 1rem;
+		border-left: 4px solid var(--disc, var(--pen));
+		border-radius: var(--radius-small);
+		background: var(--pen-wash);
+		font-weight: 600;
+	}
 	.launch {
 		max-width: 80rem;
 		padding: 2.5rem;

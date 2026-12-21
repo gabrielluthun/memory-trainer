@@ -78,3 +78,44 @@ describe('NumbersDiscipline', () => {
 		expect(recall.answers()).toEqual([null, null, null, null, null]);
 	});
 });
+
+describe('NumbersDiscipline — focused training on tens', () => {
+	const pairsOf = (digits: number[]) =>
+		Array.from({ length: digits.length / 2 }, (_, i) => digits[2 * i] * 10 + digits[2 * i + 1]);
+
+	it.each([
+		[0, 0, 0, 9],
+		[1, 1, 10, 19],
+		[2, 4, 20, 49],
+		[9, 9, 90, 99],
+		[0, 9, 0, 99]
+	])('draws only numbers of tens %i to %i (%i to %i), with replacement', (from, to, low, high) => {
+		const numbers = new NumbersDiscipline().withFocus({ kind: 'tens', from, to });
+		const pairs = pairsOf(numbers.draw(80, new SeededRandomSource(3)));
+		expect(pairs).toHaveLength(40);
+		expect(pairs.every((pair) => pair >= low && pair <= high)).toBe(true);
+	});
+
+	it('an odd count cuts the last number', () => {
+		const numbers = new NumbersDiscipline().withFocus({ kind: 'tens', from: 1, to: 1 });
+		const digits = numbers.draw(5, new SeededRandomSource(1));
+		expect(digits).toHaveLength(5);
+		expect([digits[0], digits[2]]).toEqual([1, 1]);
+		expect(digits[4]).toBe(1);
+	});
+
+	it('refuses tens out of 0 to 9, or an end before the start', () => {
+		const numbers = new NumbersDiscipline();
+		expect(() => numbers.withFocus({ kind: 'tens', from: 3, to: 2 })).toThrow(RangeError);
+		expect(() => numbers.withFocus({ kind: 'tens', from: -1, to: 2 })).toThrow(RangeError);
+		expect(() => numbers.withFocus({ kind: 'tens', from: 0, to: 10 })).toThrow(RangeError);
+		expect(() => numbers.withFocus({ kind: 'suits', suits: ['H'] })).toThrow(RangeError);
+	});
+
+	it('keeps its focus and the standard format', () => {
+		const numbers = new NumbersDiscipline().withFocus({ kind: 'tens', from: 0, to: 2 });
+		expect(numbers.focus).toEqual({ kind: 'tens', from: 0, to: 2 });
+		expect(numbers.standardFormat().itemCount).toBe(80);
+		expect(new NumbersDiscipline().focus).toBeNull();
+	});
+});

@@ -248,6 +248,7 @@
 			recallMs={trial.recallMs}
 			mode={trial.mode}
 			discipline={trial.discipline.name}
+			focus={trial.discipline.focus ?? null}
 		/>
 		<CorrectedCopy
 			results={trial.results}
