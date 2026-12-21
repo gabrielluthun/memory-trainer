@@ -290,5 +290,15 @@
 	"discipline_international_names_description": "Faces and first names from all over the world, written in the Latin alphabet.",
 	"disciplines_lead": "The Memory League disciplines: 1 minute of memorization, 4 minutes of recall. Or the custom mode.",
 	"discipline_play": "PLAY",
-	"discipline_custom_mode": "Custom mode"
+	"discipline_custom_mode": "Custom mode",
+	"recall_word": "Word {number}",
+	"recall_column": "Column {number} of {count}",
+	"recall_previous_column": "Previous column",
+	"recall_next_column": "Next column",
+	"recall_insert_word_more": "a word",
+	"recall_remove_word_more": "the word",
+	"keys_next_word": "next word",
+	"keys_previous_word": "previous",
+	"keys_words_edit": "buttons or click to insert, delete, change cell",
+	"trial_word": "Word"
 }
