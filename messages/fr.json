@@ -235,6 +235,12 @@
 	"settings_pause_before_memorization": "Avant la mémorisation",
 	"settings_pause_before_recall": "Avant le rappel",
 	"settings_saved": "Enregistré sur cet appareil.",
+	"focus_title": "Entraînement ciblé",
+	"focus_hint": "Choisis une partie seulement : dizaines de 00 à 99 ou familles. Un essai ciblé ne compte pas dans l'historique.",
+	"focus_tens_from": "De",
+	"focus_tens_to": "à",
+	"focus_suits": "Familles",
+	"focus_note": "Entraînement ciblé : {part} — non compté dans l'historique",
 
 	"sign_in_title": "Se connecter",
 	"sign_in_lead": "Pour retrouver vos essais sur l'ordinateur, le téléphone et la tablette.",
