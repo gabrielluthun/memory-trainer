@@ -1,5 +1,5 @@
 import type { Digit } from '../domain/disciplines/numbers';
-import type { Discipline, DisciplineName } from '../domain/disciplines/discipline';
+import type { Discipline, DisciplineName, Focus } from '../domain/disciplines/discipline';
 import { Format } from '../domain/format';
 import type { DisplayPattern } from '../domain/navigation/display-pattern';
 import type { RandomSource } from '../domain/random';
@@ -61,6 +61,13 @@ type OngoingPhase =
 const SAVE_INTERVAL_MS = 2_000;
 
 /** The three choices offered after an abandon (RG23). */
+/** The writes of a focused trial: none. */
+const NO_WRITES: Pick<TrialRepository, 'saveSnapshot' | 'deleteSnapshot' | 'close'> = {
+	saveSnapshot: () => Promise.resolve(),
+	deleteSnapshot: () => Promise.resolve(),
+	close: () => Promise.resolve()
+};
+
 export type AbandonChoice = 'keep-out-of-stats' | 'count-as-is' | 'discard';
 
 /**
@@ -91,6 +98,8 @@ export class TrialSession {
 	 * or erased can never land after it and bring it back.
 	 */
 	#writes: Promise<void> = Promise.resolve();
+	/** The current trial is a focused training: it is never written (no save, no history). */
+	#focused = false;
 
 	constructor(private readonly deps: TrialSessionDependencies) {}
 
@@ -98,14 +107,15 @@ export class TrialSession {
 	 * US01, US09: a standard or custom trial of the named discipline, which must be playable.
 	 * Without a choice, the last pauses and launch
 	 * settings of the discipline are used (RG25, US09 CA4). Custom settings out of bounds are
-	 * refused before anything starts (RG15).
+	 * refused before anything starts (RG15). With a focus (focused training), only a part of the
+	 * items is drawn, and the trial is never written: no save, no history, no upload.
 	 */
 	launch(
 		name: DisciplineName,
-		options: { pauses?: PreparationPauses; launch?: LaunchSettings } = {}
+		options: { pauses?: PreparationPauses; launch?: LaunchSettings; focus?: Focus } = {}
 	): void {
 		const { random, ids, wallClock, clock } = this.deps;
-		const discipline = this.#discipline(name);
+		const discipline = this.#discipline(name, options.focus);
 		const current = this.deps.settings.current;
 		const standard = discipline.standardFormat();
 		const launch = options.launch ?? current.launchFor(discipline.name, standard);
@@ -120,7 +130,8 @@ export class TrialSession {
 		this.#stopSaving();
 		this.displayPattern = current.groupPatternFor(discipline.name);
 		const pauses = options.pauses ?? current.pausesFor(discipline.name);
-		if (options.pauses || options.launch) {
+		this.#focused = discipline.focus != null;
+		if (!this.#focused && (options.pauses || options.launch)) {
 			// RG25, US09 CA4: proposed next time. Not worth blocking the trial.
 			void this.deps.settings.setLaunch(discipline.name, pauses, launch).catch(() => {});
 		}
@@ -197,7 +208,7 @@ export class TrialSession {
 	async decide(choice: AbandonChoice): Promise<void> {
 		const pending = this.current;
 		if (pending?.phase !== 'pending-decision') return;
-		const { repository } = this.deps;
+		const repository = this.#writer;
 		if (choice === 'count-as-is') {
 			const completed = pending.countAsIs();
 			await this.#enqueue(() => repository.close(completed));
@@ -305,17 +316,27 @@ export class TrialSession {
 	}
 
 	/** Format of a standard trial of the discipline, shown on the launch screen (RG01). */
-	standardFormatOf(name: DisciplineName): Format {
-		return this.#discipline(name).standardFormat();
+	standardFormatOf(name: DisciplineName, focus?: Focus): Format {
+		return this.#discipline(name, focus).standardFormat();
 	}
 
 	/** Most items of a custom trial of the discipline: 500 for Numbers, 52 for Cards, 200 for Words (RG15). */
-	maxCustomItemsOf(name: DisciplineName): number {
-		return this.#discipline(name).maxCustomItems;
+	maxCustomItemsOf(name: DisciplineName, focus?: Focus): number {
+		return this.#discipline(name, focus).maxCustomItems;
 	}
 
-	#discipline(name: DisciplineName): Discipline<unknown, unknown> {
-		return this.deps.catalog.get(name);
+	/** The discipline, limited to the focus if any; a focus it does not offer is a RangeError. */
+	#discipline(name: DisciplineName, focus?: Focus): Discipline<unknown, unknown> {
+		const discipline = this.deps.catalog.get(name);
+		if (!focus) return discipline;
+		if (!discipline.withFocus)
+			throw new RangeError(`The ${name} discipline has no focused training`);
+		return discipline.withFocus(focus);
+	}
+
+	/** Where the trial is written: nowhere for a focused trial, which never counts. */
+	get #writer(): Pick<TrialRepository, 'saveSnapshot' | 'deleteSnapshot' | 'close'> {
+		return this.#focused ? NO_WRITES : this.deps.repository;
 	}
 
 	/**
@@ -330,7 +351,8 @@ export class TrialSession {
 		this.#cancelPending = null;
 		this.#stopSaving();
 		const completed = recalling.finishRecall();
-		this.#closing = this.#enqueue(() => this.deps.repository.close(completed))
+		const writer = this.#writer;
+		this.#closing = this.#enqueue(() => writer.close(completed))
 			.then(() => this.#show(completed))
 			.finally(() => (this.#closing = null));
 		return this.#closing;
@@ -377,7 +399,8 @@ export class TrialSession {
 	/** A failed save is not worth stopping the trial: the next one, 2 s later, may succeed. */
 	#save(trial: OngoingPhase): void {
 		const snapshot = trial.snapshot();
-		void this.#enqueue(() => this.deps.repository.saveSnapshot(snapshot)).catch(() => {});
+		const writer = this.#writer;
+		void this.#enqueue(() => writer.saveSnapshot(snapshot)).catch(() => {});
 	}
 
 	/** Saves whatever ongoing phase the trial is in, every 2 s, until it stops (SEQ02). */
