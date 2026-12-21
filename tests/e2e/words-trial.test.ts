@@ -423,7 +423,11 @@ test('mobile — the recall fits above the system keyboard, buttons included', a
  * as follows: 1 right, 2 right but in capitals (counts, shown with "≈"), 3 wrong, 4 left blank,
  * the others right. Returns the words of the trial.
  */
-async function finishWithEveryCase(page: Page): Promise<string[]> {
+async function finishWithEveryCase(
+	page: Page,
+	withLongest = true,
+	plan?: (words: string[]) => string[]
+): Promise<string[]> {
 	await page.goto('/train/words');
 	await page.getByRole('radio', { name: 'Personnalisé' }).click();
 	await page.locator('#item-count').fill('20');
@@ -442,7 +446,7 @@ async function finishWithEveryCase(page: Page): Promise<string[]> {
 				crypto.getRandomValues = real;
 			};
 		},
-		{ count: pool.length, target: pool.indexOf(LONGEST) }
+		{ count: pool.length, target: withLongest ? pool.indexOf(LONGEST) : -1 }
 	);
 	await page.getByRole('button', { name: 'Commencer' }).click();
 	await expect(page.getByText('Groupe 1 sur 20')).toBeVisible();
@@ -452,13 +456,15 @@ async function finishWithEveryCase(page: Page): Promise<string[]> {
 		word.trim()
 	);
 	expect(words).toHaveLength(20);
-	expect(words[0]).toBe(LONGEST);
+	if (withLongest) expect(words[0]).toBe(LONGEST);
 	await page.keyboard.press('Enter');
 	await expect(page.getByRole('heading', { name: 'Votre rappel' })).toBeAttached();
 
-	const written = words.map((word, index) =>
-		index === 1 ? word.toUpperCase() : index === 2 ? '<script>' : index === 3 ? '' : word
-	);
+	const written =
+		plan?.(words) ??
+		words.map((word, index) =>
+			index === 1 ? word.toUpperCase() : index === 2 ? '<script>' : index === 3 ? '' : word
+		);
 	for (const word of written) {
 		if (word !== '') await page.keyboard.type(word);
 		await page.keyboard.press('Enter');
@@ -543,4 +549,71 @@ test('US04 — Rejouer starts Words again, and its result is in the colour of Wo
 		.first()
 		.click();
 	await expect(page).toHaveURL(/\/train\/words$/);
+});
+
+test('US04 CA5 — on a phone, with no long word, the first two columns of the result sit side by side', async ({
+	page,
+	isMobile
+}) => {
+	test.skip(!isMobile, 'Only the phone lays the columns out two by two.');
+	// Without the forced longest word, the 20 first words of the list: none over 11 letters.
+	const words = await finishWithEveryCase(page, false);
+	expect(Math.max(...words.map((word) => word.length))).toBeLessThanOrEqual(11);
+
+	const columns = page.locator('.words-copy .column');
+	await expect(columns).toHaveCount(2);
+	const [left, right] = await Promise.all([
+		columns.nth(0).boundingBox(),
+		columns.nth(1).boundingBox()
+	]);
+	expect(left!.y).toBeCloseTo(right!.y, 0);
+	expect(right!.x).toBeGreaterThan(left!.x + left!.width - 1);
+	const width = page.viewportSize()!.width;
+	expect(right!.x + right!.width).toBeLessThanOrEqual(width);
+
+	// Scrolled to the bottom, the fixed tab bar does not hide the last mark of a column.
+	await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+	const bar = await page.locator('header nav').first().boundingBox();
+	const mark = await page.locator('.words-copy .mark').last().boundingBox();
+	expect(bar!.y).toBeGreaterThan(page.viewportSize()!.height / 2);
+	expect(mark!.y + mark!.height).toBeLessThanOrEqual(bar!.y);
+});
+
+test('US04 CA5 — nothing of the copy goes over its card or its frame, with the longest word blank or struck out', async ({
+	page
+}) => {
+	// 1: the longest word left blank; 2: a very long wrong answer; 3: a long wrong answer (18 letters).
+	await finishWithEveryCase(page, true, (words) =>
+		words.map((word, index) =>
+			index === 0 ? '' : index === 1 ? 'x'.repeat(40) : index === 2 ? 'abcdefghijklmnopqr' : word
+		)
+	);
+	const sheet = page.locator('.words-copy');
+	await expect(sheet.locator('.columns li').nth(0)).toHaveClass(/\bblank\b/);
+
+	const overflow = await sheet.evaluate((card) => {
+		const limit = card.getBoundingClientRect();
+		const outside: string[] = [];
+		for (const element of card.querySelectorAll('*')) {
+			const box = element.getBoundingClientRect();
+			if (box.width === 0) continue;
+			if (box.left < limit.left - 0.5 || box.right > limit.right + 0.5)
+				outside.push(`${element.className} ${element.textContent}`);
+		}
+		// The handwritten word of the blank cell stays inside its dotted frame.
+		const blank = card.querySelector('li.blank .text')!.getBoundingClientRect();
+		const word = card.querySelector('li.blank .expected')!.getBoundingClientRect();
+		return {
+			outside,
+			inFrame:
+				word.left >= blank.left &&
+				word.right <= blank.right &&
+				word.top >= blank.top &&
+				word.bottom <= blank.bottom,
+			page: document.documentElement.scrollWidth <= document.documentElement.clientWidth
+		};
+	});
+	expect(overflow.outside).toEqual([]);
+	expect(overflow.inFrame).toBe(true);
+	expect(overflow.page).toBe(true);
 });
