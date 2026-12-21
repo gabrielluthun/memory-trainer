@@ -76,43 +76,44 @@
 <style>
 	dialog {
 		width: min(36rem, calc(100vw - 2rem));
-		padding: 2.25rem;
-		border: 1px solid var(--line);
-		border-radius: 1.25rem;
-		background: var(--sheet);
-		color: var(--ink);
-		box-shadow: var(--shadow);
+		padding: var(--s-6);
+		border: 0;
+		border-radius: var(--r-3);
+		background: var(--surface-raised);
+		color: var(--text-primary);
+		box-shadow: var(--elev-3);
 	}
 	dialog::backdrop {
-		background: color-mix(in srgb, var(--ink) 40%, transparent);
+		background: color-mix(in srgb, var(--gr-900) 45%, transparent);
 	}
 	h2 {
 		margin: 0;
-		font-size: 1.6rem;
+		font-size: var(--fs-title);
 	}
 	.intro {
 		margin: 0.9rem 0 1.25rem;
-		color: var(--ink-muted);
+		color: var(--text-secondary);
 	}
 	.options {
 		display: grid;
-		gap: 1rem;
+		gap: var(--s-2);
 	}
 	.option {
 		display: flex;
 		align-items: flex-start;
 		gap: 1rem;
 		padding: 1.1rem 1.25rem;
-		border: 1.5px solid var(--line);
-		border-radius: 0.9rem;
-		background: var(--sheet);
-		color: var(--ink);
+		border: 1px solid var(--border-subtle);
+		border-radius: var(--r-2);
+		background: var(--surface-elevated);
+		color: var(--text-primary);
 		font: inherit;
 		text-align: left;
 		cursor: pointer;
 	}
 	.option:hover:not(:disabled) {
-		border-color: var(--pen);
+		border-color: var(--border-strong);
+		background: var(--surface-sunken);
 	}
 	.option:disabled {
 		cursor: wait;
@@ -123,23 +124,24 @@
 		height: 0.9rem;
 		margin-top: 0.35rem;
 		border-radius: 50%;
-		background: var(--ink-faint);
+		background: var(--status-omitted);
 	}
 	.dot.right {
-		background: var(--right);
+		background: var(--status-correct);
 	}
 	.dot.wrong {
-		background: var(--correction);
+		background: var(--status-error);
 	}
 	.text {
 		display: grid;
 		gap: 0.3rem;
 	}
 	.text strong {
-		font-size: 1.15rem;
+		font-weight: 600;
 	}
 	.hint {
-		color: var(--ink-muted);
+		color: var(--text-secondary);
+		font-size: var(--fs-label);
 	}
 	@media (max-width: 760px) {
 		dialog {
