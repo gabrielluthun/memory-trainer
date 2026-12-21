@@ -8,6 +8,7 @@
 	import { patternSize, splitGroup } from '#lib/domain/navigation/display-pattern.ts';
 	import type { DisciplineName } from '#lib/domain/disciplines/discipline.ts';
 	import { m } from '#lib/paraglide/messages.js';
+	import { viewOf } from '#lib/presentation/discipline-views.ts';
 	import { cardIndex } from '#lib/presentation/cards.ts';
 	import type { Card } from '#lib/domain/disciplines/cards.ts';
 
@@ -47,9 +48,32 @@
 		'AD',
 		'6H'
 	];
+	const words = [
+		'lune',
+		'jardin',
+		'table',
+		'rivière',
+		'cheval',
+		'fenêtre',
+		'nuage',
+		'bateau',
+		'montagne',
+		'livre',
+		'soleil',
+		'pomme',
+		'chemin',
+		'étoile',
+		'maison'
+	];
+	const input = $derived(viewOf(discipline).input);
 	const preview = $derived.by(() => {
 		const size = patternSize(pattern);
-		if (discipline === 'cards') {
+		if (input === 'text') {
+			return splitGroup(words.slice(0, size), pattern)
+				.map((subgroup) => subgroup.join(' '))
+				.join(' · ');
+		}
+		if (input === 'placement') {
 			return splitGroup(cards.slice(0, size), pattern)
 				.map((subgroup) => subgroup.map(cardIndex).join(' '))
 				.join(' · ');
@@ -84,7 +108,7 @@
 	<div>
 		<span id="pattern-title" class="title">{m.settings_pattern()}</span>
 		<p class="hint">
-			{discipline === 'cards' ? m.settings_pattern_hint_cards() : m.settings_pattern_hint()}
+			{viewOf(discipline).patternHint()}
 		</p>
 	</div>
 	<div class="pattern" role="group" aria-labelledby="pattern-title">
