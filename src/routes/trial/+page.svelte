@@ -76,6 +76,11 @@
 		};
 	});
 
+	// How the answer is given (digits, placement, text) comes from the table of the disciplines.
+	const view = $derived(trial ? viewOf(trial.discipline.name) : undefined);
+	const typesDigits = $derived(view?.input === 'digits');
+	const placesItems = $derived(view?.input === 'placement');
+	const typesText = $derived(view?.input === 'text');
 	// On a phone the recall of Words must fit above the system keyboard: the height of the visible
 	// part of the screen (visualViewport, which the keyboard shrinks) and the top of the sheet go to
 	// CSS variables; without the API, the sheet falls back to 100dvh.
@@ -85,6 +90,8 @@
 	function measureVisible() {
 		const viewport = window.visualViewport;
 		if (!viewport) return;
+		// Pinch-zoom also resizes the visual viewport: nothing to do then.
+		if (Math.abs(viewport.scale - 1) > 0.01) return;
 		if (viewport.height < window.innerHeight - 100) window.scrollTo(0, 0);
 		visibleHeight = viewport.height;
 		if (recallSheet) sheetTop = recallSheet.getBoundingClientRect().top + window.scrollY;
@@ -94,21 +101,19 @@
 			void tick().then(() => active.scrollIntoView({ block: 'nearest' }));
 		}
 	}
-	onMount(() => {
+	// Only the recall of a text discipline (Words) fits the keyboard; Numbers and Cards are left alone.
+	const fitsKeyboard = $derived(typesText && trial?.phase === 'recalling');
+	$effect(() => {
+		if (!fitsKeyboard) return;
 		measureVisible();
 		window.visualViewport?.addEventListener('resize', measureVisible);
 		return () => window.visualViewport?.removeEventListener('resize', measureVisible);
 	});
 	$effect(() => {
 		void recallSheet;
-		measureVisible();
+		if (fitsKeyboard) measureVisible();
 	});
 
-	// How the answer is given (digits, placement, text) comes from the table of the disciplines.
-	const view = $derived(trial ? viewOf(trial.discipline.name) : undefined);
-	const typesDigits = $derived(view?.input === 'digits');
-	const placesItems = $derived(view?.input === 'placement');
-	const typesText = $derived(view?.input === 'text');
 	const language = $derived(getLocale() === 'fr' ? 'fr' : 'en');
 	/** The reserve of Cards is the deck, one suit after the other (RG03). */
 	const suits = $derived([
@@ -159,8 +164,20 @@
 				action();
 			}
 		} else if (trial?.phase === 'recalling') {
-			// The word fields (Words) handle their own keys; + and − are letters there.
-			if ((event.target as HTMLElement | null)?.dataset?.textCell !== undefined) return;
+			// The word fields (Words) handle their own keys (Enter, ↑, ↓); + and − are shortcuts there
+			// too (RG10): the key does not write. Not during a composition (IME), not with Ctrl or ⌘
+			// (browser zoom).
+			if ((event.target as HTMLElement | null)?.dataset?.textCell !== undefined) {
+				if (event.isComposing || event.ctrlKey || event.metaKey) return;
+				if (event.key === '+') {
+					event.preventDefault();
+					session.insert();
+				} else if (event.key === '-') {
+					event.preventDefault();
+					session.remove();
+				}
+				return;
+			}
 			// The hidden field of the grid handles its own input (touch screens).
 			if ((event.target as HTMLElement | null)?.dataset?.recallField !== undefined) {
 				if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') event.preventDefault();
@@ -404,7 +421,7 @@
 								<button
 									class="button button-secondary"
 									type="button"
-									aria-label={m.recall_insert_cell()}
+									aria-label={typesText ? undefined : m.recall_insert_cell()}
 									onpointerdown={(event) => event.preventDefault()}
 									onclick={() => session.insert()}
 								>
@@ -415,7 +432,7 @@
 								<button
 									class="button button-secondary"
 									type="button"
-									aria-label={m.recall_remove_cell()}
+									aria-label={typesText ? undefined : m.recall_remove_cell()}
 									onpointerdown={(event) => event.preventDefault()}
 									onclick={() => session.remove()}
 								>
