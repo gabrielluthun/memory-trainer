@@ -66,3 +66,20 @@ test('the result shows the score, both times and the breakdown at once, with no 
 	).toBeVisible();
 	await expect(page.getByText(/Décalage d.une case/)).toHaveCount(0);
 });
+
+test('the breakdown bar fills from the left, and the score counts up to its value', async ({
+	page
+}) => {
+	await numbersTrial(page, (digits) => digits.slice(0, 5));
+
+	await expect(page.locator('.bar i').first()).toHaveCSS('animation-name', /grow/);
+	await expect(page.locator('.points')).toHaveText('5');
+});
+
+test('with less motion, the bar is still and the score shows at once', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await numbersTrial(page, (digits) => digits.slice(0, 5));
+
+	await expect(page.locator('.bar i').first()).toHaveCSS('animation-name', 'none');
+	await expect(page.locator('.points')).toHaveText('5');
+});
