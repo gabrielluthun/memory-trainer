@@ -2,6 +2,21 @@
 
 Ce qui change pour le pratiquant, version par version. Chaque section est recopiée dans la release GitHub de la version.
 
+## 0.2.0 — Ajout des disciplines Cards et Words
+
+Deux nouvelles disciplines au format Memory League rejoignent l'application : **Cards** et **Words**, avec la même philosophie que Numbers (avec ou sans réseau, synchronisation multi-appareils, suivi complet).
+
+### Suivre
+
+- **Résultat d'un essai** : score, temps de mémorisation et de rappel, et copie corrigée position par position (ce qui a été saisi face à ce qui était attendu, avec mise en évidence des erreurs, des omissions et des décalages).
+- **Historique** : tous les essais Numbers, Cards et Words cohabitent dans l'historique, du plus récent au plus ancien ; chaque entrée ouvre sa copie corrigée en lecture seule.
+
+### Partout
+
+- **Hors connexion et synchronisation** : les essais Cards et Words fonctionnent sans réseau et partent automatiquement vers vos autres appareils au retour de la connexion.
+- **Langues** : les interfaces et les libellés suivent le choix français / anglais des paramètres.
+
+
 ## 0.1.2 — Correctif
 
 - **Essais refusés par la base** : dans Chrome, un essai terminé pouvait être marqué « Refusé par la base ». Les temps sont maintenant mesurés en millisecondes entières, et les essais déjà refusés repartent automatiquement après la mise à jour.
@@ -42,16 +57,3 @@ Première version utilisable : la discipline Numbers au format Memory League, su
 - Sauvegarde quotidienne des essais, hors de la base, chez un autre service.
 - En-têtes de sécurité sur tout le site.
 
-## 0.2.0 — Ajout des disciplines Cards et Words
-
-Deux nouvelles disciplines au format Memory League rejoignent l'application : **Cards** et **Words**, avec la même philosophie que Numbers (avec ou sans réseau, synchronisation multi-appareils, suivi complet).
-
-### Suivre
-
-- **Résultat d'un essai** : score, temps de mémorisation et de rappel, et copie corrigée position par position (ce qui a été saisi face à ce qui était attendu, avec mise en évidence des erreurs, des omissions et des décalages).
-- **Historique** : tous les essais Numbers, Cards et Words cohabitent dans l'historique, du plus récent au plus ancien ; chaque entrée ouvre sa copie corrigée en lecture seule.
-
-### Partout
-
-- **Hors connexion et synchronisation** : les essais Cards et Words fonctionnent sans réseau et partent automatiquement vers vos autres appareils au retour de la connexion.
-- **Langues** : les interfaces et les libellés suivent le choix français / anglais des paramètres.
