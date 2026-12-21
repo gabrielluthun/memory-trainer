@@ -10,8 +10,16 @@
 		discipline,
 		phase,
 		mode,
-		status
-	}: { discipline: DisciplineName; phase: Step; mode: string; status: Snippet } = $props();
+		status,
+		compact = false
+	}: {
+		discipline: DisciplineName;
+		phase: Step;
+		mode: string;
+		status: Snippet;
+		/** On a phone, hides the title and the steps to leave room for the recall above the keyboard. */
+		compact?: boolean;
+	} = $props();
 
 	// The edge takes the colour of the discipline of the trial.
 	const look = $derived(lookOf(discipline));
@@ -26,11 +34,11 @@
 </script>
 
 <header class="trial-header" style:--edge={look.edge}>
-	<div class="title">
+	<div class="title" class:compact>
 		<strong>{look.label}</strong>
 		<span class="badge">{mode === 'standard' ? m.mode_standard() : m.mode_custom()}</span>
 	</div>
-	<ol class="steps" aria-label={m.trial_steps()}>
+	<ol class="steps" class:compact aria-label={m.trial_steps()}>
 		{#each steps as step, index (index)}
 			<li
 				class:done={index < currentIndex}
@@ -124,6 +132,10 @@
 		}
 		.pill {
 			padding: 0.25rem 0.5rem;
+		}
+		.steps.compact,
+		.title.compact {
+			display: none;
 		}
 	}
 </style>

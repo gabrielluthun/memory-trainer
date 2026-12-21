@@ -11,7 +11,7 @@ Amont : [besoins](besoins.md), [contraintes](contraintes.md). Les règles détai
 | EF01 | Proposer la discipline **Numbers** au format Memory League. | RG01, RG02 |
 | EF02 | Proposer la discipline **Cards** au format Memory League. | RG01, RG03 |
 | EF03 | Proposer la discipline **Images** au format Memory League. | RG01, RG04 |
-| EF04 | Proposer la discipline **Words** au format Memory League, en français ou en anglais. | RG01, RG05 |
+| EF04 | Proposer la discipline **Words** au format Memory League, en français (l'anglais viendra plus tard). | RG01, RG05 |
 | EF05 | Proposer la discipline **Names** (prénoms nationaux, langue au choix), avec des visages générés par IA. | RG01, RG06 |
 | EF06 | Proposer la discipline **International Names**, avec des visages générés par IA. | RG01, RG07 |
 | EF07 | Proposer, en plus du format standard, un **mode personnalisé** où l'on règle la durée et le nombre d'éléments. | RG15 |
@@ -81,7 +81,7 @@ Exigences ajoutées pendant le développement du lot 1 (plateforme polyvalente).
 | ENF02 | Hors ligne | Les exercices et les révisions **fonctionnent sans connexion**. Les résultats sont synchronisés au retour du réseau, **sans perte ni doublon** (RG22). |
 | ENF03 | Compatibilité | L'application s'utilise sur **ordinateur (clavier et souris), téléphone et tablette (tactile)**, avec une interface adaptée à chaque format. Tout essai peut se faire au clavier comme au toucher. |
 | ENF04 | Accessibilité | Accessibilité de base : **contrastes suffisants, navigation au clavier, tailles lisibles, mode sombre**. |
-| ENF05 | Internationalisation | Interface et contenus (mots, prénoms) disponibles en **français et en anglais** ; aucun texte d'interface en dur. |
+| ENF05 | Internationalisation | Interface et contenus (mots, prénoms) disponibles en **français et en anglais** ; aucun texte d'interface en dur. Exception : les mots de Words sont d'abord en français seulement. |
 | ENF06 | Coût | Fonctionnement entièrement sur des **offres gratuites**. |
 | ENF07 | Fiabilité des données | **Aucun essai terminé n'est perdu** (panne, fermeture de l'onglet, perte de réseau) ; les données sont sauvegardées régulièrement. |
 | ENF08 | Performance | L'affichage et le passage d'un élément au suivant pendant un essai n'introduisent **aucune latence perceptible**. Le chronométrage n'en dépend pas. |

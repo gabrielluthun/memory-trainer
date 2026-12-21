@@ -10,24 +10,27 @@
 	import { m } from '../../paraglide/messages';
 	import { getLocale } from '../../paraglide/runtime';
 	import { cardIndex, cardLabel } from '../cards';
+	import { viewOf } from '../discipline-views';
 	import { rowMark, rowSizeFor, rowsOf } from '../grid-rows';
 	import CardFace from './card-face.svelte';
+	import WordsCorrectedCopy from './words-corrected-copy.svelte';
 
 	/**
-	 * The results of Numbers (digits) or of Cards (card codes). A card is written as printed on a
+	 * The results of Numbers (digits), of Cards (card codes) or of Words, which has its own sheet. A card is written as printed on a
 	 * deck ("K♠", the ten as "10") and named in words for assistive technologies, never by its code.
 	 */
 	let {
 		results,
 		pattern,
-		discipline = 'numbers'
+		discipline
 	}: {
 		results: ItemResult<unknown, unknown>[];
 		pattern: DisplayPattern;
-		discipline?: DisciplineName;
+		discipline: DisciplineName;
 	} = $props();
 
-	const isCards = $derived(discipline === 'cards');
+	const isText = $derived(viewOf(discipline).input === 'text');
+	const isCards = $derived(viewOf(discipline).input === 'placement');
 	const language = $derived(getLocale() === 'fr' ? 'fr' : 'en');
 
 	let width = $state(1200);
@@ -53,71 +56,81 @@
 
 <svelte:window bind:innerWidth={width} />
 
-<section class="sheet" aria-labelledby="copy-title">
-	<div class="sheet-head">
-		<h2 id="copy-title">{m.copy_title()}</h2>
-		<ul class="legend" aria-label={m.copy_legend()}>
-			<li>
-				<span class="sample" class:card-sample={isCards}>
-					{#if isCards}<CardFace code="7C" />{:else}7{/if}
-				</span>
-				{m.copy_legend_right()}
-			</li>
-			<li>
-				<span class="sample wrong"><s>{isCards ? cardIndex('KS') : 2}</s></span>
-				{m.copy_legend_wrong()}
-			</li>
-			<li><span class="sample blank"></span> {m.copy_legend_blank()}</li>
-			<li>
-				<span class="mark">
-					{#if isCards}11<small>/13</small>{:else}17<small>/20</small>{/if}
-				</span>
-				{m.copy_legend_row_mark()}
-			</li>
-		</ul>
-	</div>
+{#if isText}
+	<WordsCorrectedCopy results={results as ItemResult<string, string>[]} />
+{:else}
+	<section class="sheet" aria-labelledby="copy-title">
+		<div class="sheet-head">
+			<h2 id="copy-title">{m.copy_title()}</h2>
+			<ul class="legend" aria-label={m.copy_legend()}>
+				<li>
+					<span class="sample" class:card-sample={isCards}>
+						{#if isCards}<CardFace code="7C" />{:else}7{/if}
+					</span>
+					{m.copy_legend_right()}
+				</li>
+				<li>
+					<span class="sample wrong"><s>{isCards ? cardIndex('KS') : 2}</s></span>
+					{m.copy_legend_wrong()}
+				</li>
+				<li><span class="sample blank"></span> {m.copy_legend_blank()}</li>
+				<li>
+					<span class="mark">
+						{#if isCards}11<small>/13</small>{:else}17<small>/20</small>{/if}
+					</span>
+					{m.copy_legend_row_mark()}
+				</li>
+			</ul>
+		</div>
 
-	<div class="rows">
-		{#each rows as row, rowIndex (rowIndex)}
-			{@const mark = rowMark(results, row)}
-			<div class="row">
-				<ol class="cells" class:card-rows={isCards} style:--cols={rowSize} start={row[0] + 1}>
-					{#each row as index (index)}
-						{@const result = results[index]}
-						<li
-							class="cell"
-							class:wrong={!result.correct && result.answer !== null}
-							class:blank={result.answer === null}
-							class:card={isCards}
-							class:group-start={!isCards &&
-								isSubgroupStart(index, pattern) &&
-								index % rowSize !== 0}
-							aria-label={label(result)}
-						>
-							<span class="position" aria-hidden="true">{result.position}</span>
-							{#if result.correct}
-								<span class="answer" aria-hidden="true">
-									{#if isCards}<CardFace code={result.answer as Card} />{:else}{result.answer}{/if}
-								</span>
-							{:else}
-								{#if result.answer !== null}<s class="struck" aria-hidden="true">
-										{written(result.answer)}
-									</s>{/if}
-								<span class="expected" aria-hidden="true">{written(result.expected)}</span>
-							{/if}
-						</li>
-					{/each}
-				</ol>
-				<span
-					class="mark"
-					aria-label={m.copy_row_mark({ row: rowIndex + 1, right: mark.right, total: mark.total })}
-				>
-					{mark.right}<small>/{mark.total}</small>
-				</span>
-			</div>
-		{/each}
-	</div>
-</section>
+		<div class="rows">
+			{#each rows as row, rowIndex (rowIndex)}
+				{@const mark = rowMark(results, row)}
+				<div class="row">
+					<ol class="cells" class:card-rows={isCards} style:--cols={rowSize} start={row[0] + 1}>
+						{#each row as index (index)}
+							{@const result = results[index]}
+							<li
+								class="cell"
+								class:wrong={!result.correct && result.answer !== null}
+								class:blank={result.answer === null}
+								class:card={isCards}
+								class:group-start={!isCards &&
+									isSubgroupStart(index, pattern) &&
+									index % rowSize !== 0}
+								aria-label={label(result)}
+							>
+								<span class="position" aria-hidden="true">{result.position}</span>
+								{#if result.correct}
+									<span class="answer" aria-hidden="true">
+										{#if isCards}<CardFace
+												code={result.answer as Card}
+											/>{:else}{result.answer}{/if}
+									</span>
+								{:else}
+									{#if result.answer !== null}<s class="struck" aria-hidden="true">
+											{written(result.answer)}
+										</s>{/if}
+									<span class="expected" aria-hidden="true">{written(result.expected)}</span>
+								{/if}
+							</li>
+						{/each}
+					</ol>
+					<span
+						class="mark"
+						aria-label={m.copy_row_mark({
+							row: rowIndex + 1,
+							right: mark.right,
+							total: mark.total
+						})}
+					>
+						{mark.right}<small>/{mark.total}</small>
+					</span>
+				</div>
+			{/each}
+		</div>
+	</section>
+{/if}
 
 <style>
 	.sheet {

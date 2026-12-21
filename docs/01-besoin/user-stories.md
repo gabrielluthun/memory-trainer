@@ -32,12 +32,12 @@ Couvre : EF03, EF08, EF10 · RG01, RG04, RG08, RG11, RG12, RG13, RG21
 - CA5 : par défaut, les images défilent deux par deux pendant la mémorisation ; le motif se règle dans les paramètres de l'épreuve (bouton « Paramètres » de son écran de lancement).
 
 ### US04 — S'entraîner à Words
-Je veux mémoriser puis restituer une liste de mots dans la langue de mon choix, afin de m'entraîner comme sur Memory League.
+Je veux mémoriser puis restituer une liste de mots en français, afin de m'entraîner comme sur Memory League.
 Couvre : EF04, EF08, EF10 · RG01, RG05, RG08, RG12, RG13, RG21, RG43, RG44
-- CA1 : avant l'essai, je choisis le français ou l'anglais ; l'essai présente 50 noms concrets fréquents de cette langue, tous différents.
+- CA1 : l'essai présente 50 mots tirés de la liste officielle d'IAM, tous différents, sans deux mots identiques aux accents près.
 - CA2 : au rappel, je saisis les mots dans l'ordre.
 - CA3 : le score vaut le nombre de mots corrects à la bonne position.
-- CA4 : pendant la mémorisation, les 50 mots s'affichent en colonnes de 15 ; le mot courant est surligné, et → le fait avancer.
+- CA4 : pendant la mémorisation, les 50 mots s'affichent en colonnes de 15 ; le mot courant est surligné, et → le fait avancer. Une grande boîte au-dessus des colonnes montre le groupe courant en très gros ; sur téléphone, seule la grande boîte est montrée.
 - CA5 : « foret » et « Forêt » sont comptés justes pour « forêt » ; « maizon » est compté faux pour « maison ».
 
 ### US05 — S'entraîner à Names

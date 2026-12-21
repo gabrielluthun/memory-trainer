@@ -6,6 +6,7 @@ import type { RandomSource } from '../domain/random';
 import { PlacementRecall } from '../domain/recall/placement-recall';
 import type { PositionedRecall } from '../domain/recall/recall-input';
 import { SequenceRecall } from '../domain/recall/sequence-recall';
+import { TextRecall } from '../domain/recall/text-recall';
 import type { LaunchSettings, Settings } from '../domain/settings/settings';
 import type { MonotonicClock } from '../domain/timing/timing';
 import {
@@ -131,7 +132,8 @@ export class TrialSession {
 				format,
 				pauses,
 				displayPattern: this.displayPattern,
-				contentLanguage: launch.contentLanguage ?? null,
+				// Words are in French only: no choice of language, whatever the settings hold.
+				contentLanguage: discipline.name === 'words' ? 'fr' : null,
 				items: discipline.draw(format.itemCount, random),
 				startedAt: wallClock.now()
 			},
@@ -257,6 +259,21 @@ export class TrialSession {
 		this.#editPlacement((recall) => recall.sendBack(index));
 	}
 
+	/** Replaces the text of the selected cell of a text recall (Words). */
+	write(text: string): void {
+		this.#editText((recall) => recall.write(text));
+	}
+
+	/** Enter or ↓ on a text recall: the next cell (Words). */
+	nextCell(): void {
+		this.#editText((recall) => recall.next());
+	}
+
+	/** ↑ on a text recall: the previous cell (Words). */
+	previousCell(): void {
+		this.#editText((recall) => recall.previous());
+	}
+
 	/** Click or tap on a recall cell (RG10). */
 	select(index: number): void {
 		this.#editPositioned((recall) => recall.select(index));
@@ -292,7 +309,7 @@ export class TrialSession {
 		return this.#discipline(name).standardFormat();
 	}
 
-	/** Most items of a custom trial of the discipline: 500 for Numbers, 52 for Cards (RG15). */
+	/** Most items of a custom trial of the discipline: 500 for Numbers, 52 for Cards, 200 for Words (RG15). */
 	maxCustomItemsOf(name: DisciplineName): number {
 		return this.#discipline(name).maxCustomItems;
 	}
@@ -418,16 +435,24 @@ export class TrialSession {
 		this.#edit((recalling) => this.#sequenceRecall(recalling), change);
 	}
 
+	#editText(change: (recall: TextRecall) => void): void {
+		this.#edit((recalling) => this.#textRecall(recalling), change);
+	}
+
 	#editPlacement(change: (recall: PlacementRecall<unknown>) => void): void {
 		this.#edit((recalling) => this.#placementRecall(recalling), change);
 	}
 
-	/** The recall of any discipline whose cells are selected by position (Numbers, Cards). */
+	/** The recall of any discipline whose cells are selected by position (Numbers, Cards, Words). */
 	#positionedRecall(recalling: RecallingTrial<unknown, unknown>): PositionedRecall<unknown> {
 		const recall = recalling.recall;
-		if (!(recall instanceof SequenceRecall) && !(recall instanceof PlacementRecall)) {
+		if (
+			!(recall instanceof SequenceRecall) &&
+			!(recall instanceof PlacementRecall) &&
+			!(recall instanceof TextRecall)
+		) {
 			throw new Error(
-				`The ${recalling.disciplineName} recall is not a sequence recall nor a placement recall`
+				`The ${recalling.disciplineName} recall is not a sequence recall, a placement recall nor a text recall`
 			);
 		}
 		return recall as PositionedRecall<unknown>;
@@ -445,6 +470,14 @@ export class TrialSession {
 	#placementRecall(recalling: RecallingTrial<unknown, unknown>): PlacementRecall<unknown> {
 		if (!(recalling.recall instanceof PlacementRecall)) {
 			throw new Error(`The ${recalling.disciplineName} recall is not a placement recall`);
+		}
+		return recalling.recall;
+	}
+
+	/** The grid of a text discipline (Words): a word typed in each cell. */
+	#textRecall(recalling: RecallingTrial<unknown, unknown>): TextRecall {
+		if (!(recalling.recall instanceof TextRecall)) {
+			throw new Error(`The ${recalling.disciplineName} recall is not a text recall`);
 		}
 		return recalling.recall;
 	}

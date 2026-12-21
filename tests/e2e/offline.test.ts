@@ -159,3 +159,44 @@ test('a Cards trial is done offline, its cards come from the cache', async ({ pa
 	await expect(page.getByRole('heading', { name: /sur 52/ })).toBeVisible();
 	expect(failed.filter((url) => url.includes('/content/cards/'))).toEqual([]);
 });
+
+test('a Words trial is done offline, its words are embedded and the trial is sent back online', async ({
+	page,
+	context,
+	dataApi
+}) => {
+	await installed(page);
+	await context.setOffline(true);
+
+	// A deep address opened cold is served the app from the cache.
+	await page.goto('/train/words');
+	await expect(page.getByRole('heading', { name: 'Lancer un essai de Words' })).toBeVisible();
+	for (const pause of ['Pause avant la mémorisation', 'Pause avant le rappel']) {
+		await page
+			.getByRole('radiogroup', { name: pause })
+			.getByRole('radio', { name: '0 s', exact: true })
+			.click();
+	}
+	await page.getByRole('button', { name: 'Commencer' }).click();
+	await expect(page.getByText('Groupe 1 sur 50')).toBeVisible();
+
+	const words = (await page.locator('.word-columns .word').allTextContents()).map((word) =>
+		word.trim()
+	);
+	expect(words).toHaveLength(50);
+	expect(words.every((word) => word !== '')).toBe(true);
+
+	await page.keyboard.press('Enter');
+	await expect(page.getByRole('heading', { name: 'Votre rappel' })).toBeAttached();
+	for (const word of words.slice(0, 3)) {
+		await page.keyboard.type(word);
+		await page.keyboard.press('Enter');
+	}
+	await page.getByRole('button', { name: 'Finished' }).click();
+	await expect(page.getByRole('heading', { name: /3\s*sur 50/ })).toBeVisible();
+	expect(trialCalls(dataApi)).toHaveLength(0);
+
+	await context.setOffline(false);
+
+	await expect.poll(() => trialCalls(dataApi).length).toBe(1);
+});

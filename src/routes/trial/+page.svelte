@@ -3,7 +3,7 @@
 	import type { Digit } from '#lib/domain/disciplines/numbers.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { getApp } from '#lib/app-container.ts';
 	import AppHeader from '#lib/presentation/components/app-header.svelte';
 	import type { AbandonChoice } from '#lib/application/trial-session.svelte.ts';
@@ -11,11 +11,14 @@
 	import CorrectedCopy from '#lib/presentation/components/corrected-copy.svelte';
 	import FateDialog from '#lib/presentation/components/fate-dialog.svelte';
 	import MemorizationCarousel from '#lib/presentation/components/memorization-carousel.svelte';
+	import WordColumns from '#lib/presentation/components/word-columns.svelte';
+	import TextRecall from '#lib/presentation/components/text-recall.svelte';
 	import RecallGrid from '#lib/presentation/components/recall-grid.svelte';
 	import PlayingCard from '#lib/presentation/components/playing-card.svelte';
 	import PlacementRecall from '#lib/presentation/components/placement-recall.svelte';
 	import { cardLabel } from '#lib/presentation/cards.ts';
 	import { lookOf } from '#lib/presentation/disciplines.ts';
+	import { viewOf } from '#lib/presentation/discipline-views.ts';
 	import TrialHeader from '#lib/presentation/components/trial-header.svelte';
 	import PauseCountdown from '#lib/presentation/components/pause-countdown.svelte';
 	import TrialResult from '#lib/presentation/components/trial-result.svelte';
@@ -73,8 +76,44 @@
 		};
 	});
 
-	// Only Numbers is typed digit by digit; Cards places cards taken from the deck.
-	const typesDigits = $derived(trial?.discipline.name === 'numbers');
+	// How the answer is given (digits, placement, text) comes from the table of the disciplines.
+	const view = $derived(trial ? viewOf(trial.discipline.name) : undefined);
+	const typesDigits = $derived(view?.input === 'digits');
+	const placesItems = $derived(view?.input === 'placement');
+	const typesText = $derived(view?.input === 'text');
+	// On a phone the recall of Words must fit above the system keyboard: the height of the visible
+	// part of the screen (visualViewport, which the keyboard shrinks) and the top of the sheet go to
+	// CSS variables; without the API, the sheet falls back to 100dvh.
+	let visibleHeight = $state<number | undefined>();
+	let sheetTop = $state(0);
+	let recallSheet: HTMLElement | undefined = $state();
+	function measureVisible() {
+		const viewport = window.visualViewport;
+		if (!viewport) return;
+		// Pinch-zoom also resizes the visual viewport: nothing to do then.
+		if (Math.abs(viewport.scale - 1) > 0.01) return;
+		if (viewport.height < window.innerHeight - 100) window.scrollTo(0, 0);
+		visibleHeight = viewport.height;
+		if (recallSheet) sheetTop = recallSheet.getBoundingClientRect().top + window.scrollY;
+		// The keyboard just opened or closed: the word being written stays in view.
+		const active = document.activeElement as HTMLElement | null;
+		if (active?.dataset.textCell !== undefined) {
+			void tick().then(() => active.scrollIntoView({ block: 'nearest' }));
+		}
+	}
+	// Only the recall of a text discipline (Words) fits the keyboard; Numbers and Cards are left alone.
+	const fitsKeyboard = $derived(typesText && trial?.phase === 'recalling');
+	$effect(() => {
+		if (!fitsKeyboard) return;
+		measureVisible();
+		window.visualViewport?.addEventListener('resize', measureVisible);
+		return () => window.visualViewport?.removeEventListener('resize', measureVisible);
+	});
+	$effect(() => {
+		void recallSheet;
+		if (fitsKeyboard) measureVisible();
+	});
+
 	const language = $derived(getLocale() === 'fr' ? 'fr' : 'en');
 	/** The reserve of Cards is the deck, one suit after the other (RG03). */
 	const suits = $derived([
@@ -125,6 +164,20 @@
 				action();
 			}
 		} else if (trial?.phase === 'recalling') {
+			// The word fields (Words) handle their own keys (Enter, ↑, ↓); + and − are shortcuts there
+			// too (RG10): the key does not write. Not during a composition (IME), not with Ctrl or ⌘
+			// (browser zoom).
+			if ((event.target as HTMLElement | null)?.dataset?.textCell !== undefined) {
+				if (event.isComposing || event.ctrlKey || event.metaKey) return;
+				if (event.key === '+') {
+					event.preventDefault();
+					session.insert();
+				} else if (event.key === '-') {
+					event.preventDefault();
+					session.remove();
+				}
+				return;
+			}
 			// The hidden field of the grid handles its own input (touch screens).
 			if ((event.target as HTMLElement | null)?.dataset?.recallField !== undefined) {
 				if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') event.preventDefault();
@@ -160,9 +213,7 @@
 	<div class="sheet-head">
 		<h1 id="recall-title">{m.recall_title()}</h1>
 		<span>
-			{trial?.discipline.name === 'cards'
-				? m.recall_cards_count({ count: trial.items.length })
-				: m.recall_count({ count: trial?.items.length ?? 0 })}
+			{view?.itemsLabel(trial?.items.length ?? 0)}
 		</span>
 	</div>
 {/snippet}
@@ -182,9 +233,7 @@
 {/snippet}
 
 <svelte:head>
-	<title
-		>{trial?.discipline.name === 'cards' ? m.cards_trial() : m.numbers_trial()} — memory-trainer</title
-	>
+	<title>{view?.trialTitle() ?? m.numbers_trial()} — memory-trainer</title>
 </svelte:head>
 
 <svelte:window {onkeydown} />
@@ -211,6 +260,7 @@
 		discipline={trial.discipline.name}
 		phase={trial.phase === 'pending-decision' ? lastStep : trial.phase}
 		mode={trial.mode}
+		compact={typesText && trial.phase === 'recalling'}
 	>
 		{#snippet status()}
 			{#if trial.phase === 'memorizing' || trial.phase === 'recalling'}
@@ -228,7 +278,7 @@
 				<span>/ {formatCountdown(trial.format.memorizationMs)}</span>
 			{:else if trial.phase === 'recalling'}
 				<span>
-					{m.trial_cell()} <strong>{session.selected + 1}</strong>
+					{typesText ? m.trial_word() : m.trial_cell()} <strong>{session.selected + 1}</strong>
 					{m.trial_of({ count: trial.items.length })}
 				</span>
 				<span class="clock" data-testid="recall-countdown">{formatCountdown(recallRemaining)}</span>
@@ -239,9 +289,13 @@
 		{/snippet}
 	</TrialHeader>
 
-	<main class="trial" style:--disc={lookOf(trial.discipline.name).color}>
+	<main
+		class="trial"
+		class:text-recall={typesText && trial.phase === 'recalling'}
+		style:--disc={lookOf(trial.discipline.name).color}
+	>
 		{#if trial.phase === 'memorizing'}
-			{#if trial.discipline.name === 'cards'}
+			{#if placesItems}
 				<MemorizationCarousel
 					items={trial.items}
 					pattern={session.displayPattern}
@@ -252,6 +306,12 @@
 					itemWidth="clamp(3.4rem, 8vw, 7.5rem)"
 					itemGap="clamp(0.3rem, 0.8vw, 0.9rem)"
 				/>
+			{:else if typesText}
+				<WordColumns
+					words={trial.items as string[]}
+					pattern={session.displayPattern}
+					groupIndex={session.groupIndex}
+				/>
 			{:else}
 				<MemorizationCarousel
 					items={trial.items}
@@ -261,7 +321,7 @@
 					describe={(group: unknown[]) => group.join(' ')}
 				/>
 			{/if}
-			<p class="hint">{m.trial_slide_hint()}</p>
+			{#if !typesText}<p class="hint">{m.trial_slide_hint()}</p>{/if}
 
 			<div class="touch-nav" aria-label={m.trial_navigation()}>
 				<button class="button button-secondary" type="button" onclick={() => session.toStart()}>
@@ -305,13 +365,15 @@
 				{m.keys_finish()}
 			</p>
 		{:else if trial.phase === 'recalling'}
-			{#if trial.discipline.name === 'cards'}
+			{#if placesItems}
 				<PlacementRecall
 					answers={session.answers as (Card | null)[]}
 					reserve={session.reserve as (Card | null)[]}
 					selected={session.selected}
 					sections={suits}
 					label={(code: Card) => cardLabel(code, language)}
+					reserveTitle={viewOf(trial.discipline.name).reserveTitle?.() ?? ''}
+					reserveHint={viewOf(trial.discipline.name).reserveHint?.() ?? ''}
 					item={cardFace}
 					{heading}
 					actions={cardActions}
@@ -322,39 +384,61 @@
 					onremove={() => session.remove()}
 				/>
 			{:else}
-				<section class="sheet" aria-labelledby="recall-title">
+				<section
+					class="sheet"
+					class:text={typesText}
+					bind:this={recallSheet}
+					style:--visible={visibleHeight === undefined ? undefined : `${visibleHeight}px`}
+					style:--sheet-top="{sheetTop}px"
+					aria-labelledby="recall-title"
+				>
 					{@render heading()}
-					<RecallGrid
-						answers={session.answers as (Digit | null)[]}
-						selected={session.selected}
-						pattern={session.displayPattern}
-						onselect={(index: number) => session.select(index)}
-						ontype={(digit: number) => session.type(digit)}
-						onbackspace={() => session.backspace()}
-						oninsert={() => session.insert()}
-						onremove={() => session.remove()}
-					/>
+					{#if typesText}
+						<TextRecall
+							answers={session.answers as (string | null)[]}
+							selected={session.selected}
+							onselect={(index: number) => session.select(index)}
+							onwrite={(text: string) => session.write(text)}
+							onnext={() => session.nextCell()}
+							onprevious={() => session.previousCell()}
+						/>
+					{:else}
+						<RecallGrid
+							answers={session.answers as (Digit | null)[]}
+							selected={session.selected}
+							pattern={session.displayPattern}
+							onselect={(index: number) => session.select(index)}
+							ontype={(digit: number) => session.type(digit)}
+							onbackspace={() => session.backspace()}
+							oninsert={() => session.insert()}
+							onremove={() => session.remove()}
+						/>
+					{/if}
 					<div class="sheet-actions">
-						{#if typesDigits}
+						{#if typesDigits || typesText}
 							<!-- pointerdown keeps the focus in the hidden field: the touch keyboard stays open. -->
 							<div class="edits">
 								<button
 									class="button button-secondary"
 									type="button"
-									aria-label={m.recall_insert_cell()}
+									aria-label={typesText ? undefined : m.recall_insert_cell()}
 									onpointerdown={(event) => event.preventDefault()}
 									onclick={() => session.insert()}
 								>
-									+ {m.recall_insert()}<span class="long"> {m.recall_insert_more()}</span>
+									+ {m.recall_insert()}<span class="long">
+										{typesText ? m.recall_insert_word_more() : m.recall_insert_more()}
+									</span>
 								</button>
 								<button
 									class="button button-secondary"
 									type="button"
-									aria-label={m.recall_remove_cell()}
+									aria-label={typesText ? undefined : m.recall_remove_cell()}
 									onpointerdown={(event) => event.preventDefault()}
 									onclick={() => session.remove()}
 								>
-									− {m.recall_remove()}<span class="long"> {m.recall_remove_more()}</span>
+									− {m.recall_remove()}<span class="long">
+										{typesText ? m.recall_remove_word_more() : m.recall_remove_more()}
+									</span>
 								</button>
 							</div>
 						{/if}
@@ -381,6 +465,12 @@
 					{m.keys_insert()} <kbd>−</kbd>
 					{m.keys_remove()}
 					{m.keys_change_cell()}
+				{:else if typesText}
+					<kbd>↓</kbd>
+					<kbd>{m.keys_enter()}</kbd>
+					{m.keys_next_word()} <kbd>↑</kbd>
+					{m.keys_previous_word()}
+					{m.keys_words_edit()}
 				{:else}
 					<kbd>+</kbd>
 					{m.keys_insert()} <kbd>−</kbd>
@@ -526,11 +616,66 @@
 		.result {
 			padding: 0 1rem 2rem;
 		}
+		.trial.text-recall {
+			padding-top: 0.75rem;
+			padding-bottom: 0;
+		}
 		.clock {
 			font-size: 1.6rem;
 		}
 		.sheet {
 			padding: 1.25rem 1rem;
+		}
+		/* Recall of Words: the sheet is as high as the visible screen, so the list (which scrolls),
+		   the edit buttons and "Finished" all stay above the system keyboard. */
+		.sheet.text {
+			display: flex;
+			flex-direction: column;
+			box-sizing: border-box;
+			height: calc(var(--visible, 100dvh) - var(--sheet-top, 0px) - 0.75rem);
+			min-height: 12rem;
+		}
+		.sheet.text {
+			padding: 0.75rem 0.75rem 0.75rem;
+		}
+		/* Kept for screen readers; the header already says "Word n of 50". */
+		.sheet.text .sheet-head {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			margin: 0;
+		}
+		.sheet.text .sheet-actions {
+			flex: none;
+			flex-wrap: nowrap;
+			margin-top: 0.5rem;
+			padding-top: 0.5rem;
+		}
+		.sheet.text .edits {
+			flex: 2 1 0;
+			min-width: 0;
+			gap: 0.4rem;
+		}
+		.sheet.text .ends {
+			flex: 1 1 0;
+			min-width: 0;
+			margin-left: 0;
+		}
+		.sheet.text .finished {
+			width: 100%;
+			min-width: 0;
+			min-height: 3rem;
+			font-size: 1rem;
+		}
+		.sheet.text .edits .button {
+			flex: 1 1 0;
+			min-width: 0;
+			min-height: 3rem;
+			padding-inline: 0.25rem;
+			font-size: 0.95rem;
+			white-space: nowrap;
 		}
 		/* On a phone, abandoning moves to the ✕ of the header (mock-ups 04 and 05). */
 		.abandon {

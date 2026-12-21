@@ -221,6 +221,37 @@ describe('TrialMapper — the detail table of each discipline (data dictionary)'
 		]);
 	});
 
+	it('toDetail gives the results of a Words trial', () => {
+		const mapper = new TrialMapper();
+
+		const detail = mapper.toDetail(
+			mapper.toRecord(completedTextTrial('words', ['pomme', 'forêt'], 'fr', 'foret'))
+		);
+
+		expect(detail.discipline).toBe('words');
+		expect(detail.results).toEqual([
+			{ position: 1, expected: 'pomme', answer: null, correct: false },
+			{ position: 2, expected: 'forêt', answer: 'foret', correct: false }
+		]);
+	});
+
+	it('toDetail reads a Words trial received from the Data API, a blank answer as no answer', () => {
+		const mapper = new TrialMapper();
+		const record = mapper.toRecord(completedTextTrial('words', ['pomme', 'forêt'], 'fr', 'foret'));
+		const detail = mapper.toDetail({
+			...record,
+			items: [
+				{ position: 1, expected_word: 'pomme', answered_word: 'pomme', is_correct: true },
+				{ position: 2, expected_word: 'forêt', answered_word: null, is_correct: false }
+			]
+		});
+
+		expect(detail.results).toEqual([
+			{ position: 1, expected: 'pomme', answer: 'pomme', correct: true },
+			{ position: 2, expected: 'forêt', answer: null, correct: false }
+		]);
+	});
+
 	it('Images — writes expected_image and answered_image', () => {
 		const record = new TrialMapper().toRecord(completedTextTrial('images', ['cat', 'dog'], null));
 

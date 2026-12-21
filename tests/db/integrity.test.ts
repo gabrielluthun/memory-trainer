@@ -390,6 +390,17 @@ describe('batch 2 — accepts consistent trials', () => {
 		expect(await countTrials(trial.trial_id)).toBe(1);
 	});
 
+	it('RG10 — accepts a Words answer of 60 characters, and refuses one of 61', async () => {
+		const trial = wordsTrial();
+		trial.items[0].answered_word = 'é'.repeat(60);
+		await insertTrial(trial);
+		expect(await countTrials(trial.trial_id)).toBe(1);
+
+		const tooLong = wordsTrial();
+		tooLong.items[0].answered_word = 'é'.repeat(61);
+		await expect(insertTrial(tooLong)).rejects.toThrow(/answered_word|check/i);
+	});
+
 	it('RG23 — accepts an abandoned Cards trial, with blanks and no score', async () => {
 		const trial = cardsTrial({ status: 'abandoned', correctCount: 0 });
 		trial.items[0].answered_card = null;

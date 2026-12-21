@@ -180,9 +180,9 @@ export class TrialMapper {
 		const [expectedColumn, answeredColumn] = ITEM_COLUMNS[discipline];
 		return {
 			...this.toSummary(record),
-			// Numbers and Cards have their screens; the other disciplines come with theirs.
+			// Numbers, Cards and Words have their screens; Images comes with its own.
 			results:
-				discipline === 'numbers' || discipline === 'cards'
+				discipline !== 'images'
 					? record.items.flatMap((item) =>
 							expectedColumn in item
 								? [

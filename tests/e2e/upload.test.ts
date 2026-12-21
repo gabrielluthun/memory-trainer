@@ -118,7 +118,8 @@ test('ADR 0012 — settings changed on this device are sent with the time of the
 		interface_language: 'en',
 		disciplines: [
 			{ discipline: 'numbers', group_pattern: [2] },
-			{ discipline: 'cards', group_pattern: [3] }
+			{ discipline: 'cards', group_pattern: [3] },
+			{ discipline: 'words', group_pattern: [1], content_language: 'fr' }
 		]
 	});
 });

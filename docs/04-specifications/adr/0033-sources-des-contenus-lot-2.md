@@ -68,3 +68,11 @@ Décision du développeur, prise avec les maquettes du lot 2 : chaque épreuve a
 | **Traçabilité** | Origine, licence, prompt et graine, ou source et auteur, et retouche, dans le même manifeste que la banque (LIC07) |
 
 Au lot 2 : Numbers, Images et Words par IA (Words retouchée), Cards par une gravure du domaine public teintée.
+
+## Complément : liste de mots de Words (étape 3, choix du développeur)
+
+- Les mots viennent de la **base de données d'IAM** : 3 404 mots français de tout type, fournis par le développeur. Lexique 3.83 et wordfreq filtré par Open English WordNet sont abandonnés ; l'anglais est reporté.
+- La liste est gardée telle quelle, à trois coquilles près : « abritre » devient « arbitre », « rapiécier » devient « rapiécer », « échalotte » devient « échalote ».
+- Aucune mention de la source dans l'application, à la demande du développeur.
+
+> Hypothèse à valider : la liste est libre de droits, selon le développeur (confirmé par un champion de France). Aucune licence écrite n'a été trouvée ; à confirmer par une source d'IAM avant la release 0.2.0 (LIC01, LIC02).
