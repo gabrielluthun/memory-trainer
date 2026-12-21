@@ -18,36 +18,45 @@ export function normalizeWord(word: string): string {
 export class WordsDiscipline implements Discipline<string, string> {
 	readonly name = 'words';
 	readonly maxCustomItems = 200;
-	private readonly candidates: string[];
+	private readonly distinctForms: number;
 
-	/** `pool`: the words of the language, one entry per distinct normalized form is kept. */
-	constructor(pool: readonly string[]) {
-		const seen = new Set<string>();
-		this.candidates = pool.filter((word) => {
-			const form = normalizeWord(word);
-			if (form === '' || seen.has(form)) return false;
-			seen.add(form);
-			return true;
-		});
+	/**
+	 * `pool`: the words of the language, kept as given. Words alike without accents
+	 * (aine, ainé) all stay drawable; they never meet in the same draw (RG05).
+	 */
+	constructor(private readonly pool: readonly string[]) {
+		this.distinctForms = new Set(pool.map(normalizeWord)).size;
 	}
 
 	standardFormat(): Format {
 		return { itemCount: 50, memorizationMs: 60_000, recallMs: 240_000 };
 	}
 
-	/** Fisher-Yates shuffle of the candidates, cut to `count` words (RG21). */
+	/**
+	 * Fisher-Yates shuffle of the pool, then the first `count` words whose normalized
+	 * form is not already in the draw (RG05, RG21).
+	 */
 	draw(count: number, random: RandomSource): string[] {
-		if (count > this.candidates.length) {
+		if (count > this.distinctForms) {
 			throw new RangeError(
-				`Cannot draw ${count} words from a list of ${this.candidates.length} distinct words`
+				`Cannot draw ${count} words from a list of ${this.distinctForms} distinct words`
 			);
 		}
-		const words = [...this.candidates];
+		const words = [...this.pool];
 		for (let i = words.length - 1; i > 0; i--) {
 			const j = random.nextInt(i + 1);
 			[words[i], words[j]] = [words[j], words[i]];
 		}
-		return words.slice(0, count);
+		const forms = new Set<string>();
+		const drawn: string[] = [];
+		for (const word of words) {
+			if (drawn.length === count) break;
+			const form = normalizeWord(word);
+			if (forms.has(form)) continue;
+			forms.add(form);
+			drawn.push(word);
+		}
+		return drawn;
 	}
 
 	/** Columns of 15 are fixed (RG44): the display pattern of the interface is not taken. */
