@@ -27,6 +27,8 @@
 		selected,
 		sections,
 		label,
+		reserveTitle,
+		reserveHint,
 		item,
 		heading,
 		actions,
@@ -42,6 +44,9 @@
 		sections: Section[];
 		/** The readable name of an item, for assistive technologies. */
 		label: (item: Item) => string;
+		/** Title and hint of the reserve (they depend on the discipline). */
+		reserveTitle: string;
+		reserveHint: string;
 		/** What an item looks like, in a cell and in the reserve. */
 		item: Snippet<[Item]>;
 		/** Title of the first block. */
@@ -142,11 +147,11 @@
 
 <section class="panel" aria-labelledby="reserve-title">
 	<div class="reserve-head">
-		<h2 id="reserve-title">{m.reserve_title()}</h2>
-		<span>{m.reserve_hint()}</span>
+		<h2 id="reserve-title">{reserveTitle}</h2>
+		<span>{reserveHint}</span>
 	</div>
 	{#if phone}
-		<div class="tabs" role="tablist" aria-label={m.reserve_title()}>
+		<div class="tabs" role="tablist" aria-label={reserveTitle}>
 			{#each sections as section, sectionIndex (section.name)}
 				<button
 					type="button"
