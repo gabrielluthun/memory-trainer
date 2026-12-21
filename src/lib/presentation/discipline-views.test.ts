@@ -24,4 +24,22 @@ describe('discipline views — how each discipline is presented', () => {
 			expect(view.reserveHint !== undefined).toBe(view.input === 'placement');
 		}
 	});
+
+	it('gives every discipline the texts of its launch screen, in its own words', () => {
+		const standard = { count: 50, memorization: 1, recall: 4 };
+		for (const name of NAMES) {
+			const { launch, patternHint } = viewOf(name);
+			expect(launch.hiddenInPlan(), name).not.toBe('');
+			expect(launch.recallInOrder(), name).not.toBe('');
+			expect(launch.customHint(), name).not.toBe('');
+			expect(launch.itemCountLabel(), name).not.toBe('');
+			expect(launch.itemCountError(200), name).toContain('200');
+			expect(launch.standardHint(standard), name).toContain('50');
+			expect(patternHint(), name).not.toBe('');
+		}
+		expect(viewOf('words').launch.standardHint(standard)).toContain('mots');
+		expect(viewOf('words').launch.itemCountLabel()).toBe('Nombre de mots');
+		expect(viewOf('cards').launch.itemCountLabel()).toBe('Nombre de cartes');
+		expect(viewOf('numbers').launch.itemCountLabel()).toBe('Nombre de chiffres');
+	});
 });
