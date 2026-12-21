@@ -1,6 +1,12 @@
 import type { PositionedRecall } from './recall-input';
 
 /**
+ * The longest answer kept in a cell, in Unicode characters: the database refuses more
+ * (`answered_word`, 1 to 60 characters). Re-exported by `disciplines/words`.
+ */
+export const MAX_WRITTEN_WORD = 60;
+
+/**
  * Recall grid of Words (RG10, RG44): one cell per word, typed with the keyboard.
  * `write` replaces the text of the selected cell; `next` (Enter, ↓) and `previous` move
  * the selection. Insert and remove fix an omission without changing the grid size.
@@ -21,9 +27,14 @@ export class TextRecall implements PositionedRecall<string> {
 		this.selected = index;
 	}
 
-	/** Replaces the text of the selected cell; the selection does not move. */
+	/**
+	 * Replaces the text of the selected cell; the selection does not move. A text over
+	 * `MAX_WRITTEN_WORD` characters is cut (counted in Unicode characters, as the database does).
+	 */
 	write(text: string): void {
-		this.cells[this.selected] = text;
+		const characters = Array.from(text);
+		this.cells[this.selected] =
+			characters.length > MAX_WRITTEN_WORD ? characters.slice(0, MAX_WRITTEN_WORD).join('') : text;
 	}
 
 	/** Selects the next cell, or stays on the last one. */
