@@ -295,11 +295,13 @@ test('the history lists the Cards trial, filtered by Cards, and its detail opens
 	await expect(page.locator('.cell')).toHaveCount(52);
 });
 
-test('Rejouer launches Cards again, in the red of Cards', async ({ page }) => {
+test('Rejouer launches Cards again, in the action colour (events have no colour)', async ({
+	page
+}) => {
 	await playCardsTrial(page, 1);
 	await expect(page.getByRole('link', { name: 'Rejouer' })).toHaveCSS(
 		'background-color',
-		'rgb(193, 59, 54)'
+		'rgb(36, 70, 211)'
 	);
 	// The legend of the copy shows a right card in the ink of the card, and a Cards row mark.
 	// (The legend is not shown on a phone.)
