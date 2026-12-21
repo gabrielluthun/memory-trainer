@@ -4,8 +4,10 @@
 	 * memorization. The focus follows the selected word: Enter and ↓ go to the next one, ↑ to
 	 * the previous one. On a phone, one column at a time is shown, with ‹ and › to change column;
 	 * the view follows the selection. Words are plain text: they are never read as markup.
-	 * The keys + and − are not shortcuts here: a field is for letters, the buttons insert and delete.
+	 * The keys + and − are shortcuts here too, as in Numbers and Cards (RG10): they insert and
+	 * remove a word and do not write; the trial page handles them, not this component.
 	 */
+	import { MAX_WRITTEN_WORD } from '../../domain/disciplines/words';
 	import { m } from '../../paraglide/messages';
 
 	const COLUMN_SIZE = 15;
@@ -104,6 +106,7 @@
 						<input
 							use:field={index}
 							type="text"
+							maxlength={MAX_WRITTEN_WORD}
 							aria-label={m.recall_word({ number: index + 1 })}
 							spellcheck="false"
 							autocapitalize="off"
