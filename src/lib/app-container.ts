@@ -11,6 +11,8 @@ import { TrialSession } from './application/trial-session.svelte';
 import { UpdateService } from './application/update-service.svelte';
 import { CardsDiscipline } from './domain/disciplines/cards';
 import { NumbersDiscipline } from './domain/disciplines/numbers';
+import { WordsDiscipline } from './domain/disciplines/words';
+import wordsFr from './content/words-fr.txt?raw';
 import {
 	BrowserInstallContext,
 	currentDevice
@@ -73,7 +75,9 @@ function build(): App {
 	const trials = new DexieTrialStore(db, new TrialMapper());
 	const numbers = new NumbersDiscipline();
 	const cards = new CardsDiscipline();
-	const catalog = new DisciplineCatalog({ numbers, cards });
+	// The French list of Words: one word per line, read here so the domain imports nothing (R2).
+	const words = new WordsDiscipline(wordsFr.split('\n').filter((line) => line.trim() !== ''));
+	const catalog = new DisciplineCatalog({ numbers, cards, words });
 	const clock = new BrowserMonotonicClock();
 	const scheduler = new BrowserScheduler();
 	// One Hanko session for signing in and for the token of the Data API (ADR 0030, ADR 0031).
@@ -84,7 +88,7 @@ function build(): App {
 		outbox: trials,
 		trials,
 		settings: settingsStore,
-		remote: new DataApiClient(PUBLIC_DATA_API_URL, auth, [numbers, cards]),
+		remote: new DataApiClient(PUBLIC_DATA_API_URL, auth, [numbers, cards, words]),
 		auth,
 		network,
 		scheduler,
