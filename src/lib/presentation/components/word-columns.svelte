@@ -30,20 +30,25 @@
 		)
 	);
 
-	// The phone view: the pair of columns holding the first word of the current group.
-	const view = $derived(Math.floor(Math.floor(start / COLUMN_SIZE) / COLUMNS_PER_VIEW));
-	const viewCount = $derived(Math.ceil(columns.length / COLUMNS_PER_VIEW));
-	const firstColumn = $derived(view * COLUMNS_PER_VIEW + 1);
-	const lastColumn = $derived(Math.min(firstColumn + COLUMNS_PER_VIEW - 1, columns.length));
+	// The phone view: the pair of columns (1-2, then 3-4) holding the whole current group. A group
+	// across two pairs (29 to 32 with a pattern of 4) shows its first column and the next one.
+	const firstWordColumn = $derived(Math.floor(start / COLUMN_SIZE));
+	const lastWordColumn = $derived(Math.floor((Math.max(end, start + 1) - 1) / COLUMN_SIZE));
+	const viewStart = $derived.by(() => {
+		const pairStart = Math.floor(firstWordColumn / COLUMNS_PER_VIEW) * COLUMNS_PER_VIEW;
+		return lastWordColumn >= pairStart + COLUMNS_PER_VIEW ? firstWordColumn : pairStart;
+	});
+	const firstColumn = $derived(viewStart + 1);
+	const lastColumn = $derived(Math.min(viewStart + COLUMNS_PER_VIEW, columns.length));
 </script>
 
-<div class="words" style:--view={view}>
+<div class="words">
 	<div class="sheet" aria-hidden="true">
 		<div class="word-columns">
 			{#each columns as column, columnIndex (columnIndex)}
 				<ol
 					class="column"
-					class:in-view={Math.floor(columnIndex / COLUMNS_PER_VIEW) === view}
+					class:in-view={columnIndex >= viewStart && columnIndex < viewStart + COLUMNS_PER_VIEW}
 					start={columnIndex * COLUMN_SIZE + 1}
 				>
 					{#each column as word, row (row)}
@@ -69,8 +74,8 @@
 				: m.words_columns_shown({ first: firstColumn, last: lastColumn, count: columns.length })}
 		</span>
 		<span class="dots">
-			{#each Array.from({ length: viewCount }, (_, number) => number) as dot (dot)}
-				<span class="dot" class:on={dot === view}></span>
+			{#each Array.from({ length: columns.length }, (_, number) => number) as dot (dot)}
+				<span class="dot" class:on={dot >= viewStart && dot < viewStart + COLUMNS_PER_VIEW}></span>
 			{/each}
 		</span>
 	</p>
