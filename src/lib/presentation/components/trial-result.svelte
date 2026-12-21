@@ -16,7 +16,7 @@
 		memorizationMs,
 		recallMs,
 		mode,
-		discipline = 'numbers'
+		discipline
 	}: {
 		score: number;
 		itemCount: number;
@@ -24,7 +24,7 @@
 		recallMs: number;
 		mode: string;
 		/** "Rejouer" starts this discipline again. */
-		discipline?: DisciplineName;
+		discipline: DisciplineName;
 	} = $props();
 
 	// The main action takes the colour of the discipline of the trial (--disc).
