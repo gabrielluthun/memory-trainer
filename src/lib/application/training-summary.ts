@@ -31,7 +31,7 @@ export interface RegularityDay {
 }
 
 export interface Regularity {
-	/** 56 days, from the oldest to today. */
+	/** 105 days (15 weeks), from the oldest to today. */
 	days: RegularityDay[];
 	/** Days in a row with a trial; today may still be empty (the day is not over). */
 	streak: number;
@@ -42,7 +42,7 @@ export interface ResumeTarget {
 	launch: LaunchSettings;
 }
 
-const DAY_COUNT = 56;
+const DAY_COUNT = 105;
 const DAY_MS = 86_400_000;
 
 const counted = (trials: StatTrial[]): StatTrial[] =>
@@ -96,7 +96,7 @@ export function weekSummary(trials: StatTrial[], now: Date, timeZone: string): W
 	};
 }
 
-/** The last 56 days with their number of trials, and the streak of days in a row. */
+/** The last 105 days with their number of trials, and the streak of days in a row. */
 export function regularity(trials: StatTrial[], now: Date, timeZone: string): Regularity {
 	const perDay = new Map<string, number>();
 	for (const trial of counted(trials)) {
@@ -110,7 +110,7 @@ export function regularity(trials: StatTrial[], now: Date, timeZone: string): Re
 	});
 
 	// Nothing yet today does not break the streak: it runs to yesterday until the day is over.
-	// Counted on the whole history, not only on the 56 days of the calendar.
+	// Counted on the whole history, not only on the 105 days of the calendar.
 	let date = perDay.has(today) ? today : shift(today, -1);
 	let streak = 0;
 	while (perDay.has(date)) {
@@ -141,4 +141,29 @@ export function resumeTarget(
 		discipline: last.discipline,
 		launch: settings.launchFor(last.discipline, standardOf(last.discipline))
 	};
+}
+
+/** What `bestOf` needs of a stored trial. */
+export type ScoredTrial = Pick<
+	TrialSummary,
+	'discipline' | 'status' | 'mode' | 'score' | 'itemCount'
+>;
+
+/**
+ * "Meilleur" of the home (0.2.3): the best score of a discipline among its counted trials in the
+ * standard format, the only ones that compare. Null without such a trial.
+ */
+export function bestOf(
+	trials: readonly ScoredTrial[],
+	discipline: DisciplineName
+): { score: number; itemCount: number } | null {
+	let best: { score: number; itemCount: number } | null = null;
+	for (const trial of trials) {
+		if (trial.discipline !== discipline || trial.status !== 'completed') continue;
+		if (trial.mode !== 'standard' || trial.score === null) continue;
+		if (best === null || trial.score > best.score) {
+			best = { score: trial.score, itemCount: trial.itemCount };
+		}
+	}
+	return best;
 }
