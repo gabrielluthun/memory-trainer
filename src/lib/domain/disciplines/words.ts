@@ -1,7 +1,9 @@
 import type { Format } from '../format';
 import type { RandomSource } from '../random';
-import { TextRecall } from '../recall/text-recall';
+import { MAX_WRITTEN_WORD, TextRecall } from '../recall/text-recall';
 import type { Discipline, ItemResult } from './discipline';
+
+export { MAX_WRITTEN_WORD };
 
 /**
  * The form of a word used to correct it (RG43): lowercase, without accents,
@@ -16,7 +18,7 @@ export function normalizeWord(word: string): string {
  * (RG43) that is not exact differs by an accent or a capital: the corrected copy says so.
  */
 export function isExactWord(answer: string, expected: string): boolean {
-	return answer.trim() === expected;
+	return answer.trim().normalize('NFC') === expected.normalize('NFC');
 }
 
 /**
