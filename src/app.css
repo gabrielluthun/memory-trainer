@@ -1,39 +1,38 @@
 /*
- * Visual identity "Cahier de correction" (docs/04-specifications/maquettes/mockups.md), under the
- * "plateforme" identity of 0.2: black header, edge and main action in the colour of the discipline.
- * Each colour has a fixed role, in both themes. Fonts are self-hosted (ADR 0020).
+ * Visual identity "Chronographe" (0.2.3 redesign, prototype "Refonte Mnemora"): a Swiss, watchmaking
+ * minimalism. Colour is a signal, never a decoration: one action colour (cobalt) and four diagnosis
+ * colours. Tokens come in three levels: primitives (raw scales), semantic tokens (the meaning, per
+ * theme), component tokens. A component reads semantic or component tokens, never a primitive.
+ * Fonts are self-hosted (ADR 0020): Instrument Sans for the interface, IBM Plex Mono for whatever
+ * is counted (tabular figures).
  */
 
 @font-face {
-	font-family: 'Atkinson Hyperlegible Next';
-	src: url('/fonts/atkinson-hyperlegible-next-latin-400.woff2') format('woff2');
+	font-family: 'Instrument Sans';
+	src: url('/fonts/instrument-sans-latin-variable.woff2') format('woff2');
+	font-weight: 400 700;
+	font-stretch: 75% 100%;
+	font-display: swap;
+}
+@font-face {
+	font-family: 'IBM Plex Mono';
+	src: url('/fonts/ibm-plex-mono-latin-400.woff2') format('woff2');
 	font-weight: 400;
 	font-display: swap;
 }
 @font-face {
-	font-family: 'Atkinson Hyperlegible Next';
-	src: url('/fonts/atkinson-hyperlegible-next-latin-500.woff2') format('woff2');
+	font-family: 'IBM Plex Mono';
+	src: url('/fonts/ibm-plex-mono-latin-500.woff2') format('woff2');
 	font-weight: 500;
 	font-display: swap;
 }
 @font-face {
-	font-family: 'Atkinson Hyperlegible Next';
-	src: url('/fonts/atkinson-hyperlegible-next-latin-700.woff2') format('woff2');
-	font-weight: 700;
+	font-family: 'IBM Plex Mono';
+	src: url('/fonts/ibm-plex-mono-latin-600.woff2') format('woff2');
+	font-weight: 600;
 	font-display: swap;
 }
-@font-face {
-	font-family: 'Atkinson Hyperlegible Mono';
-	src: url('/fonts/atkinson-hyperlegible-mono-latin-400.woff2') format('woff2');
-	font-weight: 400;
-	font-display: swap;
-}
-@font-face {
-	font-family: 'Atkinson Hyperlegible Mono';
-	src: url('/fonts/atkinson-hyperlegible-mono-latin-700.woff2') format('woff2');
-	font-weight: 700;
-	font-display: swap;
-}
+/* Handwriting of the corrected copy: removed with the result screen of the redesign. */
 @font-face {
 	font-family: 'Kalam';
 	src: url('/fonts/kalam-latin-700.woff2') format('woff2');
@@ -41,53 +40,218 @@
 	font-display: swap;
 }
 
+/* ============ 1. Primitives: raw scales ============ */
+:root {
+	/* Graphite (day): warm neutrals, a matt dial */
+	--gr-0: #ffffff;
+	--gr-25: #faf9f6;
+	--gr-50: #f3f2ee;
+	--gr-100: #e9e7e1;
+	--gr-200: #d9d6ce;
+	--gr-300: #bbb7ad;
+	--gr-400: #8f8b82;
+	--gr-500: #6b6860;
+	--gr-600: #4e4c47;
+	--gr-700: #35342f;
+	--gr-800: #232321;
+	--gr-900: #161614;
+	/* Night: cool neutrals, elevation by surface tint */
+	--nt-950: #0d0e10;
+	--nt-900: #121417;
+	--nt-850: #181b1f;
+	--nt-800: #1f2328;
+	--nt-750: #272c32;
+	--nt-700: #333941;
+	--nt-500: #5b636d;
+	--nt-400: #858d97;
+	--nt-300: #a9b0b9;
+	--nt-200: #cfd3d8;
+	--nt-100: #e6e4df;
+	/* Cobalt: the only action colour */
+	--co-50: #eef1fd;
+	--co-300: #9aaeff;
+	--co-400: #7390ff;
+	--co-600: #2446d3;
+	--co-700: #1c36a6;
+	/* Diagnosis signals */
+	--ve-50: #fcedea;
+	--ve-300: #ff9c8c;
+	--ve-600: #c0301f; /* vermilion: wrong */
+	--am-50: #fcf3e3;
+	--am-300: #f5c26b;
+	--am-600: #94560a; /* amber: missed, waiting */
+	--vi-50: #f2eefc;
+	--vi-300: #bba6ff;
+	--vi-600: #6a44c9; /* violet: shifted */
+	--mo-50: #e8f4ec;
+	--mo-300: #71d69c;
+	--mo-600: #1d7546; /* moss: right */
+	/* Playing card inks, on a light face in both themes */
+	--ink-black: #16161a;
+	--ink-red: #c0301f;
+}
+
+/* ============ 2. Semantic tokens: the meaning, per theme ============ */
 :root {
 	color-scheme: light;
-	--ink: #1b2a4a;
-	--paper: #f4f7fb;
-	--sheet: #ffffff;
-	--pen: #2350c8;
-	--correction: #c42b2b;
-	--right: #1c7a4e;
-	--custom: #5e45a8;
-	--waiting: #8f5b00;
+	--surface-canvas: var(--gr-50);
+	--surface-elevated: var(--gr-25);
+	--surface-raised: var(--gr-0);
+	--surface-sunken: var(--gr-100);
+	--surface-inverse: var(--gr-900);
+	--text-primary: var(--gr-900);
+	--text-secondary: var(--gr-600);
+	--text-muted: var(--gr-500);
+	--text-inverse: var(--gr-25);
+	--border-subtle: var(--gr-200);
+	--border-strong: var(--gr-700);
+	--accent: var(--co-600);
+	--accent-hover: var(--co-700);
+	--accent-ink: var(--gr-0);
+	--accent-wash: var(--co-50);
+	--focus-ring: var(--co-600);
+	--status-correct: var(--mo-600);
+	--status-error: var(--ve-600);
+	--status-omitted: var(--am-600);
+	--status-shifted: var(--vi-600);
+	--wash-correct: var(--mo-50);
+	--wash-error: var(--ve-50);
+	--wash-omitted: var(--am-50);
+	--wash-shifted: var(--vi-50);
+	--shadow-color: rgb(22 22 20 / 22%);
 
-	/* Platform: header, edge under it (outside a trial), main action, active tab. */
-	--head: #0b0d14;
-	--band: #2a2350;
-	--disc: #4f5bd5;
-	--tab: #8f83f5;
-
-	--ink-muted: color-mix(in srgb, var(--ink) 65%, var(--paper));
-	--ink-faint: color-mix(in srgb, var(--ink) 40%, var(--paper));
-	--line: color-mix(in srgb, var(--ink) 14%, var(--paper));
-	--pen-wash: color-mix(in srgb, var(--pen) 10%, var(--sheet));
-	--correction-wash: color-mix(in srgb, var(--correction) 9%, var(--sheet));
-
-	--font-ui: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
-	--font-digits: 'Atkinson Hyperlegible Mono', ui-monospace, monospace;
-	--font-hand: 'Kalam', 'Comic Sans MS', cursive;
-
-	--radius: 0.75rem;
-	--radius-small: 0.5rem;
-	--shadow: 0 1px 2px rgb(27 42 74 / 6%), 0 8px 24px rgb(27 42 74 / 6%);
+	/* Typography */
+	--font-ui: 'Instrument Sans', 'Helvetica Neue', Arial, system-ui, sans-serif;
+	--font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+	--fs-caption: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);
+	--fs-label: clamp(0.875rem, 0.85rem + 0.15vw, 0.9375rem);
+	--fs-body: clamp(1rem, 0.97rem + 0.15vw, 1.0625rem);
+	--fs-title: clamp(1.25rem, 1.12rem + 0.55vw, 1.5rem);
+	--fs-display-m: clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem);
+	--fs-display-l: clamp(2.25rem, 1.6rem + 2.6vw, 3.25rem);
+	/* Spacing: 4 px base */
+	--s-1: 4px;
+	--s-2: 8px;
+	--s-3: 12px;
+	--s-4: 16px;
+	--s-5: 24px;
+	--s-6: 32px;
+	--s-7: 48px;
+	--s-8: 64px;
+	/* Radii: small and sharp, like a machined case */
+	--r-1: 2px;
+	--r-2: 6px;
+	--r-3: 10px;
+	--r-pill: 999px;
+	/* Elevation: the border first, a short and sharp shadow */
+	--elev-1: 0 0 0 1px var(--border-subtle);
+	--elev-2: 0 0 0 1px var(--border-subtle), 0 10px 18px -14px var(--shadow-color);
+	--elev-3: 0 0 0 1px var(--border-strong), 0 18px 32px -20px var(--shadow-color);
+	/* Motion: snappy curves, short durations, none under reduced motion */
+	--ease-snap: cubic-bezier(0.3, 0, 0, 1);
+	--ease-settle: cubic-bezier(0.2, 0.8, 0.2, 1);
+	--ease-exit: cubic-bezier(0.4, 0, 1, 1);
+	--t-instant: 90ms;
+	--t-fast: 160ms;
+	--t-base: 240ms;
+	--t-reveal: 420ms;
 }
 
 @media (prefers-color-scheme: dark) {
 	:root {
 		color-scheme: dark;
-		--ink: #e4eaf5;
-		--paper: #0f1220;
-		--sheet: #1a1e2e;
-		--pen: #93b2ff;
-		--correction: #ff7b7b;
-		--right: #62d49c;
-		--custom: #bba8f7;
-		--waiting: #f0b85e;
-		--shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 8px 24px rgb(0 0 0 / 25%);
+		--surface-canvas: var(--nt-900);
+		--surface-elevated: var(--nt-850);
+		--surface-raised: var(--nt-800);
+		--surface-sunken: var(--nt-950);
+		--surface-inverse: var(--nt-100);
+		--text-primary: var(--nt-100);
+		--text-secondary: var(--nt-300);
+		--text-muted: var(--nt-400);
+		--text-inverse: var(--nt-900);
+		--border-subtle: var(--nt-750);
+		--border-strong: var(--nt-400);
+		--accent: var(--co-400);
+		--accent-hover: var(--co-300);
+		--accent-ink: var(--nt-950);
+		--accent-wash: color-mix(in srgb, var(--co-400) 14%, var(--nt-850));
+		--focus-ring: var(--co-300);
+		--status-correct: var(--mo-300);
+		--status-error: var(--ve-300);
+		--status-omitted: var(--am-300);
+		--status-shifted: var(--vi-300);
+		--wash-correct: color-mix(in srgb, var(--mo-300) 12%, var(--nt-850));
+		--wash-error: color-mix(in srgb, var(--ve-300) 13%, var(--nt-850));
+		--wash-omitted: color-mix(in srgb, var(--am-300) 12%, var(--nt-850));
+		--wash-shifted: color-mix(in srgb, var(--vi-300) 13%, var(--nt-850));
+		--shadow-color: rgb(0 0 0 / 60%);
 	}
 }
 
+@media (prefers-reduced-motion: reduce) {
+	:root {
+		--t-instant: 0ms;
+		--t-fast: 0ms;
+		--t-base: 0ms;
+		--t-reveal: 0ms;
+	}
+}
+
+/* ============ 3. Component tokens ============ */
+:root {
+	--tap-min: 48px;
+	--chrono-size: clamp(1.25rem, 1rem + 1vw, 1.75rem);
+	--digit-tracking: 0.04em; /* between the digits of a subgroup */
+	--digit-subgroup-gap: 0.38em; /* between the subgroups of a group ("2 2") */
+	--digit-group-gap: 1.1em; /* between groups: ratio over 3:1 (Gestalt proximity) */
+	--frame-stroke: 2px;
+	--cell-radius: var(--r-1);
+	--card-radius: 6px;
+	--card-face: var(--gr-0);
+	--card-edge: var(--gr-300);
+	--ink-spades: var(--ink-black);
+	--ink-hearts: var(--ink-red);
+	--ink-diamonds: var(--ink-red);
+	--ink-clubs: var(--ink-black);
+}
+@media (prefers-color-scheme: dark) {
+	:root {
+		--card-face: #e4e1d9;
+		--card-edge: transparent;
+	}
+}
+
+/*
+ * Former names, kept as aliases while the screens move to the semantic tokens; each one goes away
+ * with the last component that reads it. --head and --band stay dark: the header still writes in
+ * white on them until it is redrawn. --disc is the action colour: events have no colour any more.
+ */
+:root {
+	--ink: var(--text-primary);
+	--paper: var(--surface-canvas);
+	--sheet: var(--surface-elevated);
+	--pen: var(--accent);
+	--correction: var(--status-error);
+	--right: var(--status-correct);
+	--custom: var(--text-secondary);
+	--waiting: var(--status-omitted);
+	--head: var(--gr-900);
+	--band: var(--gr-800);
+	--disc: var(--accent);
+	--tab: var(--co-300);
+	--ink-muted: var(--text-secondary);
+	--ink-faint: var(--text-muted);
+	--line: var(--border-subtle);
+	--pen-wash: var(--accent-wash);
+	--correction-wash: var(--wash-error);
+	--font-digits: var(--font-mono);
+	--font-hand: 'Kalam', 'Comic Sans MS', cursive;
+	--radius: var(--r-3);
+	--radius-small: var(--r-2);
+	--shadow: var(--elev-2);
+}
+
+/* ============ Base ============ */
 *,
 *::before,
 *::after {
@@ -102,20 +266,28 @@ html {
 body {
 	margin: 0;
 	min-height: 100dvh;
-	background: var(--paper);
-	color: var(--ink);
+	background: var(--surface-canvas);
+	color: var(--text-primary);
 	font-family: var(--font-ui);
-	font-size: 1.0625rem;
-	line-height: 1.5;
+	font-size: var(--fs-body);
+	line-height: 1.55;
 	font-variant-numeric: tabular-nums;
+	-webkit-font-smoothing: antialiased;
 }
 
 h1,
 h2,
 h3 {
 	margin: 0;
-	line-height: 1.15;
-	font-weight: 700;
+	line-height: 1.05;
+	font-weight: 600;
+	letter-spacing: -0.01em;
+}
+h1 {
+	font-stretch: 82%;
+}
+h2 {
+	font-stretch: 85%;
 }
 
 a {
@@ -128,7 +300,7 @@ button {
 }
 
 :focus-visible {
-	outline: 3px solid var(--pen);
+	outline: 2px solid var(--focus-ring);
 	outline-offset: 2px;
 }
 
@@ -139,39 +311,66 @@ button {
 	justify-content: center;
 	gap: 0.6rem;
 	min-height: 3.25rem;
-	padding: 0 1.75rem;
-	border: 1.5px solid transparent;
-	border-radius: var(--radius-small);
-	font-weight: 700;
-	font-size: 1.125rem;
+	padding: 0 1.5rem;
+	border: 1px solid transparent;
+	border-radius: var(--r-2);
+	font-weight: 600;
+	font-size: var(--fs-body);
 	text-decoration: none;
 	cursor: pointer;
+	transition:
+		background-color var(--t-fast) var(--ease-snap),
+		border-color var(--t-fast) var(--ease-snap),
+		transform var(--t-instant) var(--ease-snap);
 }
-/* Main action: the colour of the discipline (--disc), the platform blue outside a discipline. */
+.button:active {
+	transform: translateY(1px) scale(0.985);
+}
+.button:disabled {
+	background: var(--surface-sunken);
+	border-color: var(--border-subtle);
+	color: var(--text-muted);
+	cursor: not-allowed;
+	transform: none;
+}
+/* Main action: the only action colour. */
 .button-primary {
-	background: var(--disc);
-	color: #ffffff;
+	background: var(--accent);
+	color: var(--accent-ink);
+}
+.button-primary:hover:not(:disabled) {
+	background: var(--accent-hover);
 }
 .button-secondary {
-	background: var(--sheet);
-	border-color: var(--line);
-	color: var(--ink);
+	background: var(--surface-raised);
+	border-color: var(--border-strong);
+	color: var(--text-primary);
+}
+.button-secondary:hover:not(:disabled) {
+	background: var(--surface-sunken);
 }
 .button-quiet {
 	background: transparent;
-	color: var(--ink-muted);
+	color: var(--text-secondary);
+}
+.button-quiet:hover:not(:disabled) {
+	color: var(--text-primary);
+	background: var(--surface-sunken);
 }
 
 /* Small label next to a trial: mode, status. */
 .badge {
-	display: inline-block;
-	padding: 0.15rem 0.6rem;
-	border: 1px solid var(--line);
-	border-radius: 0.4rem;
-	background: var(--paper);
-	color: var(--ink-muted);
-	font-size: 0.875rem;
-	font-weight: 700;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 1.75rem;
+	padding: 0 0.65rem;
+	border: 1px solid var(--border-subtle);
+	border-radius: var(--r-pill);
+	background: var(--surface-elevated);
+	color: var(--text-secondary);
+	font-size: var(--fs-caption);
+	font-weight: 550;
 }
 
 /* Keyboard key in the shortcut hints. */
@@ -179,11 +378,11 @@ kbd {
 	display: inline-block;
 	min-width: 1.6rem;
 	padding: 0.05rem 0.4rem;
-	border: 1px solid var(--line);
-	border-bottom-width: 2px;
-	border-radius: 0.35rem;
-	background: var(--sheet);
-	font-family: var(--font-digits);
+	border: 1px solid var(--border-subtle);
+	border-radius: var(--r-1);
+	background: var(--surface-elevated);
+	box-shadow: 0 1px 0 var(--border-subtle);
+	font-family: var(--font-mono);
 	font-size: 0.8rem;
 	text-align: center;
 }
