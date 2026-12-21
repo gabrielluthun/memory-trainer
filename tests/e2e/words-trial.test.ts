@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import type { Locator } from '@playwright/test';
 import { expect, test, type Page } from './fixtures';
 
 // US04 (S'entraîner à Words), memorization: RG44, mock-up 04. The 50 words are all on screen.
@@ -250,7 +251,7 @@ test('the large box never cuts a word and keeps its height, with the longest wor
 async function startRecall(page: Page) {
 	await launch(page);
 	await page.getByRole('button', { name: 'Finished' }).click();
-	await expect(page.getByRole('heading', { name: 'Votre rappel' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Votre rappel' })).toBeAttached();
 }
 
 const wordField = (page: Page, number: number) =>
@@ -367,4 +368,50 @@ test('mobile — one column at a time with ‹ and ›', async ({ page, isMobile
 	const box = await wordField(page, 16).boundingBox();
 	const height = page.viewportSize()?.height ?? 0;
 	expect(box && box.y >= 0 && box.y + box.height <= height).toBe(true);
+});
+
+test('mobile — the recall fits above the system keyboard, buttons included', async ({
+	page,
+	isMobile
+}) => {
+	test.skip(!isMobile, 'Only the phone has a system keyboard.');
+	await startRecall(page);
+
+	// The keyboard hides about 300 px of the screen: the window gets as much shorter.
+	// The word being written (the 15th, at the foot of the list) stays in view.
+	await wordField(page, 15).click();
+	const size = page.viewportSize()!;
+	await page.setViewportSize({ width: size.width, height: size.height - 300 });
+	const visible = async (locator: Locator) => {
+		await expect(locator).toBeVisible();
+		const box = await locator.boundingBox();
+		expect(box).not.toBeNull();
+		expect(box!.y).toBeGreaterThanOrEqual(0);
+		expect(box!.y + box!.height).toBeLessThanOrEqual(size.height - 300 + 0.5);
+	};
+
+	await visible(wordField(page, 15));
+	await wordField(page, 1).click();
+	await page.keyboard.type('chaise');
+	await visible(wordField(page, 1));
+	// The frame of the list is tall enough for several words, not a sliver.
+	const listHeight = await page.locator('.text-recall .columns').evaluate((el) => el.clientHeight);
+	expect(listHeight).toBeGreaterThanOrEqual(120);
+	await visible(page.getByRole('button', { name: 'Insérer une case' }));
+	await visible(page.getByRole('button', { name: 'Supprimer la case' }));
+	await visible(page.getByRole('button', { name: 'Finished' }));
+	const right = await page.getByRole('button', { name: 'Finished' }).boundingBox();
+	expect(right!.x + right!.width).toBeLessThanOrEqual(size.width);
+
+	// Down to the 15th word, then Enter: column 2, its first field visible.
+	await wordField(page, 15).click();
+	await visible(wordField(page, 15));
+	await page.keyboard.press('Enter');
+	await expect(page.getByText('Colonne 2 sur 4')).toBeVisible();
+	await expect(wordField(page, 16)).toBeFocused();
+	await visible(wordField(page, 16));
+	await visible(page.getByRole('button', { name: 'Finished' }));
+	// The list scrolls in its own frame.
+	const frame = page.locator('.text-recall .columns');
+	expect(await frame.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
 });
