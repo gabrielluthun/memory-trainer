@@ -124,6 +124,8 @@
 	"keys_to_start": "début",
 	"keys_enter": "Entrée",
 	"keys_finish": "terminer",
+	"keys_escape": "Échap",
+	"keys_abandon": "abandonner",
 	"keys_type": "saisir",
 	"keys_erase": "effacer",
 	"keys_insert": "insérer",
