@@ -3,7 +3,7 @@ import { expect, test, type Page } from './fixtures';
 test('the home page offers to launch a Numbers trial', async ({ page }) => {
 	await page.goto('/');
 
-	await expect(page).toHaveTitle('memory-trainer');
+	await expect(page).toHaveTitle('Mnemora');
 	await expect(page.getByRole('heading', { level: 2, name: 'Numbers' })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Lancer un essai' })).toBeVisible();
 });

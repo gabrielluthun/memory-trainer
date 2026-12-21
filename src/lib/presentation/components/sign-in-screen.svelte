@@ -11,7 +11,7 @@
 </script>
 
 <svelte:head>
-	<title>{m.sign_in_title()} — memory-trainer</title>
+	<title>{m.sign_in_title()} — Mnemora</title>
 </svelte:head>
 
 <AppHeader minimal />
