@@ -105,7 +105,7 @@ test('ENF07 — a finished trial is never offered as interrupted', async ({ page
 	await launch(page);
 	await page.keyboard.press('Enter');
 	await expect(page.getByRole('heading', { name: 'Votre rappel' })).toBeVisible();
-	await page.getByRole('button', { name: 'Finished' }).click();
+	await page.getByRole('button', { name: 'Terminer' }).click();
 	await expect(page.getByRole('heading', { name: /sur 80/ })).toBeVisible();
 
 	await reopen(page);

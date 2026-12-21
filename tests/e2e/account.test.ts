@@ -51,7 +51,7 @@ test('"Se déconnecter" signs out and keeps the trials on the device', async ({ 
 	await page.getByRole('button', { name: 'Commencer' }).click();
 	await expect(page.getByText(/^Groupe \d+ sur \d+$/)).toBeVisible();
 	await page.keyboard.press('Enter');
-	await page.getByRole('button', { name: 'Finished' }).click();
+	await page.getByRole('button', { name: 'Terminer' }).click();
 	await expect(page.getByRole('heading', { name: /sur 80/ })).toBeVisible();
 	await page.getByRole('link', { name: 'Mon espace' }).click();
 

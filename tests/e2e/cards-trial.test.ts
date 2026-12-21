@@ -196,7 +196,7 @@ test('wide screen — insert, remove and finish sit under the cells, above the c
 	test.skip((page.viewportSize()?.width ?? 0) <= PHONE_WIDTH, 'phone: under the reserve');
 	await startCardsRecall(page);
 	const insert = await page.getByRole('button', { name: 'Insérer une case' }).boundingBox();
-	const finished = await page.getByRole('button', { name: 'Finished' }).boundingBox();
+	const finished = await page.getByRole('button', { name: 'Terminer' }).boundingBox();
 	const reserve = await page.getByRole('heading', { name: 'Cartes à placer' }).boundingBox();
 	expect(insert!.y).toBeLessThan(reserve!.y);
 	expect(finished!.y).toBeLessThan(reserve!.y);
@@ -234,7 +234,7 @@ async function playCardsTrial(page: Page, right: number) {
 	for (const name of names.slice(0, right)) await place(name);
 	// A wrong card: the one that belongs to the cell after the next.
 	await place(names[right + 1]);
-	await page.getByRole('button', { name: 'Finished' }).click();
+	await page.getByRole('button', { name: 'Terminer' }).click();
 	await expect(
 		page.getByRole('heading', { name: new RegExp(`^${right}\\s*sur 52`) })
 	).toBeVisible();

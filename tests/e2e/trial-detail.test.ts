@@ -16,7 +16,7 @@ test('US11 CA1 — the result shows each expected digit next to the answer, erro
 	// Ten right digits, one wrong, the rest left blank.
 	const wrong = String((Number(digits[10]) + 1) % 10);
 	await page.keyboard.type(digits.slice(0, 10) + wrong);
-	await page.getByRole('button', { name: 'Finished' }).click();
+	await page.getByRole('button', { name: 'Terminer' }).click();
 
 	await expect(page.getByRole('heading', { name: /10\s*sur 80/ })).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'Copie corrigée' })).toBeVisible();

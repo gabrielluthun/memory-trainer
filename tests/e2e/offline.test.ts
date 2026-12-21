@@ -44,7 +44,7 @@ test('US20 CA1 — without network, the app opens and a whole trial can be playe
 	await expect(page.getByText(/^Groupe \d+ sur \d+$/)).toBeVisible();
 	await page.keyboard.press('Enter');
 	await expect(page.getByRole('heading', { name: 'Votre rappel' })).toBeVisible();
-	await page.getByRole('button', { name: 'Finished' }).click();
+	await page.getByRole('button', { name: 'Terminer' }).click();
 	await expect(page.getByRole('heading', { name: /sur 80/ })).toBeVisible();
 
 	await page.getByRole('link', { name: 'Historique' }).first().click();
@@ -76,7 +76,7 @@ test('US20 CA2 — back online, the trial is sent once, with its original date',
 	await expect(page.getByText(/^Groupe \d+ sur \d+$/)).toBeVisible();
 	const startedBefore = Date.now();
 	await page.keyboard.press('Enter');
-	await page.getByRole('button', { name: 'Finished' }).click();
+	await page.getByRole('button', { name: 'Terminer' }).click();
 	await expect(page.getByRole('heading', { name: /sur 80/ })).toBeVisible();
 	expect(trialCalls(dataApi)).toHaveLength(0);
 
@@ -155,7 +155,7 @@ test('a Cards trial is done offline, its cards come from the cache', async ({ pa
 
 	await page.keyboard.press('Enter');
 	await expect(page.getByRole('heading', { name: 'Votre rappel' })).toBeVisible();
-	await page.getByRole('button', { name: 'Finished' }).click();
+	await page.getByRole('button', { name: 'Terminer' }).click();
 	await expect(page.getByRole('heading', { name: /sur 52/ })).toBeVisible();
 	expect(failed.filter((url) => url.includes('/content/cards/'))).toEqual([]);
 });
@@ -192,7 +192,7 @@ test('a Words trial is done offline, its words are embedded and the trial is sen
 		await page.keyboard.type(word);
 		await page.keyboard.press('Enter');
 	}
-	await page.getByRole('button', { name: 'Finished' }).click();
+	await page.getByRole('button', { name: 'Terminer' }).click();
 	await expect(page.getByRole('heading', { name: /3\s*sur 50/ })).toBeVisible();
 	expect(trialCalls(dataApi)).toHaveLength(0);
 

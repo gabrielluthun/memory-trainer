@@ -19,7 +19,7 @@ const trialCalls = (dataApi: DataApiState) =>
 async function finishAndCheckNothingKept(page: Page, dataApi: DataApiState) {
 	await page.keyboard.press('Enter');
 	await expect(page.getByRole('heading', { name: 'Votre rappel' })).toBeVisible();
-	await page.getByRole('button', { name: 'Finished' }).click();
+	await page.getByRole('button', { name: 'Terminer' }).click();
 	await expect(page.getByText(/non compté dans l'historique/)).toBeVisible();
 
 	await page.goto('/history');
@@ -73,7 +73,7 @@ test('Cards focused on hearts plays the 13 hearts and is never kept; Rejouer kee
 
 	await page.keyboard.press('Enter');
 	await expect(page.getByRole('heading', { name: 'Votre rappel' })).toBeVisible();
-	await page.getByRole('button', { name: 'Finished' }).click();
+	await page.getByRole('button', { name: 'Terminer' }).click();
 	await expect(page.getByText(/Entraînement ciblé : ♥ — non compté/)).toBeVisible();
 	await page.getByRole('link', { name: 'Rejouer' }).click();
 	await expect(page).toHaveURL(/\/train\/cards\?focus=suits-H$/);

@@ -18,7 +18,7 @@ async function finishTrial(page: Page) {
 	await expect(page.getByText(/^Groupe \d+ sur \d+$/)).toBeVisible();
 	await page.keyboard.press('Enter');
 	await expect(page.getByRole('heading', { name: 'Votre rappel' })).toBeVisible();
-	await page.getByRole('button', { name: 'Finished' }).click();
+	await page.getByRole('button', { name: 'Terminer' }).click();
 	await expect(page.getByRole('heading', { name: /sur \d+/ })).toBeVisible();
 }
 
@@ -42,7 +42,7 @@ test('US09 CA1, CA2 — a custom trial of 10 digits, from memorization to result
 	await expect(page.getByText("10 chiffres, dans l'ordre")).toBeVisible();
 	await expect(page.getByRole('button', { name: /^Case \d+,/ })).toHaveCount(10);
 
-	await page.getByRole('button', { name: 'Finished' }).click();
+	await page.getByRole('button', { name: 'Terminer' }).click();
 	await expect(page.getByRole('heading', { name: /sur 10/ })).toBeVisible();
 });
 

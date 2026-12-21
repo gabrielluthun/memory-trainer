@@ -81,7 +81,7 @@ async function playTrial(page: Page, right: number) {
 	await page.keyboard.press('Enter');
 	await expect(page.getByRole('heading', { name: 'Votre rappel' })).toBeVisible();
 	await page.keyboard.type(digits.slice(0, right));
-	await page.getByRole('button', { name: 'Finished' }).click();
+	await page.getByRole('button', { name: 'Terminer' }).click();
 	await expect(
 		page.getByRole('heading', { name: new RegExp(`^${right}\\s*sur 80`) })
 	).toBeVisible();

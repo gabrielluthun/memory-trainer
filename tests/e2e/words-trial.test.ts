@@ -291,7 +291,7 @@ test('US04 CA4 — at 834 px (iPad in portrait), the longest word stays in its f
 
 async function startRecall(page: Page) {
 	await launch(page);
-	await page.getByRole('button', { name: 'Finished' }).click();
+	await page.getByRole('button', { name: 'Terminer' }).click();
 	await expect(page.getByRole('heading', { name: 'Votre rappel' })).toBeAttached();
 }
 
@@ -499,8 +499,8 @@ test('mobile — the recall fits above the system keyboard, buttons included', a
 	expect(listHeight).toBeGreaterThanOrEqual(120);
 	await visible(page.getByRole('button', { name: 'Insérer' }));
 	await visible(page.getByRole('button', { name: 'Supprimer' }));
-	await visible(page.getByRole('button', { name: 'Finished' }));
-	const right = await page.getByRole('button', { name: 'Finished' }).boundingBox();
+	await visible(page.getByRole('button', { name: 'Terminer' }));
+	const right = await page.getByRole('button', { name: 'Terminer' }).boundingBox();
 	expect(right!.x + right!.width).toBeLessThanOrEqual(size.width);
 
 	// Down to the 15th word, then Enter: column 2, its first field visible.
@@ -510,7 +510,7 @@ test('mobile — the recall fits above the system keyboard, buttons included', a
 	await expect(page.getByText('Colonne 2 sur 4')).toBeVisible();
 	await expect(wordField(page, 16)).toBeFocused();
 	await visible(wordField(page, 16));
-	await visible(page.getByRole('button', { name: 'Finished' }));
+	await visible(page.getByRole('button', { name: 'Terminer' }));
 	// The list scrolls in its own frame.
 	const frame = page.locator('.text-recall .columns');
 	expect(await frame.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
@@ -569,7 +569,7 @@ async function finishWithEveryCase(
 		if (word !== '') await page.keyboard.type(word);
 		await page.keyboard.press('Enter');
 	}
-	await page.getByRole('button', { name: 'Finished' }).click();
+	await page.getByRole('button', { name: 'Terminer' }).click();
 	return words;
 }
 
