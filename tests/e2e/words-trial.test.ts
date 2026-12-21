@@ -4,6 +4,10 @@ import { expect, test, type Page } from './fixtures';
 
 // US04 (S'entraîner à Words), memorization: RG44, mock-up 04. The 50 words are all on screen.
 
+// The layout follows the width of the screen (760px, as the styles do), not the kind of device: an
+// iPad is a touch device with the wide layout.
+const isPhone = (page: Page) => (page.viewportSize()?.width ?? 0) <= 760;
+
 async function zeroPauses(page: Page) {
 	for (const pause of ['Pause avant la mémorisation', 'Pause avant le rappel']) {
 		await page
@@ -31,10 +35,9 @@ async function launch(page: Page) {
 }
 
 test('US04 CA4 — the 50 words show in columns of 15, the current word is framed and → moves it', async ({
-	page,
-	isMobile
+	page
 }) => {
-	test.skip(isMobile, 'On a phone only two columns are shown at a time.');
+	test.skip(isPhone(page), 'On a phone only two columns are shown at a time.');
 	await launch(page);
 
 	const columns = page.locator('.word-columns .column');
@@ -88,10 +91,9 @@ test('US04 CA4 — the 50 words show in columns of 15, the current word is frame
 });
 
 test('US04 CA4 — with the pattern "2", the frame holds two words, also across two columns', async ({
-	page,
-	isMobile
+	page
 }) => {
-	test.skip(isMobile, 'The settings are checked on the desktop layout.');
+	test.skip(isPhone(page), 'The settings are checked on the desktop layout.');
 	await setPattern(page, '2');
 
 	await expect(page.getByText('Groupe 1 sur 25')).toBeVisible();
@@ -127,8 +129,8 @@ test('US04 CA4 — with the pattern "2", the frame holds two words, also across 
 	}
 });
 
-test('mobile — only the large box shows, without the columns', async ({ page, isMobile }) => {
-	test.skip(!isMobile, 'Only the phone layout hides the columns.');
+test('mobile — only the large box shows, without the columns', async ({ page }) => {
+	test.skip(!isPhone(page), 'Only the phone layout hides the columns.');
 	await launch(page);
 
 	const box = page.locator('.big-box');
@@ -190,8 +192,7 @@ async function startWithLongestWord(page: Page) {
 }
 
 test('the large box never cuts a word and keeps its height, with the longest word of the list', async ({
-	page,
-	isMobile
+	page
 }) => {
 	expect(LONGEST).toBe('imperméabilisation');
 	await startWithLongestWord(page);
@@ -222,7 +223,7 @@ test('the large box never cuts a word and keeps its height, with the longest wor
 	expect(long.fits).toBe(true);
 	// Square corners, unlike the rounded cards around it.
 	await expect(box).toHaveCSS('border-radius', '0px');
-	if (!isMobile) {
+	if (!isPhone(page)) {
 		// The list below does not cut it either.
 		const listed = page.locator('.word-columns li.current .word').first();
 		await expect(listed).toHaveText(LONGEST);
@@ -259,10 +260,7 @@ async function startRecall(page: Page) {
 const wordField = (page: Page, number: number) =>
 	page.getByRole('textbox', { name: `Mot ${number}`, exact: true });
 
-test('US04 CA2 — typing words in order, Enter goes to the next word', async ({
-	page,
-	isMobile
-}) => {
+test('US04 CA2 — typing words in order, Enter goes to the next word', async ({ page }) => {
 	await startRecall(page);
 
 	// The field of the first word has the focus; the browser helpers are off.
@@ -291,6 +289,10 @@ test('US04 CA2 — typing words in order, Enter goes to the next word', async ({
 	// A click selects a field; what is typed replaces nothing else.
 	await wordField(page, 1).click();
 	await expect(page.getByText('Mot 1 sur 50')).toBeVisible();
+	// A tap puts the caret where it lands: go to the end of the word first.
+	await wordField(page, 1).evaluate((input: HTMLInputElement) =>
+		input.setSelectionRange(input.value.length, input.value.length)
+	);
 	await page.keyboard.type('s');
 	await expect(wordField(page, 1)).toHaveValue('chaises');
 	await expect(wordField(page, 2)).toHaveValue('bateau');
@@ -300,7 +302,7 @@ test('US04 CA2 — typing words in order, Enter goes to the next word', async ({
 	await page.keyboard.type('<script>');
 	await expect(wordField(page, 3)).toHaveValue('<script>');
 
-	if (!isMobile) {
+	if (!isPhone(page)) {
 		// Desktop: the 50 fields are in columns of 15.
 		const columns = page.locator('.text-recall .column');
 		await expect(columns).toHaveCount(4);
@@ -342,8 +344,8 @@ test('RG10 — + and − insert and remove a word cell', async ({ page }) => {
 	await expect(page.getByText('Mot 2 sur 50')).toBeVisible();
 });
 
-test('mobile — one column at a time with ‹ and ›', async ({ page, isMobile }) => {
-	test.skip(!isMobile, 'Only the phone shows one column at a time.');
+test('mobile — one column at a time with ‹ and ›', async ({ page }) => {
+	test.skip(!isPhone(page), 'Only the phone shows one column at a time.');
 	await startRecall(page);
 
 	await expect(page.getByText('Colonne 1 sur 4')).toBeVisible();
@@ -372,11 +374,8 @@ test('mobile — one column at a time with ‹ and ›', async ({ page, isMobile
 	expect(box && box.y >= 0 && box.y + box.height <= height).toBe(true);
 });
 
-test('mobile — the recall fits above the system keyboard, buttons included', async ({
-	page,
-	isMobile
-}) => {
-	test.skip(!isMobile, 'Only the phone has a system keyboard.');
+test('mobile — the recall fits above the system keyboard, buttons included', async ({ page }) => {
+	test.skip(!isPhone(page), 'Only the phone has a system keyboard.');
 	await startRecall(page);
 
 	// The keyboard hides about 300 px of the screen: the window gets as much shorter.
@@ -476,8 +475,7 @@ async function finishWithEveryCase(
 }
 
 test('US04 CA3, CA5 — the result counts the right words, foret ≈ forêt stays in blue pen, a wrong word is struck out with the right one in red', async ({
-	page,
-	isMobile
+	page
 }) => {
 	const words = await finishWithEveryCase(page);
 
@@ -528,7 +526,7 @@ test('US04 CA3, CA5 — the result counts the right words, foret ≈ forêt stay
 
 	// The legend is the one of Words, not the one of the digits (a phone has none, mock-up 07).
 	expect(await page.getByLabel(/^Ligne \d/).count()).toBe(0);
-	if (isMobile) return;
+	if (isPhone(page)) return;
 	const legend = page.getByRole('list', { name: 'Légende' });
 	await expect(legend).toContainText('Note de la colonne');
 	await expect(legend).toContainText('Juste, accents et majuscules ignorés');
@@ -554,10 +552,9 @@ test('US04 — Rejouer starts Words again, and its result is in the colour of Wo
 });
 
 test('US04 CA5 — on a phone, with no long word, the first two columns of the result sit side by side', async ({
-	page,
-	isMobile
+	page
 }) => {
-	test.skip(!isMobile, 'Only the phone lays the columns out two by two.');
+	test.skip(!isPhone(page), 'Only the phone lays the columns out two by two.');
 	// Without the forced longest word, the 20 first words of the list: none over 11 letters.
 	const words = await finishWithEveryCase(page, false);
 	expect(Math.max(...words.map((word) => word.length))).toBeLessThanOrEqual(11);
