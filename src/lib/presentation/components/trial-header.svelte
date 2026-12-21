@@ -21,7 +21,6 @@
 		compact?: boolean;
 	} = $props();
 
-	// The edge takes the colour of the discipline of the trial.
 	const look = $derived(lookOf(discipline));
 
 	const steps: { phase: Step; label: () => string }[] = [
@@ -33,7 +32,7 @@
 	const currentIndex = $derived(steps.findIndex((step) => step.phase === phase));
 </script>
 
-<header class="trial-header" style:--edge={look.edge}>
+<header class="trial-header">
 	<div class="title" class:compact>
 		<strong>{look.label}</strong>
 		<span class="badge">{mode === 'standard' ? m.mode_standard() : m.mode_custom()}</span>
@@ -61,9 +60,8 @@
 		align-items: center;
 		gap: 2rem;
 		padding: 0.9rem 2.5rem;
-		/* Black in both themes; the edge below is the colour of the discipline (mock-up 04). */
+		/* Dark in both themes until the trial tunnel is redesigned; events have no colour. */
 		background: var(--head);
-		border-bottom: 5px solid var(--edge);
 		color: #ffffff;
 	}
 	.badge {
@@ -105,8 +103,8 @@
 		color: #c9cde0;
 	}
 	.steps li.current .pill {
-		background: var(--edge);
-		color: #ffffff;
+		background: var(--accent);
+		color: var(--accent-ink);
 	}
 	.status {
 		margin-left: auto;
