@@ -71,6 +71,18 @@ const submit = (record: unknown) =>
 		return rows[0].result;
 	});
 
+/** What the database kept: the score of the trial and the `is_correct` of each position. */
+async function storedCorrection(trialId: string) {
+	const trial = await db.query<{ score: number }>('SELECT score FROM trials WHERE trial_id = $1', [
+		trialId
+	]);
+	const items = await db.query<{ is_correct: boolean | null }>(
+		'SELECT is_correct FROM trial_items WHERE trial_id = $1 ORDER BY position',
+		[trialId]
+	);
+	return { score: trial.rows[0].score, correct: items.rows.map((row) => row.is_correct) };
+}
+
 describe('a trial from the mapper is accepted by submit_trial', () => {
 	it('a Numbers trial from the mapper is accepted by submit_trial', async () => {
 		const trial = await playTrial('numbers', (session, items) => {
@@ -79,7 +91,14 @@ describe('a trial from the mapper is accepted by submit_trial', () => {
 			// The four others are left empty.
 		});
 
-		expect(await submit(new TrialMapper().toRecord(trial))).toBe('inserted');
+		const record = new TrialMapper().toRecord(trial);
+
+		expect(await submit(record)).toBe('inserted');
+		expect(trial.score).toBe(1);
+		expect(await storedCorrection(record.trial_id)).toEqual({
+			score: 1,
+			correct: [true, false, false, false, false, false]
+		});
 	});
 
 	it('a Cards trial from the mapper is accepted by submit_trial', async () => {
@@ -89,7 +108,14 @@ describe('a trial from the mapper is accepted by submit_trial', () => {
 			// The four others are left empty.
 		});
 
-		expect(await submit(new TrialMapper().toRecord(trial))).toBe('inserted');
+		const record = new TrialMapper().toRecord(trial);
+
+		expect(await submit(record)).toBe('inserted');
+		expect(trial.score).toBe(1);
+		expect(await storedCorrection(record.trial_id)).toEqual({
+			score: 1,
+			correct: [true, false, false, false, false, false]
+		});
 	});
 
 	it('a Words trial from the mapper is accepted by submit_trial', async () => {
@@ -108,14 +134,12 @@ describe('a trial from the mapper is accepted by submit_trial', () => {
 
 		expect(await submit(record)).toBe('inserted');
 		expect(record.content_language).toBe('fr');
-		expect(trial.results.map((result) => result.correct)).toEqual([
-			true,
-			true,
-			false,
-			false,
-			false,
-			false
-		]);
+		// Two right (one only right once accent and case are ignored), one wrong, three left empty.
+		expect(trial.score).toBe(2);
+		expect(await storedCorrection(record.trial_id)).toEqual({
+			score: 2,
+			correct: [true, true, false, false, false, false]
+		});
 		const { rows } = await db.query<{ n: number; empty: number }>(
 			`SELECT count(*)::int AS n, count(*) FILTER (WHERE answered_word IS NULL)::int AS empty
 			 FROM trial_items_words WHERE trial_id = $1`,
