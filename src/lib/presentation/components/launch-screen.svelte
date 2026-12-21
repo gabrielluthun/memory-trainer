@@ -18,6 +18,7 @@
 		stepUp
 	} from '#lib/presentation/custom-duration.ts';
 	import { viewOf } from '#lib/presentation/discipline-views.ts';
+	import { lookOf } from '#lib/presentation/disciplines.ts';
 	import { formatCountdown } from '#lib/presentation/format.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
@@ -201,7 +202,10 @@
 
 <main class="launch">
 	<a class="back" href={resolve('/')}><span aria-hidden="true">‹</span> {m.home()}</a>
-	<h1>{m.launch_title({ discipline: disciplineName })}</h1>
+	<div class="title">
+		<span class="glyph" aria-hidden="true">{lookOf(discipline).glyph}</span>
+		<h1>{m.launch_title({ discipline: disciplineName })}</h1>
+	</div>
 	<button
 		bind:this={settingsButton}
 		class="button button-secondary settings-button"
@@ -361,7 +365,6 @@
 				onclick={start}
 				disabled={starting || !canStart}
 			>
-				<span aria-hidden="true">▶</span>
 				{m.launch_start()}
 			</button>
 			{#if startError}
@@ -376,9 +379,9 @@
 	.focus-note {
 		margin: 0 0 1.5rem;
 		padding: 0.75rem 1rem;
-		border-left: 4px solid var(--disc, var(--pen));
-		border-radius: var(--radius-small);
-		background: var(--pen-wash);
+		border-left: 4px solid var(--text-primary);
+		border-radius: var(--r-2);
+		background: var(--accent-wash);
 		font-weight: 600;
 	}
 	.launch {
@@ -391,22 +394,39 @@
 	dialog {
 		width: min(42rem, calc(100% - 2rem));
 		padding: 1.5rem 2rem;
-		border: 1px solid var(--line);
-		border-radius: var(--radius);
-		background: var(--sheet);
-		color: var(--ink);
+		border: 1px solid var(--border-subtle);
+		border-radius: var(--r-3);
+		background: var(--surface-elevated);
+		color: var(--text-primary);
 	}
 	dialog::backdrop {
-		background: color-mix(in srgb, var(--ink) 45%, transparent);
+		background: color-mix(in srgb, var(--text-primary) 45%, transparent);
 	}
 	.back {
-		color: var(--ink-muted);
+		color: var(--text-secondary);
 		text-decoration: none;
 		font-size: 1.1rem;
 	}
+	.title {
+		display: flex;
+		align-items: center;
+		gap: var(--s-4);
+		margin: var(--s-6) 0 var(--s-5);
+	}
+	.glyph {
+		display: grid;
+		flex: none;
+		place-items: center;
+		width: 3.5rem;
+		height: 3.5rem;
+		border-radius: var(--r-2);
+		background: var(--text-primary);
+		color: var(--surface-canvas);
+		font: 600 1.1rem var(--font-mono);
+	}
 	h1 {
-		margin: 2rem 0 1.5rem;
-		font-size: 3rem;
+		margin: 0;
+		font-size: var(--fs-display-m);
 	}
 	.columns {
 		display: grid;
@@ -422,28 +442,28 @@
 		display: grid;
 		grid-template-columns: 1fr 1fr;
 		padding: 0.35rem;
-		border: 1px solid var(--line);
-		border-radius: var(--radius);
-		background: var(--paper);
+		border: 1px solid var(--border-subtle);
+		border-radius: var(--r-3);
+		background: var(--surface-sunken);
 	}
 	.mode button {
 		min-height: 3.25rem;
 		border: 0;
-		border-radius: var(--radius-small);
+		border-radius: var(--r-2);
 		background: transparent;
-		color: var(--ink-muted);
-		font-weight: 700;
-		font-size: 1.15rem;
+		color: var(--text-secondary);
+		font: inherit;
+		font-weight: 600;
 		cursor: pointer;
 	}
 	.mode button.selected {
-		background: var(--sheet);
-		color: var(--ink);
-		box-shadow: var(--shadow);
+		background: var(--surface-elevated);
+		color: var(--text-primary);
+		box-shadow: var(--elev-1);
 	}
 	.hint {
 		margin: 0.75rem 0 0;
-		color: var(--ink-muted);
+		color: var(--text-secondary);
 		font-size: 0.95rem;
 	}
 	.custom {
@@ -452,9 +472,9 @@
 		min-width: 0;
 		margin: 2rem 0 0;
 		padding: 0.5rem 2rem 1.25rem;
-		border: 1.5px dashed var(--line);
-		border-radius: var(--radius);
-		background: var(--paper);
+		border: 1px dashed var(--border-strong);
+		border-radius: var(--r-3);
+		background: var(--surface-sunken);
 	}
 	.custom:disabled {
 		opacity: 0.6;
@@ -466,26 +486,26 @@
 		align-items: center;
 		gap: 1rem;
 		padding: 1.1rem 0;
-		border-bottom: 1px solid var(--line);
+		border-bottom: 1px solid var(--border-subtle);
 	}
 	.field label {
-		color: var(--ink-muted);
+		color: var(--text-secondary);
 		font-size: 1.15rem;
 	}
 	.field input {
 		width: 8rem;
 		min-height: 3.25rem;
 		padding: 0 1rem;
-		border: 1.5px solid var(--line);
-		border-radius: var(--radius-small);
-		background: var(--sheet);
-		color: var(--ink);
-		font-family: var(--font-digits);
+		border: 1.5px solid var(--border-subtle);
+		border-radius: var(--r-2);
+		background: var(--surface-elevated);
+		color: var(--text-primary);
+		font-family: var(--font-mono);
 		font-size: 1.3rem;
 		text-align: right;
 	}
 	.field input[aria-invalid='true'] {
-		border-color: var(--correction);
+		border-color: var(--status-error);
 	}
 	.stepper {
 		display: flex;
@@ -495,10 +515,10 @@
 	.step {
 		width: 3.25rem;
 		min-height: 3.25rem;
-		border: 1.5px solid var(--line);
-		border-radius: var(--radius-small);
-		background: var(--sheet);
-		color: var(--ink);
+		border: 1.5px solid var(--border-subtle);
+		border-radius: var(--r-2);
+		background: var(--surface-elevated);
+		color: var(--text-primary);
 		font-size: 1.4rem;
 		font-weight: 700;
 		cursor: pointer;
@@ -508,12 +528,12 @@
 	}
 	.error {
 		margin: 0.5rem 0 0;
-		color: var(--correction);
+		color: var(--status-error);
 		font-size: 0.95rem;
 	}
 	.note {
 		margin: 1rem 0 0;
-		color: var(--ink-muted);
+		color: var(--text-secondary);
 		font-size: 0.95rem;
 	}
 	.pauses {
@@ -529,12 +549,10 @@
 	}
 	.sheet {
 		padding: 1.75rem 2.5rem;
-		border: 1px solid var(--line);
-		border-radius: var(--radius);
-		background: repeating-linear-gradient(
-			var(--sheet) 0 1.45rem,
-			color-mix(in srgb, var(--line) 55%, transparent) 1.45rem 1.5rem
-		);
+		border: 1px solid var(--border-subtle);
+		border-radius: var(--r-3);
+		background: var(--surface-elevated);
+		box-shadow: var(--elev-1);
 	}
 	.sheet h2 {
 		font-size: 1.15rem;
@@ -550,7 +568,7 @@
 		align-items: center;
 		gap: 1rem;
 		padding: 1.1rem 0;
-		border-bottom: 1px solid var(--line);
+		border-bottom: 1px solid var(--border-subtle);
 	}
 	li:last-child {
 		border-bottom: 0;
@@ -560,13 +578,15 @@
 		font-size: 1.15rem;
 	}
 	li span {
-		color: var(--ink-muted);
+		color: var(--text-secondary);
 		font-size: 0.95rem;
 	}
 	li .value {
-		color: var(--ink);
-		font-family: var(--font-digits);
-		font-size: 1.6rem;
+		color: var(--text-primary);
+		font-family: var(--font-mono);
+		font-size: 1.4rem;
+		font-weight: 500;
+		font-variant-numeric: tabular-nums;
 	}
 	.start {
 		width: 100%;
@@ -579,7 +599,15 @@
 			padding: 1.5rem 1rem;
 		}
 		h1 {
-			font-size: 2rem;
+			font-size: var(--fs-title);
+		}
+		.title {
+			margin: var(--s-4) 0;
+		}
+		.glyph {
+			width: 2.75rem;
+			height: 2.75rem;
+			font-size: 0.9rem;
 		}
 		.columns {
 			grid-template-columns: 1fr;
