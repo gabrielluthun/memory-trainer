@@ -3,7 +3,7 @@
 	import type { Digit } from '#lib/domain/disciplines/numbers.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { getApp } from '#lib/app-container.ts';
 	import AppHeader from '#lib/presentation/components/app-header.svelte';
 	import type { AbandonChoice } from '#lib/application/trial-session.svelte.ts';
@@ -74,6 +74,34 @@
 			void wakeLock?.release();
 			document.removeEventListener('visibilitychange', saveWhenHidden);
 		};
+	});
+
+	// On a phone the recall of Words must fit above the system keyboard: the height of the visible
+	// part of the screen (visualViewport, which the keyboard shrinks) and the top of the sheet go to
+	// CSS variables; without the API, the sheet falls back to 100dvh.
+	let visibleHeight = $state<number | undefined>();
+	let sheetTop = $state(0);
+	let recallSheet: HTMLElement | undefined = $state();
+	function measureVisible() {
+		const viewport = window.visualViewport;
+		if (!viewport) return;
+		if (viewport.height < window.innerHeight - 100) window.scrollTo(0, 0);
+		visibleHeight = viewport.height;
+		if (recallSheet) sheetTop = recallSheet.getBoundingClientRect().top + window.scrollY;
+		// The keyboard just opened or closed: the word being written stays in view.
+		const active = document.activeElement as HTMLElement | null;
+		if (active?.dataset.textCell !== undefined) {
+			void tick().then(() => active.scrollIntoView({ block: 'nearest' }));
+		}
+	}
+	onMount(() => {
+		measureVisible();
+		window.visualViewport?.addEventListener('resize', measureVisible);
+		return () => window.visualViewport?.removeEventListener('resize', measureVisible);
+	});
+	$effect(() => {
+		void recallSheet;
+		measureVisible();
 	});
 
 	// How the answer is given (digits, placement, text) comes from the table of the disciplines.
@@ -215,6 +243,7 @@
 		discipline={trial.discipline.name}
 		phase={trial.phase === 'pending-decision' ? lastStep : trial.phase}
 		mode={trial.mode}
+		compact={typesText && trial.phase === 'recalling'}
 	>
 		{#snippet status()}
 			{#if trial.phase === 'memorizing' || trial.phase === 'recalling'}
@@ -243,7 +272,11 @@
 		{/snippet}
 	</TrialHeader>
 
-	<main class="trial" style:--disc={lookOf(trial.discipline.name).color}>
+	<main
+		class="trial"
+		class:text-recall={typesText && trial.phase === 'recalling'}
+		style:--disc={lookOf(trial.discipline.name).color}
+	>
 		{#if trial.phase === 'memorizing'}
 			{#if placesItems}
 				<MemorizationCarousel
@@ -334,7 +367,14 @@
 					onremove={() => session.remove()}
 				/>
 			{:else}
-				<section class="sheet" aria-labelledby="recall-title">
+				<section
+					class="sheet"
+					class:text={typesText}
+					bind:this={recallSheet}
+					style:--visible={visibleHeight === undefined ? undefined : `${visibleHeight}px`}
+					style:--sheet-top="{sheetTop}px"
+					aria-labelledby="recall-title"
+				>
 					{@render heading()}
 					{#if typesText}
 						<TextRecall
@@ -559,11 +599,66 @@
 		.result {
 			padding: 0 1rem 2rem;
 		}
+		.trial.text-recall {
+			padding-top: 0.75rem;
+			padding-bottom: 0;
+		}
 		.clock {
 			font-size: 1.6rem;
 		}
 		.sheet {
 			padding: 1.25rem 1rem;
+		}
+		/* Recall of Words: the sheet is as high as the visible screen, so the list (which scrolls),
+		   the edit buttons and "Finished" all stay above the system keyboard. */
+		.sheet.text {
+			display: flex;
+			flex-direction: column;
+			box-sizing: border-box;
+			height: calc(var(--visible, 100dvh) - var(--sheet-top, 0px) - 0.75rem);
+			min-height: 12rem;
+		}
+		.sheet.text {
+			padding: 0.75rem 0.75rem 0.75rem;
+		}
+		/* Kept for screen readers; the header already says "Word n of 50". */
+		.sheet.text .sheet-head {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			margin: 0;
+		}
+		.sheet.text .sheet-actions {
+			flex: none;
+			flex-wrap: nowrap;
+			margin-top: 0.5rem;
+			padding-top: 0.5rem;
+		}
+		.sheet.text .edits {
+			flex: 2 1 0;
+			min-width: 0;
+			gap: 0.4rem;
+		}
+		.sheet.text .ends {
+			flex: 1 1 0;
+			min-width: 0;
+			margin-left: 0;
+		}
+		.sheet.text .finished {
+			width: 100%;
+			min-width: 0;
+			min-height: 3rem;
+			font-size: 1rem;
+		}
+		.sheet.text .edits .button {
+			flex: 1 1 0;
+			min-width: 0;
+			min-height: 3rem;
+			padding-inline: 0.25rem;
+			font-size: 0.95rem;
+			white-space: nowrap;
 		}
 		/* On a phone, abandoning moves to the ✕ of the header (mock-ups 04 and 05). */
 		.abandon {
