@@ -97,7 +97,8 @@
 		height: 1.7em;
 		transform: translate(-50%, -50%);
 		border: var(--frame-stroke) solid var(--text-primary);
-		border-radius: var(--r-1);
+		/* Rounded as the frame of the prototype. */
+		border-radius: 0.16em;
 	}
 	.track {
 		position: relative;
