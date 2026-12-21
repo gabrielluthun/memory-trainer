@@ -2,6 +2,11 @@
 
 Ce qui change pour le pratiquant, version par version. Chaque section est recopiée dans la release GitHub de la version.
 
+## 0.2.2 — L'application s'appelle Mnemora
+
+- **Nouveau nom** : l'application s'appelle désormais **Mnemora**, dans l'en-tête, les titres des onglets, l'écran de connexion et l'application installée. Sur un appareil où elle est déjà installée, le nouveau nom peut n'apparaître sous l'icône qu'après une réinstallation.
+- **Rien d'autre ne change** : même adresse, mêmes essais, même historique, mêmes réglages.
+
 ## 0.2.1 — Entraînement ciblé
 
 Une nouvelle façon de s'entraîner sur une partie seulement de Numbers ou de Cards, pour travailler les points faibles de son système.

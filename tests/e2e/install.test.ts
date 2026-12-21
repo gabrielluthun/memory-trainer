@@ -14,7 +14,7 @@ test.describe('opened in Safari, not installed', () => {
 			!['iphone', 'ipad'].includes(testInfo.project.name),
 			'Only iPhone and iPad need the reminder'
 		);
-		const reminder = page.getByRole('dialog', { name: 'Installez memory-trainer' });
+		const reminder = page.getByRole('dialog', { name: 'Installez Mnemora' });
 
 		await page.goto('/');
 		await expect(reminder).toBeVisible();
@@ -39,7 +39,7 @@ test.describe('opened in Safari, not installed', () => {
 		await page.goto('/');
 
 		await expect(page.getByRole('heading', { name: 'Numbers' })).toBeVisible();
-		await expect(page.getByRole('dialog', { name: 'Installez memory-trainer' })).toHaveCount(0);
+		await expect(page.getByRole('dialog', { name: 'Installez Mnemora' })).toHaveCount(0);
 	});
 });
 
@@ -47,5 +47,5 @@ test('CU18 — installed: no reminder, on any device', async ({ page }) => {
 	await page.goto('/');
 
 	await expect(page.getByRole('heading', { name: 'Numbers' })).toBeVisible();
-	await expect(page.getByRole('dialog', { name: 'Installez memory-trainer' })).toHaveCount(0);
+	await expect(page.getByRole('dialog', { name: 'Installez Mnemora' })).toHaveCount(0);
 });

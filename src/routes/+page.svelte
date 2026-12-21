@@ -110,7 +110,7 @@
 </script>
 
 <svelte:head>
-	<title>memory-trainer</title>
+	<title>Mnemora</title>
 </svelte:head>
 
 <AppHeader />

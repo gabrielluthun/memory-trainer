@@ -233,7 +233,7 @@
 {/snippet}
 
 <svelte:head>
-	<title>{view?.trialTitle() ?? m.numbers_trial()} — memory-trainer</title>
+	<title>{view?.trialTitle() ?? m.numbers_trial()} — Mnemora</title>
 </svelte:head>
 
 <svelte:window {onkeydown} />

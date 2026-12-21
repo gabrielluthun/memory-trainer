@@ -192,7 +192,7 @@
 </script>
 
 <svelte:head>
-	<title>{m.launch_title({ discipline: disciplineName })} — memory-trainer</title>
+	<title>{m.launch_title({ discipline: disciplineName })} — Mnemora</title>
 </svelte:head>
 
 <svelte:window {onkeydown} />

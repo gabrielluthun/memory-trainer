@@ -83,7 +83,7 @@
 <header class="app-header" style:--band={band}>
 	<a class="brand" href={home}>
 		<Logo />
-		<span>memory-trainer</span>
+		<span>Mnemora</span>
 	</a>
 	{#if !minimal}
 		<!-- On a computer, links in the top bar; on a phone, a tab bar at the bottom (mock-up 14). -->

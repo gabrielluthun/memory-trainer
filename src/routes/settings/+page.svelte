@@ -40,7 +40,7 @@
 </script>
 
 <svelte:head>
-	<title>{m.settings_title()} — memory-trainer</title>
+	<title>{m.settings_title()} — Mnemora</title>
 </svelte:head>
 
 <AppHeader />

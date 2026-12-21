@@ -70,8 +70,8 @@ export default defineConfig({
 				// The app page is kept under "/": the hosting serves it there, not as /index.html.
 				kit: { adapterFallback: 'index.html', spa: { fallbackMapping: '/' } },
 				manifest: {
-					name: 'memory-trainer',
-					short_name: 'memory-trainer',
+					name: 'Mnemora',
+					short_name: 'Mnemora',
 					description: 'Entraînement à la mémorisation au format Memory League',
 					lang: 'fr',
 					start_url: '/',

@@ -1,10 +1,12 @@
-# memory-trainer
+# Mnemora
 
 Personal memory trainer, based on IAM and Memory League events.
 
 Train the Memory League disciplines, keep a full history of every attempt, analyse mistakes and link them to the images of your own mnemonic systems (PAO, major system). One user, the developer, on computer, phone and tablet. *(maybe open to public one day)*
 
 **Live:** <https://memory-trainer-34d.pages.dev>
+
+The repository, the address and the technical identifiers (local database, backup Worker) keep the former name, `memory-trainer`.
 
 ## Status
 
