@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MAX_WRITTEN_WORD } from '../disciplines/words';
 import { TextRecall } from './text-recall';
 
 describe('TextRecall', () => {
@@ -24,6 +25,25 @@ describe('TextRecall', () => {
 		recall.write(' Forêt ');
 
 		expect(recall.answers()).toEqual([' Forêt ', null]);
+	});
+
+	it('RG10 — cuts a text over 60 characters, counted as the database does (Unicode characters)', () => {
+		const recall = new TextRecall(2);
+
+		recall.write('a'.repeat(80));
+		expect(Array.from(recall.answers()[0]!)).toHaveLength(MAX_WRITTEN_WORD);
+
+		// Emoji are one character each, though two UTF-16 units: none is cut in two.
+		recall.write('😀'.repeat(70));
+		expect(recall.answers()[0]).toBe('😀'.repeat(MAX_WRITTEN_WORD));
+	});
+
+	it('RG10 — a text of exactly 60 characters is kept whole', () => {
+		const recall = new TextRecall(1);
+
+		recall.write('b'.repeat(60));
+
+		expect(recall.answers()).toEqual(['b'.repeat(60)]);
 	});
 
 	it('RG10 — a blank or space-only text leaves the cell without answer', () => {
