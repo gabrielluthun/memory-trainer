@@ -51,18 +51,6 @@ export const DISCIPLINES: readonly DisciplineLook[] = [
 		illustration: '/content/illustrations/cards.png'
 	},
 	{
-		name: 'images',
-		label: 'Images',
-		color: '#1d7a6d',
-		bandColor: '#0c3b34',
-		bandInk: '#c9f5ec',
-		edge: '#1d7a6d',
-		tag: m.discipline_images_tag,
-		ticker: m.discipline_images_ticker,
-		description: m.discipline_images_description,
-		illustration: '/content/illustrations/images.png'
-	},
-	{
 		name: 'words',
 		label: 'Words',
 		color: '#a85a14',
@@ -73,6 +61,18 @@ export const DISCIPLINES: readonly DisciplineLook[] = [
 		ticker: m.discipline_words_ticker,
 		description: m.discipline_words_description,
 		illustration: '/content/illustrations/words.png'
+	},
+	{
+		name: 'images',
+		label: 'Images',
+		color: '#1d7a6d',
+		bandColor: '#0c3b34',
+		bandInk: '#c9f5ec',
+		edge: '#1d7a6d',
+		tag: m.discipline_images_tag,
+		ticker: m.discipline_images_ticker,
+		description: m.discipline_images_description,
+		illustration: '/content/illustrations/images.png'
 	},
 	{
 		name: 'names',
