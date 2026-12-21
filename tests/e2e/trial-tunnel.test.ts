@@ -92,3 +92,22 @@ test('wide screen — no number pad: the digits come from the keyboard', async (
 	await expect(page.getByRole('group', { name: 'Pavé numérique' })).toHaveCount(0);
 	await expect(page.getByLabel('Saisir un chiffre')).toHaveAttribute('inputmode', 'numeric');
 });
+
+test('Escape abandons the trial, as the ✕ of the bar', async ({ page }) => {
+	await start(page, 'numbers');
+
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('dialog')).toBeVisible();
+});
+
+test('wide screen — the recall of Numbers keeps its tools in a bar at the bottom of the screen', async ({
+	page
+}) => {
+	test.skip(isPhone(page), 'phone: the number pad');
+	await start(page, 'numbers');
+	await page.keyboard.press('Enter');
+	await expect(page.getByRole('heading', { name: 'Votre rappel' })).toBeAttached();
+
+	await expectPinned(page);
+	await expect(page.getByRole('button', { name: 'Insérer une case' })).toBeVisible();
+});
