@@ -3,6 +3,7 @@
 	import type { Correction, ItemStatus } from '../../domain/trial/correction';
 	import { focusLabel, focusToParam } from '../focus';
 	import { resolve } from '$app/paths';
+	import { onMount } from 'svelte';
 	import { m } from '../../paraglide/messages';
 	import { getLocale } from '../../paraglide/runtime';
 	import { formatDuration } from '../format.ts';
@@ -11,6 +12,8 @@
 	 * Result of a counted trial (US01 CA3 and CA4), all visible at once (0.2.3): the score, both
 	 * times to the hundredth, how the answers split (right, wrong, missed, shifted) and, after a
 	 * shift, what one + or − would have given back. The corrected copy below it is CorrectedCopy.
+	 * Two short animations, as in the prototype, none when the system asks for less motion: the
+	 * score counts up at the end of a trial (`countUp`), the breakdown bar fills from the left.
 	 */
 	let {
 		score,
@@ -20,6 +23,7 @@
 		mode,
 		discipline,
 		correction,
+		countUp = false,
 		focus = null
 	}: {
 		score: number;
@@ -30,6 +34,8 @@
 		/** "Rejouer" starts this discipline again. */
 		discipline: DisciplineName;
 		correction: Correction;
+		/** At the end of a trial: the score counts up from 0; not for a trial opened from the history. */
+		countUp?: boolean;
 		/** A focused training: said on the result, and kept by "Rejouer". Never counted. */
 		focus?: Focus | null;
 	} = $props();
@@ -45,6 +51,24 @@
 		{ status: 'missed', label: m.result_missed },
 		{ status: 'shifted', label: m.result_shifted }
 	];
+	/** Length of the count-up of the score, eased out (prototype: 520 ms). */
+	const COUNT_UP_MS = 520;
+	let shown = $state<number | null>(null);
+	onMount(() => {
+		if (!countUp || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		let frame = 0;
+		let start: number | null = null;
+		const step = (now: number) => {
+			start ??= now;
+			const progress = Math.min(1, (now - start) / COUNT_UP_MS);
+			shown = Math.round(score * (1 - (1 - progress) ** 3));
+			if (progress < 1) frame = requestAnimationFrame(step);
+		};
+		shown = 0;
+		frame = requestAnimationFrame(step);
+		return () => cancelAnimationFrame(frame);
+	});
+
 	const breakdown = $derived(
 		parts.map(({ status, label }) => `${label()} ${correction.counts[status]}`).join(', ')
 	);
@@ -59,7 +83,9 @@
 		<div class="score-block">
 			<p class="label">{m.result_score()}</p>
 			<h1 id="score-title" class="score">
-				<span class="points">{score}</span>
+				<!-- The figure on screen may count up; assistive technologies read the score at once. -->
+				<span class="points" aria-hidden="true">{shown ?? score}</span>
+				<span class="visually-hidden">{score}</span>
 				<span class="out-of">{m.result_out_of({ count: itemCount })}</span>
 			</h1>
 		</div>
@@ -85,9 +111,13 @@
 
 	<div class="breakdown">
 		<div class="bar" role="img" aria-label="{m.result_breakdown()} — {breakdown}">
-			{#each parts as { status } (status)}
+			{#each parts as { status }, index (status)}
 				{#if correction.counts[status] > 0}
-					<i class={status} style:flex-grow={correction.counts[status]}></i>
+					<i
+						class={status}
+						style:flex-grow={correction.counts[status]}
+						style:animation-delay="{index * 60}ms"
+					></i>
 				{/if}
 			{/each}
 		</div>
@@ -191,8 +221,21 @@
 		border-radius: 2px;
 		background: var(--surface-sunken);
 	}
+	/* Each part grows from the left, one after the other (prototype). */
 	.bar i {
 		flex-basis: 0;
+		transform-origin: left;
+		animation: grow var(--t-reveal) var(--ease-settle) both;
+	}
+	@keyframes grow {
+		from {
+			transform: scaleX(0);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.bar i {
+			animation: none;
+		}
 	}
 	.keys {
 		display: flex;
