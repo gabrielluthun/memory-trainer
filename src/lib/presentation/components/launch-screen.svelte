@@ -30,7 +30,7 @@
 	// svelte-ignore state_referenced_locally
 	const maxItems = app.session.maxCustomItemsOf(discipline);
 	// svelte-ignore state_referenced_locally
-	const isCards = viewOf(discipline).input === 'placement';
+	const texts = viewOf(discipline).launch;
 	let starting = $state(false);
 	let startError = $state(false);
 
@@ -85,7 +85,7 @@
 		mode = chosen;
 	}
 
-	// Custom settings (RG15): 1 to 500 digits (52 cards), 0:01 to 60:00, whole seconds.
+	// Custom settings (RG15): 1 to 500 digits (52 cards, 200 words), 0:01 to 60:00, whole seconds.
 	const itemCount = $derived.by(() => {
 		const count = /^\d{1,3}$/.test(itemCountText.trim()) ? Number(itemCountText) : NaN;
 		return count >= CUSTOM_LIMITS.minItems && count <= maxItems ? count : null;
@@ -116,8 +116,7 @@
 	);
 
 	// Derived: the texts are messages, so the plan follows the language too (ADR 0029).
-	const pauseHint = (ms: number) =>
-		ms === 0 ? m.launch_no_pause() : isCards ? m.launch_cards_hidden() : m.launch_digits_hidden();
+	const pauseHint = (ms: number) => (ms === 0 ? m.launch_no_pause() : texts.hiddenInPlan());
 	const steps = $derived([
 		{
 			name: m.step_pause(),
@@ -136,7 +135,7 @@
 		},
 		{
 			name: m.step_recall(),
-			hint: isCards ? m.launch_recall_in_order_cards() : m.launch_recall_in_order(),
+			hint: texts.recallInOrder(),
 			value: formatCountdown(format.recallMs)
 		}
 	]);
@@ -243,20 +242,20 @@
 			</div>
 			<p class="hint">
 				{#if mode === 'standard'}
-					{(isCards ? m.launch_standard_hint_cards : m.launch_standard_hint)({
+					{texts.standardHint({
 						count: standard.itemCount,
 						memorization: standard.memorizationMs / 60_000,
 						recall: standard.recallMs / 60_000
 					})}
 				{:else}
-					{isCards ? m.launch_custom_hint_cards() : m.launch_custom_hint()}
+					{texts.customHint()}
 				{/if}
 			</p>
 
 			<fieldset class="custom" disabled={mode !== 'custom'} aria-label={m.launch_custom_settings()}>
 				<div class="field">
 					<label for="item-count">
-						{isCards ? m.launch_item_count_cards() : m.launch_item_count()}
+						{texts.itemCountLabel()}
 					</label>
 					<input
 						id="item-count"
@@ -271,9 +270,7 @@
 				</div>
 				{#if mode === 'custom' && itemCount === null}
 					<p class="error" id="item-count-error">
-						{(isCards ? m.launch_item_count_error_cards : m.launch_item_count_error)({
-							max: maxItems
-						})}
+						{texts.itemCountError(maxItems)}
 					</p>
 				{/if}
 				<div class="field">
