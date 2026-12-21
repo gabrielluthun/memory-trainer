@@ -23,6 +23,10 @@
 	const groupSize = $derived(patternSize(pattern));
 	const start = $derived(groupIndex * groupSize);
 	const end = $derived(Math.min(start + groupSize, words.length));
+	// Letters of the longest word of the group: the big letters shrink until it fits on one line.
+	const longest = $derived(
+		Math.max(1, ...words.slice(start, end).map((word) => Array.from(word).length))
+	);
 	const columns = $derived(
 		Array.from({ length: Math.ceil(words.length / COLUMN_SIZE) }, (_, index) =>
 			words.slice(index * COLUMN_SIZE, (index + 1) * COLUMN_SIZE)
@@ -32,10 +36,12 @@
 
 <div class="words">
 	<!-- The box is as high as the largest group needs, so the page never jumps between groups. -->
-	<div class="big-box" aria-hidden="true" style:--lines={groupSize}>
-		{#each words.slice(start, end) as word, place (place)}
-			<span class="big-word">{word}</span>
-		{/each}
+	<div class="big-box" aria-hidden="true" style:--lines={groupSize} style:--longest={longest}>
+		<div class="big-text">
+			{#each words.slice(start, end) as word, place (place)}
+				<span class="big-word">{word}</span>
+			{/each}
+		</div>
 	</div>
 	<div class="sheet" aria-hidden="true">
 		<div class="word-columns">
@@ -77,7 +83,8 @@
 		display: grid;
 		grid-template-columns: repeat(4, 1fr);
 		gap: 0 1.5rem;
-		font-size: 1.5rem;
+		/* Smaller on narrow screens, so that the longest words (18 letters) stay whole. */
+		font-size: clamp(0.95rem, 1.45vw, 1.5rem);
 		font-weight: 700;
 		color: var(--ink);
 	}
@@ -99,8 +106,7 @@
 		line-height: 1.3;
 	}
 	.word {
-		min-width: 0;
-		overflow-wrap: anywhere;
+		white-space: nowrap;
 	}
 	.number {
 		flex: 0 0 2.2ch;
@@ -139,34 +145,40 @@
 		margin-bottom: 0;
 	}
 	.big-box {
+		/* Biggest size of the letters: about four times the list; less when a group holds many words. */
+		--cap: clamp(2rem, calc(30rem / var(--lines)), 6rem);
 		display: flex;
-		flex-direction: column;
-		justify-content: center;
 		align-items: center;
+		justify-content: center;
 		box-sizing: border-box;
-		/* About four times the size of the list; less when a group holds many words. */
-		font-size: clamp(2rem, calc(30rem / var(--lines)), 6rem);
-		line-height: 1.25;
-		min-height: calc(var(--lines) * 1.25em + 3rem);
+		/* Fixed for a pattern: the words of a full group on lines of the biggest size. */
+		height: calc(var(--lines) * 1.25 * var(--cap) + 3rem);
 		margin-bottom: 1.5rem;
 		padding: 1.5rem 2rem;
 		background: var(--sheet);
 		border: 1.5px solid var(--ink);
 		border-radius: 0.5rem;
 		color: var(--ink);
+		/* The size of the letters follows the width of the box (container query units). */
+		container-type: inline-size;
+	}
+	.big-text {
+		/* A bold letter is at most about 0.68 em wide: the longest word never goes over the box. */
+		font-size: min(var(--cap), calc(100cqi / (var(--longest) * 0.68)));
 		font-weight: 700;
+		line-height: 1.25;
 		text-align: center;
 	}
 	.big-word {
-		max-width: 100%;
-		overflow-wrap: anywhere;
+		display: block;
+		white-space: nowrap;
 	}
 	@media (max-width: 760px) {
 		.sheet {
 			display: none;
 		}
 		.big-box {
-			font-size: clamp(1.75rem, calc(16rem / var(--lines)), 3.5rem);
+			--cap: clamp(1.75rem, calc(16rem / var(--lines)), 3.5rem);
 			padding: 1.5rem 1rem;
 			margin-bottom: 0;
 		}
