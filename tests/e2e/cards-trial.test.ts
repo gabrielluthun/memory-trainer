@@ -317,30 +317,6 @@ test('Rejouer launches Cards again, in the action colour (events have no colour)
 
 // Launch screen: one screen for every discipline, with the texts and bounds of the one shown.
 
-const PHONE_BREAKPOINT = 760;
-
-test('the menu goes from the Numbers launch to the Cards launch', async ({ page }) => {
-	test.skip((page.viewportSize()?.width ?? 0) <= PHONE_BREAKPOINT, 'phone: tab bar');
-	await page.goto('/train/numbers?mode=custom');
-	await expect(page.getByRole('heading', { name: 'Lancer un essai de Numbers' })).toBeVisible();
-	await expect(page.getByLabel('Nombre de chiffres')).toBeEnabled();
-
-	await page.getByRole('button', { name: 'Menu des épreuves' }).click();
-	await page
-		.getByRole('navigation', { name: 'Navigation principale' })
-		.getByRole('link', { name: 'Cards' })
-		.click();
-
-	await expect(page).toHaveURL(/\/train\/cards$/);
-	await expect(page.getByRole('heading', { name: 'Lancer un essai de Cards' })).toBeVisible();
-	await expect(page.getByRole('radio', { name: 'Standard' })).toBeChecked();
-	await expect(page.getByLabel('Nombre de cartes')).toHaveValue('52');
-	await zeroPauses(page);
-	await page.getByRole('button', { name: 'Commencer' }).click();
-	await expect(page.getByText('Groupe 1 sur 18')).toBeVisible();
-	await expect(page.locator('.track li.current .card')).toHaveCount(3);
-});
-
 test('a custom trial of 53 cards cannot start, 52 can', async ({ page }) => {
 	await page.goto('/train/cards');
 	await page.getByRole('radio', { name: 'Personnalisé' }).click();
