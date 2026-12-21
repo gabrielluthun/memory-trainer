@@ -37,7 +37,7 @@ Couvre : EF04, EF08, EF10 · RG01, RG05, RG08, RG12, RG13, RG21, RG43, RG44
 - CA1 : l'essai présente 50 mots tirés de la liste officielle d'IAM, tous différents, sans deux mots identiques aux accents près.
 - CA2 : au rappel, je saisis les mots dans l'ordre.
 - CA3 : le score vaut le nombre de mots corrects à la bonne position.
-- CA4 : pendant la mémorisation, les 50 mots s'affichent en colonnes de 15 ; le mot courant est surligné, et → le fait avancer.
+- CA4 : pendant la mémorisation, les 50 mots s'affichent en colonnes de 15 ; le mot courant est surligné, et → le fait avancer. Une grande boîte au-dessus des colonnes montre le groupe courant en très gros ; sur téléphone, seule la grande boîte est montrée.
 - CA5 : « foret » et « Forêt » sont comptés justes pour « forêt » ; « maizon » est compté faux pour « maison ».
 
 ### US05 — S'entraîner à Names
