@@ -86,7 +86,7 @@
 										<span class="expected-small">≈ {result.expected}</span>
 									{/if}
 								{:else}
-									{#if result.answer !== null}<s class="struck">{result.answer}</s>{/if}
+									{#if result.answer !== null}<s class="struck">{result.answer.trim()}</s>{/if}
 									<span class="expected">{result.expected}</span>
 								{/if}
 							</span>
