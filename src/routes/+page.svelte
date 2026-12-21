@@ -120,8 +120,8 @@
 	<p class="lead">{evening ? m.home_lead_evening() : m.home_lead_morning()}</p>
 
 	<div class="board">
-		<section class="resume" aria-labelledby="resume-title" style:--accent={look.color}>
-			<img src={look.illustration} alt="" width="640" height="640" />
+		<section class="resume" aria-labelledby="resume-title">
+			<span class="glyph" aria-hidden="true">{look.glyph}</span>
 			<div class="resume-text">
 				<p class="eyebrow">{resumed ? m.home_resume_label() : m.home_resume_first()}</p>
 				<h2 id="resume-title">{look.label}</h2>
@@ -132,7 +132,6 @@
 						href={launchPath}
 						aria-label={m.home_resume_play_label({ discipline: look.label })}
 					>
-						<span aria-hidden="true">▶</span>
 						{m.home_resume_play()}
 					</a>
 					<a class="button button-secondary" href={resolve('/settings')}>
@@ -230,11 +229,7 @@
 						{@const excluded = trial.score === null}
 						<li>
 							<a href={resolve('/history/[id]', { id: trial.id })}>
-								<span
-									class="dot"
-									style:background={lookOf(trial.discipline).color}
-									aria-hidden="true"
-								></span>
+								<span class="glyph small" aria-hidden="true">{lookOf(trial.discipline).glyph}</span>
 								<span class="what">
 									<strong>{lookOf(trial.discipline).label}</strong>
 									<span class="when">{date.day}, {date.time}</span>
@@ -272,19 +267,18 @@
 <style>
 	.home {
 		max-width: 75rem;
-		padding: 3rem 2.5rem;
+		padding: var(--s-7) var(--s-6);
 	}
 	h1 {
-		font-size: 3.5rem;
+		font-size: var(--fs-display-m);
 	}
 	.lead {
-		margin: 0.75rem 0 2.5rem;
-		color: var(--ink-muted);
-		font-size: 1.35rem;
+		margin: var(--s-2) 0 var(--s-6);
+		color: var(--text-secondary);
 	}
 	h2 {
 		margin: 0;
-		font-size: 1.6rem;
+		font-size: var(--fs-title);
 	}
 	.board {
 		display: grid;
@@ -292,61 +286,70 @@
 		grid-template-areas:
 			'resume resume recent'
 			'week regularity recent';
-		gap: 1.5rem;
+		gap: var(--s-5);
 		align-items: start;
 	}
 	.board > section {
-		background: var(--sheet);
-		border: 1px solid var(--line);
-		border-radius: 1.25rem;
-		box-shadow: var(--shadow);
+		padding: var(--s-5);
+		border-radius: var(--r-3);
+		background: var(--surface-elevated);
+		box-shadow: var(--elev-1);
 	}
+	/* What to resume: the main card, a step above the others. */
 	.resume {
 		grid-area: resume;
 		display: grid;
-		grid-template-columns: minmax(8rem, 0.9fr) 1.4fr;
-		overflow: hidden;
+		grid-template-columns: auto minmax(0, 1fr);
+		gap: var(--s-5);
+		align-items: start;
 	}
-	.resume img {
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
+	.board > .resume {
+		padding: var(--s-6);
+		box-shadow: var(--elev-2);
 	}
-	.resume-text {
-		padding: 2rem;
+	.glyph {
+		display: grid;
+		place-items: center;
+		width: 4rem;
+		height: 4rem;
+		border-radius: var(--r-2);
+		background: var(--text-primary);
+		color: var(--surface-canvas);
+		font: 600 1.25rem var(--font-mono);
+	}
+	.glyph.small {
+		width: 2rem;
+		height: 2rem;
+		border-radius: var(--r-1);
+		background: var(--surface-sunken);
+		color: var(--text-secondary);
+		font-size: 0.75rem;
 	}
 	.eyebrow {
-		margin: 0 0 0.75rem;
-		color: var(--ink-muted);
-		font-weight: 700;
+		margin: 0 0 var(--s-1);
+		color: var(--text-muted);
+		font-size: var(--fs-caption);
+		font-weight: 600;
 	}
 	.resume h2 {
-		font-size: 2.4rem;
+		font-size: var(--fs-display-m);
 	}
 	.details {
-		margin: 0.9rem 0 1.5rem;
-		color: var(--ink-muted);
-		font-size: 1.1rem;
+		margin: var(--s-2) 0 var(--s-5);
+		color: var(--text-secondary);
 	}
 	.actions {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.75rem;
-	}
-	.play {
-		background: var(--accent);
-		border-color: var(--accent);
-		color: #fff;
-		letter-spacing: 0.06em;
-		text-transform: uppercase;
+		gap: var(--s-2);
 	}
 	.week {
 		grid-area: week;
-		padding: 1.75rem;
 	}
 	.versus {
-		margin: 0.4rem 0 1rem;
-		color: var(--ink-muted);
+		margin: var(--s-1) 0 var(--s-3);
+		color: var(--text-muted);
+		font-size: var(--fs-caption);
 	}
 	dl {
 		margin: 0;
@@ -355,63 +358,68 @@
 		display: grid;
 		grid-template-columns: auto 1fr;
 		align-items: baseline;
-		gap: 0.15rem 1rem;
-		padding: 1rem 0;
-		border-top: 1px solid var(--line);
+		gap: 2px var(--s-4);
+		padding: var(--s-3) 0;
+		border-top: 1px solid var(--border-subtle);
 	}
 	dt {
 		grid-column: 1 / -1;
-		color: var(--ink-muted);
+		color: var(--text-muted);
+		font-size: var(--fs-caption);
 	}
 	dd {
 		display: contents;
 	}
 	.figure {
-		font-family: var(--font-digits);
-		font-size: 2rem;
-		font-weight: 700;
+		font-family: var(--font-mono);
+		font-size: 1.6rem;
+		font-weight: 500;
+		font-variant-numeric: tabular-nums;
+		line-height: 1.1;
 	}
 	.delta {
 		justify-self: end;
-		font-family: var(--font-digits);
-		font-weight: 700;
+		font-family: var(--font-mono);
+		font-size: var(--fs-label);
+		font-weight: 500;
 	}
 	.delta.up {
-		color: var(--right);
+		color: var(--status-correct);
 	}
 	.delta.down {
-		color: var(--correction);
+		color: var(--status-error);
 	}
 	.delta.flat {
-		color: var(--ink-muted);
+		color: var(--text-muted);
 	}
 	.regularity {
 		grid-area: regularity;
-		padding: 1.75rem;
 	}
 	.regularity-head,
 	.recent-head {
 		display: flex;
 		justify-content: space-between;
 		align-items: baseline;
-		gap: 1rem;
+		gap: var(--s-4);
 	}
 	.streak {
 		margin: 0;
-		font-weight: 700;
+		font-size: var(--fs-label);
+		font-weight: 600;
 	}
 	.calendar-block {
 		display: grid;
 		grid-template-columns: auto auto 1fr;
-		gap: 0.5rem 0.6rem;
-		margin-top: 1.25rem;
+		gap: var(--s-2) var(--s-2);
+		margin-top: var(--s-4);
 	}
 	.weekdays {
 		display: grid;
 		grid-template-rows: repeat(7, 1.4rem);
 		gap: 0.25rem;
-		color: var(--ink-muted);
-		font-size: 0.8rem;
+		color: var(--text-muted);
+		font-family: var(--font-mono);
+		font-size: 0.75rem;
 		line-height: 1.4rem;
 	}
 	.calendar {
@@ -426,32 +434,35 @@
 	}
 	.calendar li,
 	.swatch {
-		border-radius: 0.3rem;
+		border-radius: 3px;
 	}
+	/* Ink levels: events have no colour, the calendar neither. */
 	.level-0 {
-		background: var(--line);
+		background: var(--surface-sunken);
+		box-shadow: inset 0 0 0 1px var(--border-subtle);
 	}
 	.level-1 {
-		background: color-mix(in srgb, var(--disc) 30%, var(--sheet));
+		background: color-mix(in srgb, var(--text-primary) 30%, var(--surface-elevated));
 	}
 	.level-2 {
-		background: color-mix(in srgb, var(--disc) 62%, var(--sheet));
+		background: color-mix(in srgb, var(--text-primary) 62%, var(--surface-elevated));
 	}
 	.level-3 {
-		background: var(--disc);
+		background: var(--text-primary);
 	}
 	.legend {
 		align-self: end;
 		margin: 0;
 		padding: 0;
 		list-style: none;
-		color: var(--ink-muted);
-		font-size: 0.9rem;
+		color: var(--text-muted);
+		font-size: var(--fs-caption);
 	}
 	.legend li {
 		display: flex;
+		white-space: nowrap;
 		align-items: center;
-		gap: 0.5rem;
+		gap: var(--s-2);
 		margin-top: 0.3rem;
 	}
 	.swatch {
@@ -459,96 +470,104 @@
 		height: 0.9rem;
 	}
 	.weeks {
-		margin: 1rem 0 0;
-		color: var(--ink-muted);
+		margin: var(--s-3) 0 0;
+		color: var(--text-muted);
+		font-size: var(--fs-caption);
 	}
 	.recent {
 		grid-area: recent;
-		padding: 1.5rem;
 	}
 	.recent-head a {
-		font-weight: 700;
+		font-size: var(--fs-label);
+		font-weight: 600;
 	}
 	.recent ol {
-		margin: 1rem 0 0;
+		margin: var(--s-3) 0 0;
 		padding: 0;
 		list-style: none;
 	}
-	.recent li + li {
-		border-top: 1px solid var(--line);
+	.recent li {
+		border-top: 1px solid var(--border-subtle);
 	}
 	.recent li a {
 		display: grid;
 		grid-template-columns: auto 1fr auto auto;
 		align-items: center;
-		gap: 0.75rem;
-		padding: 0.9rem 0;
+		gap: var(--s-3);
+		padding: var(--s-3) 0;
 		color: inherit;
 		text-decoration: none;
 	}
-	.dot {
-		width: 0.8rem;
-		height: 0.8rem;
-		border-radius: 50%;
+	.recent li a:hover strong {
+		text-decoration: underline;
 	}
 	.what,
 	.result {
 		display: flex;
 		flex-direction: column;
 	}
-	.what strong,
+	.what strong {
+		font-weight: 600;
+	}
 	.result strong {
-		font-size: 1.2rem;
+		font-weight: 500;
 	}
 	.result {
 		align-items: flex-end;
-		font-family: var(--font-digits);
+		font-family: var(--font-mono);
+		font-variant-numeric: tabular-nums;
 	}
 	.when,
 	.time {
-		color: var(--ink-muted);
-		font-size: 0.95rem;
-	}
-	.badge {
-		padding: 0.2rem 0.6rem;
-		border: 1px solid var(--line);
-		border-radius: var(--radius-small);
-		color: var(--ink-muted);
-		font-size: 0.9rem;
-		font-weight: 700;
+		color: var(--text-muted);
+		font-size: var(--fs-caption);
 	}
 	.badge.custom {
-		border-color: transparent;
-		background: color-mix(in srgb, var(--custom) 14%, transparent);
-		color: var(--custom);
+		border-color: var(--border-strong);
+		color: var(--text-primary);
 	}
 	.empty {
-		margin: 1rem 0 0;
-		color: var(--ink-muted);
+		margin: var(--s-3) 0 0;
+		color: var(--text-muted);
 	}
 	.soon {
-		margin-top: 2rem;
-		color: var(--ink-muted);
+		margin-top: var(--s-6);
+		color: var(--text-muted);
+		font-size: var(--fs-label);
 	}
 	.soon strong {
-		color: var(--ink);
+		color: var(--text-primary);
+	}
+	@media (max-width: 1000px) {
+		.board {
+			grid-template-columns: 1fr 1fr;
+			grid-template-areas: 'resume resume' 'week regularity' 'recent recent';
+		}
 	}
 	@media (max-width: 760px) {
 		.home {
-			padding: 2rem 1rem;
-		}
-		h1 {
-			font-size: 2.5rem;
+			padding: var(--s-5) var(--s-4);
 		}
 		.board {
 			grid-template-columns: 1fr;
 			grid-template-areas: 'resume' 'week' 'regularity' 'recent';
+			gap: var(--s-4);
+		}
+		.board > section,
+		.board > .resume {
+			padding: var(--s-4);
 		}
 		.resume {
 			grid-template-columns: 1fr;
+			gap: var(--s-3);
 		}
-		.resume img {
-			height: 9rem;
+		.glyph {
+			width: 3rem;
+			height: 3rem;
+			font-size: 1rem;
+		}
+		.actions :global(.button) {
+			flex: 1 1 auto;
 		}
 	}
 </style>
