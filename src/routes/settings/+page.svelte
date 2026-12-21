@@ -116,80 +116,87 @@
 
 <style>
 	.settings {
-		max-width: 60rem;
-		padding: 3rem 2.5rem;
+		max-width: 52rem;
+		padding: var(--s-7) var(--s-6);
 	}
 	h1 {
-		font-size: 3rem;
-		margin-bottom: 2rem;
+		margin-bottom: var(--s-5);
+		font-size: var(--fs-display-m);
 	}
 	.card {
-		padding: 0.5rem 2rem;
-		background: var(--sheet);
-		border: 1px solid var(--line);
-		border-radius: 1.25rem;
+		padding: var(--s-1) var(--s-5);
+		border-radius: var(--r-3);
+		background: var(--surface-elevated);
+		box-shadow: var(--elev-1);
 	}
 	.card + .card {
-		margin-top: 1.5rem;
+		margin-top: var(--s-4);
 	}
 	.row {
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
-		gap: 2rem;
-		padding: 1.5rem 0;
+		gap: var(--s-5);
+		padding: var(--s-4) 0;
 	}
 	.row + .row {
-		border-top: 1px solid var(--line);
+		border-top: 1px solid var(--border-subtle);
 	}
 	.title {
 		display: block;
-		font-weight: 700;
-		font-size: 1.2rem;
+		font-weight: 600;
 	}
 	.hint {
-		margin: 0.25rem 0 0;
-		color: var(--ink-muted);
+		margin: 2px 0 0;
+		color: var(--text-secondary);
+		font-size: var(--fs-label);
 	}
+	/* The same segmented control as the filters of the app. */
 	.languages {
 		display: grid;
 		grid-template-columns: 1fr 1fr;
-		min-width: 14rem;
-		padding: 0.35rem;
-		border: 1px solid var(--line);
-		border-radius: var(--radius);
-		background: var(--paper);
+		gap: 3px;
+		min-width: 10rem;
+		padding: 3px;
+		border: 1px solid var(--border-subtle);
+		border-radius: var(--r-2);
+		background: var(--surface-sunken);
 	}
 	.languages button {
-		min-height: 3.25rem;
+		min-height: 2.5rem;
 		border: 0;
-		border-radius: var(--radius-small);
+		border-radius: 4px;
 		background: transparent;
-		color: var(--ink-muted);
+		color: var(--text-secondary);
 		font: inherit;
-		font-weight: 700;
-		font-size: 1.15rem;
+		font-family: var(--font-mono);
+		font-weight: 500;
 		cursor: pointer;
 	}
+	.languages button:hover {
+		color: var(--text-primary);
+	}
 	.languages button.selected {
-		background: var(--sheet);
-		color: var(--ink);
-		box-shadow: var(--shadow);
+		background: var(--surface-raised);
+		color: var(--text-primary);
+		box-shadow: 0 0 0 1px var(--border-strong);
 	}
 	.status {
 		min-height: 1.5rem;
-		margin: 1rem 0 0;
-		color: var(--right);
+		margin: var(--s-3) 0 0;
+		color: var(--status-correct);
+		font-size: var(--fs-label);
 	}
 	@media (max-width: 760px) {
 		.settings {
-			padding: 2rem 1rem;
-		}
-		h1 {
-			font-size: 2.25rem;
+			padding: var(--s-5) var(--s-4);
 		}
 		.card {
-			padding: 0.5rem 1.25rem;
+			padding: var(--s-1) var(--s-4);
+		}
+		.row {
+			flex-wrap: wrap;
+			gap: var(--s-3);
 		}
 	}
 </style>
