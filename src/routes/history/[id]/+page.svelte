@@ -6,6 +6,7 @@
 	import AppHeader from '#lib/presentation/components/app-header.svelte';
 	import CorrectedCopy from '#lib/presentation/components/corrected-copy.svelte';
 	import TrialResult from '#lib/presentation/components/trial-result.svelte';
+	import { correctionOf } from '#lib/domain/trial/correction.ts';
 	import { viewOf } from '#lib/presentation/discipline-views.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
@@ -43,6 +44,10 @@
 			<a class="button button-secondary" href={resolve('/history')}>{m.history()}</a>
 		</div>
 	{:else if detail && detail.score !== null}
+		{@const discipline = app.catalog.get(detail.discipline)}
+		{@const correction = correctionOf(detail.results, (answer, expected) =>
+			discipline.matches(answer, expected)
+		)}
 		<TrialResult
 			score={detail.score}
 			itemCount={detail.itemCount}
@@ -50,8 +55,14 @@
 			recallMs={detail.recallMs ?? 0}
 			mode={detail.mode}
 			discipline={detail.discipline}
+			{correction}
 		/>
-		<CorrectedCopy results={detail.results} pattern={[...pattern]} discipline={detail.discipline} />
+		<CorrectedCopy
+			results={detail.results}
+			statuses={correction.statuses}
+			pattern={[...pattern]}
+			discipline={detail.discipline}
+		/>
 	{:else if detail}
 		<!-- Kept out of the statistics: never scored, so there is no corrected copy (RG23). -->
 		<div class="missing">
