@@ -632,7 +632,7 @@ test('US04 CA3, CA5 — the result counts the right words, foret ≈ forêt stay
 	await expect(legend).not.toContainText('Note de la ligne');
 });
 
-test('US04 — Rejouer starts Words again, and its result is in the colour of Words', async ({
+test('US04 — Rejouer starts Words again, in the action colour (events have no colour)', async ({
 	page
 }) => {
 	await finishWithEveryCase(page);
@@ -641,7 +641,7 @@ test('US04 — Rejouer starts Words again, and its result is in the colour of Wo
 		.or(page.getByRole('button', { name: /Rejouer/ }))
 		.first()
 		.evaluate((element) => getComputedStyle(element).backgroundColor);
-	expect(color).toBe('rgb(168, 90, 20)');
+	expect(color).toBe('rgb(36, 70, 211)');
 	await page
 		.getByRole('link', { name: /Rejouer/ })
 		.or(page.getByRole('button', { name: /Rejouer/ }))
