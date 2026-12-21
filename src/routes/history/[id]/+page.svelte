@@ -6,7 +6,6 @@
 	import AppHeader from '#lib/presentation/components/app-header.svelte';
 	import CorrectedCopy from '#lib/presentation/components/corrected-copy.svelte';
 	import TrialResult from '#lib/presentation/components/trial-result.svelte';
-	import { lookOf } from '#lib/presentation/disciplines.ts';
 	import { viewOf } from '#lib/presentation/discipline-views.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
@@ -35,7 +34,7 @@
 	</title>
 </svelte:head>
 
-<AppHeader band={detail ? lookOf(detail.discipline).edge : undefined} />
+<AppHeader />
 
 <main class="result">
 	{#if detail === null}
