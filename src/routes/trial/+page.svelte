@@ -166,6 +166,20 @@
 
 	function onkeydown(event: KeyboardEvent) {
 		if (event.repeat && event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+		// Escape abandons, as the ✕ of the bar (prototype); not while a word is being written.
+		if (event.key === 'Escape') {
+			const writing = (event.target as HTMLElement | null)?.dataset?.textCell !== undefined;
+			const running =
+				trial?.phase === 'paused-before-memorization' ||
+				trial?.phase === 'memorizing' ||
+				trial?.phase === 'paused-before-recall' ||
+				trial?.phase === 'recalling';
+			if (running && !writing) {
+				event.preventDefault();
+				abandon();
+			}
+			return;
+		}
 		if (trial?.phase === 'paused-before-memorization' || trial?.phase === 'paused-before-recall') {
 			if (event.key === 'Enter') {
 				event.preventDefault();
@@ -305,6 +319,12 @@
 				</span>
 				<span class="clock" data-testid="recall-countdown">{formatCountdown(recallRemaining)}</span>
 				<span class="limit">{m.trial_left()}</span>
+			{:else if trial.phase === 'paused-before-memorization'}
+				<span class="clock">{formatClock(0, getLocale())}</span>
+				<span class="limit">/ {formatCountdown(trial.format.memorizationMs)}</span>
+			{:else if trial.phase === 'paused-before-recall'}
+				<span class="clock">{formatCountdown(trial.format.recallMs)}</span>
+				<span class="limit">{m.trial_left()}</span>
 			{/if}
 		{/snippet}
 	</TrialHeader>
@@ -313,6 +333,8 @@
 		class="trial"
 		class:text-recall={typesText && trial.phase === 'recalling'}
 		class:with-pinned={trial.phase === 'memorizing' || (trial.phase === 'recalling' && !typesText)}
+		class:digits-recall={typesDigits && trial.phase === 'recalling'}
+		class:memorizing={trial.phase === 'memorizing'}
 		class:docked
 	>
 		{#if trial.phase === 'memorizing'}
@@ -365,26 +387,31 @@
 					→
 				</button>
 			</div>
-			<div class="actions pinned">
-				<button
-					class="button finished"
-					class:button-primary={phone}
-					class:button-secondary={!phone}
-					type="button"
-					onclick={() => session.finishMemorization()}
-				>
-					{m.finished()}
-					{#if !phone}<kbd aria-hidden="true">{m.keys_enter()}</kbd>{/if}
-				</button>
+			<!-- The bottom row (prototype): the keys in the middle, Terminer on the right. -->
+			<div class="bottom">
+				<p class="keys">
+					<kbd>→</kbd>
+					{m.keys_next_group()} <kbd>←</kbd>
+					{m.keys_previous()} <kbd>{m.keys_space()}</kbd>
+					{m.keys_to_start()}
+					<kbd>{m.keys_enter()}</kbd>
+					{m.keys_finish()}
+					<kbd>{m.keys_escape()}</kbd>
+					{m.keys_abandon()}
+				</p>
+				<div class="actions pinned">
+					<button
+						class="button finished"
+						class:button-primary={phone}
+						class:button-secondary={!phone}
+						type="button"
+						onclick={() => session.finishMemorization()}
+					>
+						{m.finished()}
+						{#if !phone}<kbd aria-hidden="true">{m.keys_enter()}</kbd>{/if}
+					</button>
+				</div>
 			</div>
-			<p class="keys">
-				<kbd>→</kbd>
-				{m.keys_next_group()} <kbd>←</kbd>
-				{m.keys_previous()} <kbd>{m.keys_space()}</kbd>
-				{m.keys_to_start()}
-				<kbd>{m.keys_enter()}</kbd>
-				{m.keys_finish()}
-			</p>
 		{:else if trial.phase === 'recalling'}
 			{#if placesItems}
 				<PlacementRecall
@@ -408,6 +435,7 @@
 				<section
 					class="sheet"
 					class:text={typesText}
+					class:digits={typesDigits}
 					bind:this={recallSheet}
 					style:--visible={visibleHeight === undefined ? undefined : `${visibleHeight}px`}
 					style:--sheet-top="{sheetTop}px"
@@ -472,6 +500,14 @@
 								</button>
 							</div>
 						{/if}
+						{#if typesDigits && !docked}
+							<p class="bar-keys">
+								<kbd>0</kbd>–<kbd>9</kbd>
+								{m.keys_type()} <kbd>⌫</kbd>
+								{m.keys_erase()} <kbd>{m.keys_escape()}</kbd>
+								{m.keys_abandon()}
+							</p>
+						{/if}
 						<div class="ends">
 							<button
 								class="button button-primary finished"
@@ -484,11 +520,9 @@
 					</div>
 				</section>
 			{/if}
-			<p class="keys">
+			<p class="keys" class:hidden-keys={typesDigits}>
 				{#if typesDigits}
-					<kbd>0</kbd>–<kbd>9</kbd>
-					{m.keys_type()} <kbd>⌫</kbd>
-					{m.keys_erase()} <kbd>+</kbd>
+					<kbd>+</kbd>
 					{m.keys_insert()} <kbd>−</kbd>
 					{m.keys_remove()}
 					{m.keys_change_cell()}
@@ -552,10 +586,22 @@
 		font-size: var(--fs-label);
 		text-align: center;
 	}
+	/* Memorization: the keys in the middle, Terminer on the right, at the bottom (prototype). */
+	.bottom {
+		display: grid;
+		grid-template-columns: 1fr auto 1fr;
+		align-items: center;
+		gap: var(--s-4);
+		margin-top: var(--s-8);
+	}
+	.bottom .keys {
+		grid-column: 2;
+		margin: 0;
+	}
 	.actions {
 		display: flex;
+		grid-column: 3;
 		justify-content: flex-end;
-		margin-top: var(--s-8);
 	}
 	.finished {
 		min-width: 14rem;
@@ -631,8 +677,13 @@
 			width: 100%;
 			min-width: 0;
 		}
-		.keys {
+		.keys,
+		.bar-keys {
 			display: none;
+		}
+		.bottom {
+			display: block;
+			margin-top: var(--s-4);
 		}
 	}
 	@media (max-width: 760px) {
@@ -753,6 +804,81 @@
 			flex: 1 1 0;
 		}
 		.long {
+			display: none;
+		}
+	}
+	/* Memorization on a computer (prototype): the strip in the middle of the screen, the keys and
+	   Terminer at its foot. */
+	@media (min-width: 761px) {
+		.trial.memorizing {
+			display: flex;
+			flex-direction: column;
+			min-height: calc(100dvh - 3.5rem - 1px);
+			padding-bottom: var(--s-5);
+		}
+		.trial.memorizing > :global(:first-child) {
+			margin-top: auto;
+		}
+		.trial.memorizing .bottom {
+			margin-top: auto;
+		}
+	}
+	/* Recall of Numbers on a computer (prototype): the grid alone across the page, the tools in a
+	   bar fixed at the bottom of the screen. */
+	@media (min-width: 761px) {
+		.trial.digits-recall {
+			padding-bottom: 7rem;
+		}
+		.sheet.digits {
+			padding: 0;
+			background: none;
+			box-shadow: none;
+		}
+		/* Kept for screen readers; the bar of the tunnel already says "Case n sur 80". */
+		.sheet.digits .sheet-head {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			margin: 0;
+		}
+		.sheet.digits .sheet-actions {
+			position: fixed;
+			right: 0;
+			bottom: 0;
+			left: 0;
+			z-index: 5;
+			flex-wrap: nowrap;
+			margin: 0;
+			padding: var(--s-3) var(--s-6);
+			border-top: 1px solid var(--border-subtle);
+			background: var(--surface-canvas);
+		}
+		.sheet.digits .edits .button {
+			min-height: 2.5rem;
+			padding: 0 var(--s-3);
+			font-size: var(--fs-label);
+		}
+		.sheet.digits .long {
+			display: none;
+		}
+		.bar-keys {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: var(--s-1) var(--s-2);
+			margin: 0;
+			color: var(--text-muted);
+			font-size: var(--fs-caption);
+		}
+		.keys.hidden-keys {
+			margin-top: var(--s-4);
+			justify-content: flex-start;
+		}
+	}
+	@media (max-width: 760px) {
+		.bar-keys {
 			display: none;
 		}
 	}
