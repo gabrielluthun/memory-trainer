@@ -114,3 +114,19 @@ test('each trial names its discipline with its glyph, without a colour (Chronogr
 		await expect(row).toHaveCSS('border-left-width', '0px');
 	}
 });
+
+test('the discipline filter offers Words, and a trial opened from the history leads back to it', async ({
+	page
+}) => {
+	await playTrial(page, 1);
+	await page.goto('/history');
+
+	await page.getByLabel('Discipline').selectOption({ label: 'Words' });
+	await expect(page.getByText('Aucun essai pour ces filtres.')).toBeVisible();
+	await page.getByLabel('Discipline').selectOption({ label: 'Numbers' });
+	await trials(page).first().click();
+	await expect(page.getByRole('heading', { name: /^1\s*sur 80/ })).toBeVisible();
+
+	await page.getByRole('main').getByRole('link', { name: 'Historique' }).first().click();
+	await expect(page.getByRole('heading', { name: 'Historique', level: 1 })).toBeVisible();
+});
