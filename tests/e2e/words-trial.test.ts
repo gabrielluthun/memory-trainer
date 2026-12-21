@@ -54,10 +54,24 @@ test('US04 CA4 — the 50 words show in columns of 15, the current word is frame
 	expect(first).not.toBe('');
 	await expect(page.getByText(`Groupe 1 : ${first}`)).toBeAttached();
 
+	// The large box above the columns shows the current word, big.
+	const box = page.locator('.big-box');
+	await expect(box).toBeVisible();
+	await expect(box.locator('.big-word')).toHaveText([first]);
+	const bigSize = await box
+		.locator('.big-word')
+		.evaluate((element) => parseFloat(getComputedStyle(element).fontSize));
+	const listSize = await current
+		.locator('.word')
+		.evaluate((element) => parseFloat(getComputedStyle(element).fontSize));
+	expect(bigSize).toBeGreaterThanOrEqual(listSize * 3);
+
 	await page.keyboard.press('ArrowRight');
 	await expect(page.getByText('Groupe 2 sur 50')).toBeVisible();
 	await expect(current.locator('.number')).toHaveText('2');
 	await expect(current).toHaveCount(1);
+	const second = (await current.locator('.word').innerText()).trim();
+	await expect(box.locator('.big-word')).toHaveText([second]);
 
 	await page.keyboard.press('ArrowLeft');
 	await expect(current.locator('.number')).toHaveText('1');
@@ -94,88 +108,38 @@ test('US04 CA4 — with the pattern "2", the frame holds two words, also across 
 	await page.keyboard.press('ArrowRight');
 	await expect(page.getByText('Groupe 2 sur 25')).toBeVisible();
 	await expect(current.locator('.number')).toHaveText(['3', '4']);
+	const pair = await current.locator('.word').allInnerTexts();
+	await expect(page.locator('.big-box .big-word')).toHaveText(pair.map((word) => word.trim()));
 
+	// The box keeps the same height from one group to the next (no jump of the page).
+	const height = async () => (await page.locator('.big-box').boundingBox())?.height;
+	const before = await height();
 	// Group 8 holds the words 15 and 16: one at the foot of a column, one at the top of the next.
 	for (let press = 0; press < 6; press++) await page.keyboard.press('ArrowRight');
 	await expect(page.getByText('Groupe 8 sur 25')).toBeVisible();
 	await expect(current.locator('.number')).toHaveText(['15', '16']);
+	expect(await height()).toBe(before);
 	for (const number of ['15', '16']) {
 		await expect(word(number)).toHaveClass(/\bfirst\b/);
 		await expect(word(number)).toHaveClass(/\blast\b/);
 	}
 });
 
-test('mobile — two columns at a time, the view follows the current word', async ({
-	page,
-	isMobile
-}) => {
-	test.skip(!isMobile, 'Only the phone layout shows two columns at a time.');
+test('mobile — only the large box shows, without the columns', async ({ page, isMobile }) => {
+	test.skip(!isMobile, 'Only the phone layout hides the columns.');
 	await launch(page);
 
-	const columns = page.locator('.word-columns .column');
-	await expect(columns.nth(0)).toBeVisible();
-	await expect(columns.nth(1)).toBeVisible();
-	await expect(columns.nth(2)).toBeHidden();
-	await expect(columns.nth(3)).toBeHidden();
-	await expect(page.getByText('Colonnes 1 et 2 sur 4')).toBeVisible();
+	const box = page.locator('.big-box');
+	await expect(box).toBeVisible();
+	await expect(box.locator('.big-word')).toHaveCount(1);
+	const words = page.locator('.word-columns');
+	await expect(words).toBeHidden();
+	await expect(page.getByText(/Colonnes? \d/)).toHaveCount(0);
 
-	// The 30th word is the last of the second column: the view stays.
-	for (let press = 0; press < 29; press++) await page.keyboard.press('ArrowRight');
-	await expect(columns.nth(1)).toBeVisible();
-	await expect(columns.nth(2)).toBeHidden();
-
-	// The 31st opens the third column: the view moves to columns 3 and 4.
+	const first = await box.locator('.big-word').innerText();
 	await page.keyboard.press('ArrowRight');
-	await expect(page.getByText('Groupe 31 sur 50')).toBeVisible();
-	await expect(columns.nth(0)).toBeHidden();
-	await expect(columns.nth(2)).toBeVisible();
-	await expect(columns.nth(3)).toBeVisible();
-	await expect(page.getByText('Colonnes 3 et 4 sur 4')).toBeVisible();
-
-	// ← brings the view back.
-	await page.keyboard.press('ArrowLeft');
-	await expect(columns.nth(0)).toBeVisible();
-	await expect(columns.nth(2)).toBeHidden();
-});
-
-test('mobile — a group across two views shows its columns, then the view comes back', async ({
-	page,
-	isMobile
-}) => {
-	test.skip(!isMobile, 'Only the phone layout shows two columns at a time.');
-	await setPattern(page, '4');
-	await expect(page.getByText('Groupe 1 sur 13')).toBeVisible();
-
-	const columns = page.locator('.word-columns .column');
-	const shown = async (...visible: number[]) => {
-		for (let index = 0; index < 4; index++) {
-			if (visible.includes(index)) await expect(columns.nth(index)).toBeVisible();
-			else await expect(columns.nth(index)).toBeHidden();
-		}
-	};
-	await shown(0, 1);
-
-	// Group 8 is the words 29 to 32: columns 2 and 3, so that all four words are on screen.
-	for (let press = 0; press < 7; press++) await page.keyboard.press('ArrowRight');
-	await expect(page.getByText('Groupe 8 sur 13')).toBeVisible();
-	await shown(1, 2);
-	await expect(page.getByText('Colonnes 2 et 3 sur 4')).toBeVisible();
-	const current = page.locator('.word-columns li.current');
-	await expect(current.locator('.number')).toHaveText(['29', '30', '31', '32']);
-	for (const number of ['29', '30', '31', '32'])
-		await expect(current.filter({ hasText: number }).first()).toBeVisible();
-
-	// Group 9 (33 to 36) is in column 3: back to the pair 3 and 4.
-	await page.keyboard.press('ArrowRight');
-	await expect(page.getByText('Groupe 9 sur 13')).toBeVisible();
-	await shown(2, 3);
-	await expect(page.getByText('Colonnes 3 et 4 sur 4')).toBeVisible();
-
-	// Backwards: 2-3, then 1-2.
-	await page.keyboard.press('ArrowLeft');
-	await shown(1, 2);
-	await page.keyboard.press('ArrowLeft');
-	await expect(page.getByText('Groupe 7 sur 13')).toBeVisible();
-	await shown(0, 1);
-	await expect(page.getByText('Colonnes 1 et 2 sur 4')).toBeVisible();
+	await expect(page.getByText('Groupe 2 sur 50')).toBeVisible();
+	expect(await box.locator('.big-word').innerText()).not.toBe('');
+	await page.getByRole('button', { name: 'Groupe précédent' }).click();
+	await expect(box.locator('.big-word')).toHaveText([first]);
 });
