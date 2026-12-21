@@ -75,18 +75,17 @@
 
 <style>
 	.sheet {
-		padding: 2.5rem 2.75rem;
-		background: var(--sheet);
-		border: 1px solid var(--line);
-		border-radius: 1.25rem;
-		box-shadow: var(--shadow);
+		padding: var(--s-5) var(--s-6);
+		border-radius: var(--r-3);
+		background: var(--surface-elevated);
+		box-shadow: var(--elev-1);
 	}
 	.word-columns {
 		display: grid;
 		grid-template-columns: repeat(4, 1fr);
 		gap: 0 1.5rem;
-		font-weight: 700;
-		color: var(--ink);
+		font-weight: 550;
+		color: var(--text-primary);
 	}
 	.column {
 		min-width: 0;
@@ -111,7 +110,7 @@
 		margin: 0.1rem 0;
 		padding: 0.25em 0.9em 0.25em 0.5em;
 		border: 2px solid transparent;
-		border-radius: 0.6rem;
+		border-radius: var(--r-1);
 		line-height: 1.3;
 	}
 	.word {
@@ -120,28 +119,28 @@
 	.number {
 		flex: 0 0 2.2ch;
 		text-align: right;
-		font-family: var(--font-digits);
-		font-size: 0.8em;
+		font-family: var(--font-mono);
+		font-size: 0.75em;
 		font-weight: 400;
-		color: var(--ink-faint);
+		color: var(--text-muted);
 	}
+	/* The current group is framed in ink, like the frame of the strip (Numbers, Cards). */
 	li.current {
-		background: var(--pen-wash);
-		border-left-color: var(--pen);
-		border-right-color: var(--pen);
+		border-left-color: var(--text-primary);
+		border-right-color: var(--text-primary);
 	}
 	li.current .number {
-		color: var(--pen);
+		color: var(--text-primary);
 	}
 	li.first {
-		border-top-color: var(--pen);
-		border-top-left-radius: 0.6rem;
-		border-top-right-radius: 0.6rem;
+		border-top-color: var(--text-primary);
+		border-top-left-radius: var(--r-1);
+		border-top-right-radius: var(--r-1);
 	}
 	li.last {
-		border-bottom-color: var(--pen);
-		border-bottom-left-radius: 0.6rem;
-		border-bottom-right-radius: 0.6rem;
+		border-bottom-color: var(--text-primary);
+		border-bottom-left-radius: var(--r-1);
+		border-bottom-right-radius: var(--r-1);
 	}
 	li.current:not(.first) {
 		border-top-left-radius: 0;
@@ -164,17 +163,19 @@
 		height: calc(var(--lines) * 1.25 * var(--cap) + 3rem);
 		margin-bottom: 1.5rem;
 		padding: 1.5rem 2rem;
-		background: var(--sheet);
-		border: 1.5px solid var(--ink);
+		background: var(--surface-elevated);
+		border: 2px solid var(--text-primary);
 		border-radius: 0;
-		color: var(--ink);
+		color: var(--text-primary);
 		/* The size of the letters follows the width of the box (container query units). */
 		container-type: inline-size;
 	}
 	.big-text {
 		/* A bold letter is at most about 0.68 em wide: the longest word never goes over the box. */
 		font-size: min(var(--cap), calc(100cqi / (var(--longest) * 0.68)));
-		font-weight: 700;
+		font-weight: 600;
+		font-stretch: 90%;
+		letter-spacing: -0.01em;
 		line-height: 1.25;
 		text-align: center;
 	}
