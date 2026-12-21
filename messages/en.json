@@ -116,8 +116,6 @@
 	"trial_previous_group": "Previous group",
 	"trial_next_group": "Next group",
 	"trial_group_announcement": "Group {number}: {digits}",
-	"words_column_shown": "Column {column} of {count}",
-	"words_columns_shown": "Columns {first} and {last} of {count}",
 	"keys_next_group": "next group",
 	"keys_previous": "previous",
 	"keys_space": "Space",
