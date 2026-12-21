@@ -182,11 +182,30 @@
 		}
 	}
 	@media (max-width: 760px) {
+		/* The list scrolls in its own frame: the page gives this block the visible height. */
+		.text-recall {
+			display: flex;
+			flex-direction: column;
+			flex: 1 1 0;
+			min-height: 0;
+		}
+		.columns {
+			overflow-y: auto;
+			flex: 1 1 0;
+			min-height: 0;
+			overscroll-behavior: contain;
+			padding: 0.25rem;
+		}
+		.column-nav .button {
+			min-height: 2.5rem;
+			padding: 0 1rem;
+		}
 		.column-nav {
+			flex: none;
 			display: flex;
 			align-items: center;
 			justify-content: space-between;
-			margin-bottom: 1rem;
+			margin-bottom: 0.5rem;
 		}
 		.columns {
 			display: block;
