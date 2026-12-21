@@ -97,13 +97,13 @@
 					{#each trials as trial (trial.id)}
 						{@const date = formatTrialDate(trial.startedAt, now, getLocale())}
 						<li>
-							<a
-								class="trial"
-								href={resolve('/history/[id]', { id: trial.id })}
-								style:--color={lookOf(trial.discipline).color}
-							>
+							<a class="trial" href={resolve('/history/[id]', { id: trial.id })}>
 								<span class="date"><strong>{date.day}</strong> {date.time}</span>
-								<span class="discipline">{lookOf(trial.discipline).label}</span>
+								<span class="discipline">
+									<i aria-hidden="true">{lookOf(trial.discipline).glyph}</i>{lookOf(
+										trial.discipline
+									).label}
+								</span>
 								<span class="mode">
 									<span class="badge" class:custom={trial.mode === 'custom'}>
 										{trial.mode === 'custom'
@@ -215,9 +215,8 @@
 	.trials li:last-child {
 		border-bottom: none;
 	}
-	/* The edge and the pill take the colour of the discipline; its name is always written. */
+	/* Events have no colour: a glyph and the name tell them apart. */
 	.trial {
-		border-left: 0.35rem solid var(--color);
 		color: var(--ink);
 		text-decoration: none;
 	}
@@ -232,13 +231,21 @@
 		color: var(--ink);
 	}
 	.discipline {
+		display: inline-flex;
 		justify-self: start;
-		padding: 0.2rem 0.75rem;
-		border-radius: 1rem;
-		background: var(--color);
-		color: #ffffff;
-		font-size: 0.95rem;
-		font-weight: 700;
+		align-items: center;
+		gap: var(--s-2);
+		font-weight: 600;
+	}
+	.discipline i {
+		display: grid;
+		place-items: center;
+		width: 1.75rem;
+		height: 1.75rem;
+		border-radius: var(--r-1);
+		background: var(--surface-sunken);
+		color: var(--text-secondary);
+		font: normal 600 0.7rem var(--font-mono);
 	}
 	.badge.custom {
 		border-color: transparent;
