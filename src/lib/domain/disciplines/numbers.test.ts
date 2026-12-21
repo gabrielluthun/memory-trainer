@@ -119,3 +119,12 @@ describe('NumbersDiscipline — focused training on tens', () => {
 		expect(new NumbersDiscipline().focus).toBeNull();
 	});
 });
+
+describe('NumbersDiscipline — matches', () => {
+	it('matches an answer only with the same digit (the shifts of the corrected copy)', () => {
+		const numbers = new NumbersDiscipline();
+
+		expect(numbers.matches(4, 4)).toBe(true);
+		expect(numbers.matches(4, 5)).toBe(false);
+	});
+});
