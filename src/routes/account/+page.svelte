@@ -66,7 +66,7 @@
 					{m.settings_sign_out()}
 				</button>
 			{:else if connection.status === 'signed-out'}
-				<button class="button" type="button" onclick={() => connection.ask()}>
+				<button class="button button-primary" type="button" onclick={() => connection.ask()}>
 					{m.sign_in_title()}
 				</button>
 			{/if}
@@ -81,7 +81,7 @@
 				<p class="hint">{lastSync}</p>
 			</div>
 			<button
-				class="button"
+				class="button button-secondary"
 				type="button"
 				disabled={connection.status !== 'signed-in' || !online || app.sync.state === 'running'}
 				onclick={() => app.sync.sync()}
@@ -94,50 +94,54 @@
 
 <style>
 	.account {
-		max-width: 60rem;
-		padding: 3rem 2.5rem;
+		max-width: 52rem;
+		padding: var(--s-7) var(--s-6);
 	}
 	h1 {
-		font-size: 3rem;
-		margin-bottom: 2rem;
+		margin-bottom: var(--s-5);
+		font-size: var(--fs-display-m);
 	}
 	.card {
-		padding: 0.5rem 2rem;
-		background: var(--sheet);
-		border: 1px solid var(--line);
-		border-radius: 1.25rem;
+		padding: var(--s-1) var(--s-5);
+		border-radius: var(--r-3);
+		background: var(--surface-elevated);
+		box-shadow: var(--elev-1);
 	}
 	.card + .card {
-		margin-top: 1.5rem;
+		margin-top: var(--s-4);
 	}
 	.row {
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
-		gap: 2rem;
-		padding: 1.5rem 0;
+		gap: var(--s-5);
+		padding: var(--s-4) 0;
 	}
 	.title {
 		margin: 0;
-		font-size: 1.2rem;
+		font-size: var(--fs-body);
+		font-weight: 600;
 	}
 	.state {
-		margin: 0.25rem 0 0;
-		font-weight: 700;
+		margin: 2px 0 0;
+		font-size: var(--fs-label);
+		font-weight: 600;
 	}
 	.hint {
-		margin: 0.25rem 0 0;
-		color: var(--ink-muted);
+		margin: 2px 0 0;
+		color: var(--text-secondary);
+		font-size: var(--fs-label);
 	}
 	@media (max-width: 760px) {
 		.account {
-			padding: 2rem 1rem;
-		}
-		h1 {
-			font-size: 2.25rem;
+			padding: var(--s-5) var(--s-4);
 		}
 		.card {
-			padding: 0.5rem 1.25rem;
+			padding: var(--s-1) var(--s-4);
+		}
+		.row {
+			flex-wrap: wrap;
+			gap: var(--s-3);
 		}
 	}
 </style>
