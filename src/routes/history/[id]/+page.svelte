@@ -7,6 +7,8 @@
 	import CorrectedCopy from '#lib/presentation/components/corrected-copy.svelte';
 	import TrialResult from '#lib/presentation/components/trial-result.svelte';
 	import { correctionOf } from '#lib/domain/trial/correction.ts';
+	import { lookOf } from '#lib/presentation/disciplines.ts';
+	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { viewOf } from '#lib/presentation/discipline-views.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
@@ -24,6 +26,14 @@
 		void app.history.get(id).then((found) => (detail = found));
 	});
 
+	const playedOn = $derived(
+		new Intl.DateTimeFormat(getLocale() === 'fr' ? 'fr-FR' : 'en-GB', {
+			day: 'numeric',
+			month: 'short',
+			hour: '2-digit',
+			minute: '2-digit'
+		})
+	);
 	const pattern = $derived(
 		detail ? app.settings.current.groupPatternFor(detail.discipline) : ([2] as const)
 	);
@@ -38,7 +48,15 @@
 <AppHeader />
 
 <main class="result">
-	<a class="back" href={resolve('/history')}><span aria-hidden="true">‹</span> {m.history()}</a>
+	<a class="back" href={resolve('/history')}><span aria-hidden="true">←</span> {m.history()}</a>
+	{#if detail}
+		<p class="played">
+			{m.detail_played_on({
+				discipline: lookOf(detail.discipline).label,
+				date: playedOn.format(detail.startedAt)
+			})}
+		</p>
+	{/if}
 	{#if detail === null}
 		<div class="missing">
 			<p>{m.detail_missing()}</p>
@@ -82,12 +100,15 @@
 		padding: var(--s-6) var(--s-6) var(--s-7);
 	}
 	.back {
-		color: var(--text-secondary);
+		color: var(--accent);
 		font-size: var(--fs-label);
+		font-weight: 600;
 		text-decoration: none;
 	}
-	.back:hover {
-		color: var(--text-primary);
+	.played {
+		margin: var(--s-4) 0 0;
+		color: var(--text-secondary);
+		font-size: var(--fs-label);
 	}
 	.missing {
 		display: flex;
