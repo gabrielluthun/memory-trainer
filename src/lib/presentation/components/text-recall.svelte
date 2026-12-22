@@ -148,9 +148,9 @@
 	.number {
 		flex: 0 0 2.2ch;
 		text-align: right;
-		font-family: var(--font-digits);
-		font-size: 0.8rem;
-		color: var(--ink-faint);
+		font-family: var(--font-mono);
+		font-size: 0.75rem;
+		color: var(--text-muted);
 	}
 	input {
 		flex: 1 1 0;
@@ -158,23 +158,22 @@
 		box-sizing: border-box;
 		height: 3rem;
 		padding: 0 1rem;
-		border: 1.5px solid var(--line);
-		border-radius: 0.6rem;
-		background: var(--sheet);
-		color: var(--pen);
+		border: 1px solid var(--border-strong);
+		border-radius: var(--r-1);
+		background: var(--surface-raised);
+		color: var(--text-primary);
 		font: inherit;
-		font-size: 1.25rem;
-		font-weight: 600;
+		font-size: 1.2rem;
+		font-weight: 550;
 	}
 	input:focus {
 		outline: none;
-		border: 3px solid var(--pen);
-		padding: 0 calc(1rem - 1.5px);
-		background: var(--pen-wash);
-		box-shadow: 0 0 0 4px color-mix(in srgb, var(--pen) 18%, transparent);
+		border: 2px solid var(--accent);
+		padding: 0 calc(1rem - 1px);
+		background: var(--accent-wash);
 	}
 	.line.selected .number {
-		color: var(--pen);
+		color: var(--text-primary);
 	}
 	.column-nav {
 		display: none;

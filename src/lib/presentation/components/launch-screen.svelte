@@ -18,6 +18,7 @@
 		stepUp
 	} from '#lib/presentation/custom-duration.ts';
 	import { viewOf } from '#lib/presentation/discipline-views.ts';
+	import { lookOf } from '#lib/presentation/disciplines.ts';
 	import { formatCountdown } from '#lib/presentation/format.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
@@ -121,28 +122,13 @@
 	);
 
 	// Derived: the texts are messages, so the plan follows the language too (ADR 0029).
-	const pauseHint = (ms: number) => (ms === 0 ? m.launch_no_pause() : texts.hiddenInPlan());
+	// Déroulé (prototype): each step and its time; a pause of 0 s shows as a dash.
+	const pauseValue = (ms: number) => (ms === 0 ? '—' : formatCountdown(ms));
 	const steps = $derived([
-		{
-			name: m.step_pause(),
-			hint: pauseHint(pauses.beforeMemorizationMs),
-			value: `${pauses.beforeMemorizationMs / 1_000} s`
-		},
-		{
-			name: m.step_memorization(),
-			hint: m.launch_stop_anytime(),
-			value: formatCountdown(format.memorizationMs)
-		},
-		{
-			name: m.step_pause(),
-			hint: pauseHint(pauses.beforeRecallMs),
-			value: `${pauses.beforeRecallMs / 1_000} s`
-		},
-		{
-			name: m.step_recall(),
-			hint: texts.recallInOrder(),
-			value: formatCountdown(format.recallMs)
-		}
+		{ name: m.step_pause(), value: pauseValue(pauses.beforeMemorizationMs) },
+		{ name: m.step_memorization(), value: formatCountdown(format.memorizationMs) },
+		{ name: m.step_pause(), value: pauseValue(pauses.beforeRecallMs) },
+		{ name: m.step_recall(), value: formatCountdown(format.recallMs) }
 	]);
 
 	async function start() {
@@ -200,17 +186,23 @@
 <AppHeader />
 
 <main class="launch">
-	<a class="back" href={resolve('/')}><span aria-hidden="true">‹</span> {m.home()}</a>
-	<h1>{m.launch_title({ discipline: disciplineName })}</h1>
-	<button
-		bind:this={settingsButton}
-		class="button button-secondary settings-button"
-		type="button"
-		aria-label={m.discipline_settings_title({ discipline: disciplineName })}
-		onclick={openSettings}
-	>
-		{m.launch_settings()}
-	</button>
+	<a class="back" href={resolve('/disciplines')}>
+		<span aria-hidden="true">←</span>
+		{m.disciplines()}
+	</a>
+	<div class="title">
+		<span class="glyph" aria-hidden="true">{lookOf(discipline).glyph}</span>
+		<h1>{m.launch_title({ discipline: disciplineName })}</h1>
+		<button
+			bind:this={settingsButton}
+			class="button button-secondary settings-button"
+			type="button"
+			aria-label={m.discipline_settings_title({ discipline: disciplineName })}
+			onclick={openSettings}
+		>
+			{m.launch_settings()}
+		</button>
+	</div>
 
 	<dialog
 		bind:this={settingsDialog}
@@ -240,7 +232,7 @@
 	{/if}
 
 	<div class="columns">
-		<section aria-labelledby="mode-title">
+		<section class="card setup" aria-labelledby="mode-title">
 			<h2 id="mode-title" class="label">{m.launch_mode()}</h2>
 			<div class="mode" role="radiogroup" aria-labelledby="mode-title">
 				{#each [['standard', m.mode_standard], ['custom', m.mode_custom]] as const as [value, label] (value)}
@@ -267,63 +259,66 @@
 				{/if}
 			</p>
 
-			<fieldset class="custom" disabled={mode !== 'custom'} aria-label={m.launch_custom_settings()}>
-				<div class="field">
-					<label for="item-count">
-						{texts.itemCountLabel()}
-					</label>
-					<input
-						id="item-count"
-						type="text"
-						inputmode="numeric"
-						autocomplete="off"
-						aria-invalid={mode === 'custom' && itemCount === null}
-						aria-describedby="item-count-error"
-						bind:value={itemCountText}
-						oninput={() => (changed = true)}
-					/>
-				</div>
-				{#if mode === 'custom' && itemCount === null}
-					<p class="error" id="item-count-error">
-						{texts.itemCountError(maxItems)}
-					</p>
-				{/if}
-				<div class="field">
-					<label for="duration">{m.launch_duration()}</label>
-					<div class="stepper">
-						<button
-							type="button"
-							class="step"
-							aria-label={m.launch_duration_down()}
-							onclick={() => stepDuration(stepDown)}
-						>
-							−
-						</button>
+			<!-- The custom fields show in custom mode only (prototype). -->
+			{#if mode === 'custom'}
+				<fieldset class="custom" aria-label={m.launch_custom_settings()}>
+					<div class="field">
+						<label for="item-count">
+							{texts.itemCountLabel()}
+						</label>
 						<input
-							id="duration"
+							id="item-count"
 							type="text"
+							inputmode="numeric"
 							autocomplete="off"
-							aria-invalid={mode === 'custom' && durationS === null}
-							aria-describedby="duration-error"
-							bind:value={durationText}
+							aria-invalid={mode === 'custom' && itemCount === null}
+							aria-describedby="item-count-error"
+							bind:value={itemCountText}
 							oninput={() => (changed = true)}
-							onblur={tidyDuration}
 						/>
-						<button
-							type="button"
-							class="step"
-							aria-label={m.launch_duration_up()}
-							onclick={() => stepDuration(stepUp)}
-						>
-							+
-						</button>
 					</div>
-				</div>
-				{#if mode === 'custom' && durationS === null}
-					<p class="error" id="duration-error">{m.launch_duration_error()}</p>
-				{/if}
-				<p class="note">{m.launch_custom_recall_note()}</p>
-			</fieldset>
+					{#if mode === 'custom' && itemCount === null}
+						<p class="error" id="item-count-error">
+							{texts.itemCountError(maxItems)}
+						</p>
+					{/if}
+					<div class="field">
+						<label for="duration">{m.launch_duration()}</label>
+						<div class="stepper">
+							<button
+								type="button"
+								class="step"
+								aria-label={m.launch_duration_down()}
+								onclick={() => stepDuration(stepDown)}
+							>
+								−
+							</button>
+							<input
+								id="duration"
+								type="text"
+								autocomplete="off"
+								aria-invalid={mode === 'custom' && durationS === null}
+								aria-describedby="duration-error"
+								bind:value={durationText}
+								oninput={() => (changed = true)}
+								onblur={tidyDuration}
+							/>
+							<button
+								type="button"
+								class="step"
+								aria-label={m.launch_duration_up()}
+								onclick={() => stepDuration(stepUp)}
+							>
+								+
+							</button>
+						</div>
+					</div>
+					{#if mode === 'custom' && durationS === null}
+						<p class="error" id="duration-error">{m.launch_duration_error()}</p>
+					{/if}
+					<p class="note">{m.launch_custom_recall_note()}</p>
+				</fieldset>
+			{/if}
 
 			<div class="pauses">
 				<PausePicker
@@ -340,204 +335,221 @@
 			</div>
 		</section>
 
-		<section class="plan" aria-labelledby="plan-title">
-			<div class="sheet">
-				<h2 id="plan-title">{m.launch_plan()}</h2>
-				<ol>
-					{#each steps as step, index (index)}
-						<li>
-							<div>
-								<strong>{step.name}</strong>
-								<span>{step.hint}</span>
-							</div>
-							<span class="value">{step.value}</span>
-						</li>
-					{/each}
-				</ol>
-			</div>
+		<section class="card plan" aria-labelledby="plan-title">
+			<h2 id="plan-title">{m.launch_plan()}</h2>
+			<ol>
+				{#each steps as step, index (index)}
+					<li>
+						<span>{step.name}</span>
+						<span class="value">{step.value}</span>
+					</li>
+				{/each}
+			</ol>
 			<button
 				class="button button-primary start"
 				type="button"
 				onclick={start}
 				disabled={starting || !canStart}
 			>
-				<span aria-hidden="true">▶</span>
 				{m.launch_start()}
+				<kbd class="enter" aria-hidden="true">{m.keys_enter()}</kbd>
 			</button>
 			{#if startError}
 				<p class="error centered" role="alert">{m.launch_start_error()}</p>
 			{/if}
-			<p class="hint centered">{m.launch_enter_to_start()}</p>
 		</section>
 	</div>
 </main>
 
 <style>
-	.focus-note {
-		margin: 0 0 1.5rem;
-		padding: 0.75rem 1rem;
-		border-left: 4px solid var(--disc, var(--pen));
-		border-radius: var(--radius-small);
-		background: var(--pen-wash);
-		font-weight: 600;
-	}
 	.launch {
-		max-width: 80rem;
-		padding: 2.5rem;
+		max-width: 75rem;
+		padding: var(--s-6);
+	}
+	.back {
+		color: var(--accent);
+		font-size: var(--fs-label);
+		font-weight: 600;
+		text-decoration: none;
+	}
+	.title {
+		display: flex;
+		align-items: center;
+		gap: var(--s-4);
+		margin: var(--s-5) 0;
+	}
+	.glyph {
+		display: grid;
+		flex: none;
+		place-items: center;
+		width: 3.25rem;
+		height: 3.25rem;
+		border-radius: var(--r-2);
+		background: var(--text-primary);
+		color: var(--surface-canvas);
+		font: 600 1.05rem var(--font-mono);
+	}
+	h1 {
+		margin: 0;
+		font-size: var(--fs-display-m);
 	}
 	.settings-button {
-		margin-bottom: 2rem;
+		flex: none;
+		min-height: 2.75rem;
+		margin-left: auto;
+		padding: 0 var(--s-4);
+		font-size: var(--fs-label);
+	}
+	.focus-note {
+		margin: 0 0 var(--s-4);
+		padding: var(--s-3) var(--s-4);
+		border-left: 3px solid var(--text-primary);
+		border-radius: 0 var(--r-2) var(--r-2) 0;
+		background: var(--accent-wash);
+		font-weight: 600;
 	}
 	dialog {
 		width: min(42rem, calc(100% - 2rem));
-		padding: 1.5rem 2rem;
-		border: 1px solid var(--line);
-		border-radius: var(--radius);
-		background: var(--sheet);
-		color: var(--ink);
+		padding: var(--s-5) var(--s-6);
+		border: 0;
+		border-radius: var(--r-3);
+		background: var(--surface-raised);
+		color: var(--text-primary);
+		box-shadow: var(--elev-3);
 	}
 	dialog::backdrop {
-		background: color-mix(in srgb, var(--ink) 45%, transparent);
-	}
-	.back {
-		color: var(--ink-muted);
-		text-decoration: none;
-		font-size: 1.1rem;
-	}
-	h1 {
-		margin: 2rem 0 1.5rem;
-		font-size: 3rem;
+		background: color-mix(in srgb, var(--gr-900) 45%, transparent);
 	}
 	.columns {
 		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: 5rem;
+		grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+		gap: var(--s-5);
 		align-items: start;
 	}
-	.label {
-		font-size: 1.1rem;
-		margin-bottom: 0.75rem;
-	}
-	.mode {
+	.card {
 		display: grid;
-		grid-template-columns: 1fr 1fr;
-		padding: 0.35rem;
-		border: 1px solid var(--line);
-		border-radius: var(--radius);
-		background: var(--paper);
+		gap: var(--s-3);
+		padding: var(--s-5);
+		border-radius: var(--r-3);
+		background: var(--surface-elevated);
+		box-shadow: var(--elev-1);
+	}
+	.label {
+		margin: 0;
+		color: var(--text-muted);
+		font-size: var(--fs-caption);
+		font-weight: 400;
+		font-family: var(--font-ui);
+	}
+	/* The same segmented control as the filters of the app. */
+	.mode {
+		display: flex;
+		gap: 3px;
+		padding: 3px;
+		border: 1px solid var(--border-subtle);
+		border-radius: var(--r-2);
+		background: var(--surface-sunken);
 	}
 	.mode button {
-		min-height: 3.25rem;
+		min-height: 2.5rem;
+		padding: 0 var(--s-3);
 		border: 0;
-		border-radius: var(--radius-small);
+		border-radius: 4px;
 		background: transparent;
-		color: var(--ink-muted);
-		font-weight: 700;
-		font-size: 1.15rem;
+		color: var(--text-secondary);
+		font: inherit;
+		font-size: var(--fs-label);
+		font-weight: 550;
 		cursor: pointer;
+	}
+	.mode button:hover {
+		color: var(--text-primary);
 	}
 	.mode button.selected {
-		background: var(--sheet);
-		color: var(--ink);
-		box-shadow: var(--shadow);
+		background: var(--surface-raised);
+		color: var(--text-primary);
+		box-shadow: 0 0 0 1px var(--border-strong);
 	}
 	.hint {
-		margin: 0.75rem 0 0;
-		color: var(--ink-muted);
-		font-size: 0.95rem;
+		margin: 0;
+		color: var(--text-secondary);
+		font-size: var(--fs-label);
 	}
+	/* Custom mode: the number of items and the time side by side, labels above (prototype). */
 	.custom {
 		display: grid;
-		/* A fieldset never shrinks below its content by default: it would widen the page on a phone. */
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		gap: var(--s-2) var(--s-4);
 		min-width: 0;
-		margin: 2rem 0 0;
-		padding: 0.5rem 2rem 1.25rem;
-		border: 1.5px dashed var(--line);
-		border-radius: var(--radius);
-		background: var(--paper);
-	}
-	.custom:disabled {
-		opacity: 0.6;
+		margin: 0;
+		padding: 0;
+		border: 0;
 	}
 	.field {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: space-between;
-		align-items: center;
-		gap: 1rem;
-		padding: 1.1rem 0;
-		border-bottom: 1px solid var(--line);
+		display: grid;
+		gap: var(--s-1);
+		align-content: start;
 	}
 	.field label {
-		color: var(--ink-muted);
-		font-size: 1.15rem;
+		color: var(--text-muted);
+		font-size: var(--fs-caption);
 	}
 	.field input {
-		width: 8rem;
-		min-height: 3.25rem;
-		padding: 0 1rem;
-		border: 1.5px solid var(--line);
-		border-radius: var(--radius-small);
-		background: var(--sheet);
-		color: var(--ink);
-		font-family: var(--font-digits);
-		font-size: 1.3rem;
-		text-align: right;
+		width: 100%;
+		min-height: 2.75rem;
+		padding: 0 var(--s-3);
+		border: 1px solid var(--border-strong);
+		border-radius: var(--r-2);
+		background: var(--surface-raised);
+		color: var(--text-primary);
+		font: 500 1.05rem var(--font-mono);
 	}
 	.field input[aria-invalid='true'] {
-		border-color: var(--correction);
+		border-color: var(--status-error);
 	}
 	.stepper {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
+		display: grid;
+		grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
+		gap: var(--s-1);
+	}
+	.stepper input {
+		text-align: center;
 	}
 	.step {
-		width: 3.25rem;
-		min-height: 3.25rem;
-		border: 1.5px solid var(--line);
-		border-radius: var(--radius-small);
-		background: var(--sheet);
-		color: var(--ink);
-		font-size: 1.4rem;
-		font-weight: 700;
+		min-height: 2.75rem;
+		border: 1px solid var(--border-strong);
+		border-radius: var(--r-2);
+		background: var(--surface-raised);
+		color: var(--text-primary);
+		font-size: 1.1rem;
 		cursor: pointer;
 	}
-	.custom:disabled .step {
-		cursor: not-allowed;
-	}
 	.error {
-		margin: 0.5rem 0 0;
-		color: var(--correction);
-		font-size: 0.95rem;
+		grid-column: 1 / -1;
+		margin: 0;
+		color: var(--status-error);
+		font-size: var(--fs-label);
 	}
 	.note {
-		margin: 1rem 0 0;
-		color: var(--ink-muted);
-		font-size: 0.95rem;
+		grid-column: 1 / -1;
+		margin: 0;
+		color: var(--text-muted);
+		font-size: var(--fs-caption);
 	}
 	.pauses {
 		display: grid;
-		gap: 2rem;
-		margin-top: 2.5rem;
+		gap: var(--s-3);
 	}
 	.pauses .hint {
-		margin-top: -1rem;
+		color: var(--text-muted);
+		font-size: var(--fs-caption);
 	}
 	.centered {
 		text-align: center;
 	}
-	.sheet {
-		padding: 1.75rem 2.5rem;
-		border: 1px solid var(--line);
-		border-radius: var(--radius);
-		background: repeating-linear-gradient(
-			var(--sheet) 0 1.45rem,
-			color-mix(in srgb, var(--line) 55%, transparent) 1.45rem 1.5rem
-		);
-	}
-	.sheet h2 {
-		font-size: 1.15rem;
+	.plan h2 {
+		margin: 0 0 var(--s-1);
+		font-size: var(--fs-title);
 	}
 	ol {
 		margin: 0;
@@ -547,55 +559,57 @@
 	li {
 		display: flex;
 		justify-content: space-between;
-		align-items: center;
-		gap: 1rem;
-		padding: 1.1rem 0;
-		border-bottom: 1px solid var(--line);
-	}
-	li:last-child {
-		border-bottom: 0;
-	}
-	li strong {
-		display: block;
-		font-size: 1.15rem;
-	}
-	li span {
-		color: var(--ink-muted);
-		font-size: 0.95rem;
+		align-items: baseline;
+		gap: var(--s-4);
+		padding: var(--s-3) 0;
+		border-top: 1px solid var(--border-subtle);
+		color: var(--text-secondary);
+		font-size: var(--fs-label);
 	}
 	li .value {
-		color: var(--ink);
-		font-family: var(--font-digits);
-		font-size: 1.6rem;
+		color: var(--text-primary);
+		font: 500 1.15rem var(--font-mono);
+		font-variant-numeric: tabular-nums;
 	}
 	.start {
 		width: 100%;
-		margin-top: 1.5rem;
-		min-height: 4rem;
-		font-size: 1.3rem;
+		margin-top: var(--s-2);
+	}
+	.enter {
+		border-color: color-mix(in srgb, var(--accent-ink) 50%, transparent);
+		background: transparent;
+		color: var(--accent-ink);
+		box-shadow: none;
+	}
+	@media (pointer: coarse) {
+		.enter {
+			display: none;
+		}
 	}
 	@media (max-width: 900px) {
-		.launch {
-			padding: 1.5rem 1rem;
-		}
-		h1 {
-			font-size: 2rem;
-		}
 		.columns {
 			grid-template-columns: 1fr;
-			gap: 2rem;
 		}
-		.sheet {
-			padding: 1.25rem 1.5rem;
+	}
+	@media (max-width: 760px) {
+		.launch {
+			padding: var(--s-4);
 		}
-		.custom {
-			padding: 0.25rem 1.25rem 1rem;
+		.title {
+			flex-wrap: wrap;
+			gap: var(--s-3);
+			margin: var(--s-4) 0;
 		}
-		.field input {
-			width: 6.5rem;
+		h1 {
+			font-size: var(--fs-title);
 		}
-		.stepper input {
-			width: 5.5rem;
+		.glyph {
+			width: 2.75rem;
+			height: 2.75rem;
+			font-size: 0.9rem;
+		}
+		.card {
+			padding: var(--s-4);
 		}
 	}
 </style>

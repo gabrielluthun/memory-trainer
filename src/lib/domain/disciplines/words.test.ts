@@ -143,3 +143,13 @@ describe('WordsDiscipline', () => {
 		expect(recall.answers()).toEqual(['a', 'b', null]);
 	});
 });
+
+describe('WordsDiscipline — matches', () => {
+	it('matches a word as it is scored: without accents, capitals nor spaces, never a blank one', () => {
+		const words = new WordsDiscipline(POOL);
+
+		expect(words.matches(' ÉLAN ', 'élan')).toBe(true);
+		expect(words.matches('chien', 'chat')).toBe(false);
+		expect(words.matches('  ', '')).toBe(false);
+	});
+});

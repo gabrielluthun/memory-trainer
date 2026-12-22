@@ -236,11 +236,11 @@
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
-		gap: 2rem;
-		padding: 1.5rem 0;
+		gap: var(--s-5);
+		padding: var(--s-4) 0;
 	}
 	.row + .row {
-		border-top: 1px solid var(--line);
+		border-top: 1px solid var(--border-subtle);
 	}
 	.pauses {
 		flex-direction: column;
@@ -252,12 +252,12 @@
 	}
 	.title {
 		display: block;
-		font-weight: 700;
-		font-size: 1.2rem;
+		font-weight: 600;
 	}
 	.hint {
-		margin: 0.25rem 0 0;
-		color: var(--ink-muted);
+		margin: 2px 0 0;
+		color: var(--text-secondary);
+		font-size: var(--fs-label);
 	}
 	.pattern {
 		display: flex;
@@ -268,9 +268,10 @@
 	.preview {
 		min-width: 8rem;
 		margin-left: 0.75rem;
-		font-family: var(--font-digits);
-		font-weight: 700;
-		font-size: 1.6rem;
+		font-family: var(--font-mono);
+		font-weight: 500;
+		font-size: 1.4rem;
+		font-variant-numeric: tabular-nums;
 		white-space: pre-wrap;
 	}
 	select:disabled {
@@ -296,39 +297,40 @@
 	}
 	.suit {
 		min-width: 3.5rem;
-		min-height: 3.5rem;
-		border: 1.5px solid var(--line);
-		border-radius: var(--radius);
-		background: var(--sheet);
-		color: var(--ink);
-		font-size: 1.6rem;
+		min-height: 3.25rem;
+		border: 1px solid var(--border-strong);
+		border-radius: var(--r-2);
+		background: var(--surface-raised);
+		color: var(--ink-black);
+		font-size: 1.5rem;
 		cursor: pointer;
 	}
+	/* The suits keep the two inks of the cards; the choice is said by the action colour. */
 	.suit.red {
-		color: var(--correction);
+		color: var(--ink-red);
 	}
 	.suit[aria-pressed='true'] {
-		border-color: var(--pen);
-		background: var(--pen-wash);
-		box-shadow: 0 0 0 2px var(--pen);
+		border-color: var(--accent);
+		background: var(--accent-wash);
+		box-shadow: inset 0 0 0 1px var(--accent);
 	}
 	select {
 		min-width: 4.5rem;
-		min-height: 3.5rem;
-		padding: 0 1rem;
-		border: 1.5px solid var(--line);
-		border-radius: var(--radius);
-		background: var(--sheet);
-		color: var(--ink);
+		min-height: 3rem;
+		padding: 0 var(--s-3);
+		border: 1px solid var(--border-strong);
+		border-radius: var(--r-2);
+		background: var(--surface-raised);
+		color: var(--text-primary);
 		font: inherit;
-		font-family: var(--font-digits);
-		font-size: 1.3rem;
+		font-family: var(--font-mono);
+		font-size: 1.1rem;
 		text-align: center;
 	}
 	.status {
 		min-height: 1.5rem;
 		margin: 0.5rem 0 0;
-		color: var(--right);
+		color: var(--status-correct);
 	}
 	@media (max-width: 760px) {
 		.row {

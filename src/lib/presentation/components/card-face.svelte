@@ -23,6 +23,6 @@
 		line-height: 1.05;
 	}
 	.red {
-		color: #c8102e;
+		color: var(--ink-red);
 	}
 </style>

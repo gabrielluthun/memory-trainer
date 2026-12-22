@@ -12,7 +12,7 @@ async function playTrial(page: Page, right: number) {
 	await page.keyboard.press('Enter');
 	await expect(page.getByRole('heading', { name: 'Votre rappel' })).toBeVisible();
 	await page.keyboard.type(digits.slice(0, right));
-	await page.getByRole('button', { name: 'Finished' }).click();
+	await page.getByRole('button', { name: 'Terminer' }).click();
 	await expect(
 		page.getByRole('heading', { name: new RegExp(`^${right}\\s*sur 80`) })
 	).toBeVisible();
@@ -43,12 +43,20 @@ test('US12 CA1, CA2 — lists the trials most recent first, and opens one on its
 test('US12 CA1 — opens on all the disciplines, and filters by discipline', async ({ page }) => {
 	await playTrial(page, 2);
 	await page.goto('/history');
-	await expect(page.getByLabel('Discipline')).toHaveValue('all');
+	await expect(
+		page.getByRole('group', { name: 'Discipline' }).getByRole('button', { name: 'Toutes' })
+	).toHaveAttribute('aria-pressed', 'true');
 	await expect(trials(page)).toHaveCount(1);
 
-	await page.getByLabel('Discipline').selectOption({ label: 'Cards' });
+	await page
+		.getByRole('group', { name: 'Discipline' })
+		.getByRole('button', { name: 'Cards', exact: true })
+		.click();
 	await expect(trials(page)).toHaveCount(0);
-	await page.getByLabel('Discipline').selectOption({ label: 'Numbers' });
+	await page
+		.getByRole('group', { name: 'Discipline' })
+		.getByRole('button', { name: 'Numbers', exact: true })
+		.click();
 	await expect(trials(page)).toHaveCount(1);
 });
 
@@ -57,11 +65,17 @@ test('US12 CA1 — filters by mode', async ({ page }) => {
 	await page.goto('/history');
 	await expect(trials(page)).toHaveCount(1);
 
-	await page.getByLabel('Mode').selectOption({ label: 'Personnalisé' });
+	await page
+		.getByRole('group', { name: 'Mode' })
+		.getByRole('button', { name: 'Personnalisé', exact: true })
+		.click();
 	await expect(trials(page)).toHaveCount(0);
 	await expect(page.getByText('Aucun essai pour ces filtres.')).toBeVisible();
 
-	await page.getByLabel('Mode').selectOption({ label: 'Tous les modes' });
+	await page
+		.getByRole('group', { name: 'Mode' })
+		.getByRole('button', { name: 'Tous les modes', exact: true })
+		.click();
 	await expect(trials(page)).toHaveCount(1);
 });
 
@@ -88,11 +102,11 @@ async function playCardsTrial(page: Page) {
 	await expect(page.getByText('Groupe 1 sur 2')).toBeVisible();
 	await page.keyboard.press('Enter');
 	await expect(page.getByRole('heading', { name: 'Votre rappel' })).toBeVisible();
-	await page.getByRole('button', { name: 'Finished' }).click();
+	await page.getByRole('button', { name: 'Terminer' }).click();
 	await expect(page.getByRole('heading', { name: /sur 5/ })).toBeVisible();
 }
 
-test('each trial names its discipline and carries its colour (Numbers indigo, Cards red)', async ({
+test('each trial names its discipline in a plain table, without a colour (prototype)', async ({
 	page
 }) => {
 	await playTrial(page, 1);
@@ -100,16 +114,33 @@ test('each trial names its discipline and carries its colour (Numbers indigo, Ca
 	await page.goto('/history');
 
 	await expect(trials(page)).toHaveCount(2);
-	// Most recent first: Cards, then Numbers. The name is written; the colour comes with it.
-	const expected = [
-		{ name: 'Cards', color: 'rgb(193, 59, 54)' },
-		{ name: 'Numbers', color: 'rgb(79, 91, 213)' }
-	];
-	for (const [index, { name, color }] of expected.entries()) {
-		const row = trials(page).nth(index);
-		const pill = row.locator('.discipline');
-		await expect(pill).toHaveText(name);
-		await expect(pill).toHaveCSS('background-color', color);
-		await expect(row).toHaveCSS('border-left-color', color);
+	await expect(page.getByText('2 essais')).toBeVisible();
+	// Most recent first: Cards, then Numbers. Events have no colour: the name alone.
+	for (const [index, name] of ['Cards', 'Numbers'].entries()) {
+		const discipline = trials(page).nth(index).locator('.discipline');
+		await expect(discipline).toHaveText(name);
+		await expect(discipline).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 	}
+});
+
+test('the discipline filter offers Words, and a trial opened from the history leads back to it', async ({
+	page
+}) => {
+	await playTrial(page, 1);
+	await page.goto('/history');
+
+	await page
+		.getByRole('group', { name: 'Discipline' })
+		.getByRole('button', { name: 'Words', exact: true })
+		.click();
+	await expect(page.getByText('Aucun essai pour ces filtres.')).toBeVisible();
+	await page
+		.getByRole('group', { name: 'Discipline' })
+		.getByRole('button', { name: 'Numbers', exact: true })
+		.click();
+	await trials(page).first().click();
+	await expect(page.getByRole('heading', { name: /^1\s*sur 80/ })).toBeVisible();
+
+	await page.getByRole('main').getByRole('link', { name: 'Historique' }).first().click();
+	await expect(page.getByRole('heading', { name: 'Historique', level: 1 })).toBeVisible();
 });

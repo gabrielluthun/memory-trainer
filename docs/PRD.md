@@ -39,7 +39,7 @@ D'autres utilisateurs sont envisagés plus tard : le projet passerait alors en v
 **v1.0** = US01 à US21, US23 et US35 à US37, livrée en **7 lots** mis en production un par un :
 
 - **0.1** : socle et Numbers (dont hors ligne et synchronisation) ;
-- **0.2** : Cards, Images, Words ;
+- **0.2** : Cards, Words (Images reportée en 1.5 et 1.6, décision du développeur) ; puis entraînement ciblé (0.2.1), nom visible Mnemora (0.2.2) et refonte de l'interface « Chronographe » (0.2.3) ;
 - **0.3** : Names, International Names ;
 - **0.4** : statistiques et erreurs ;
 - **0.5** : systèmes d'images ;
@@ -51,7 +51,8 @@ Après la v1.0 :
 - **1.1** : application de bureau (lot 7, US22) ;
 - **1.2** : IAM chiffres et cartes (lot 9) ;
 - **1.3** : IAM images, mots, visages, dates (lot 10) ;
-- **1.4** : Spoken Numbers (lot 11).
+- **1.4** : Spoken Numbers (lot 11) ;
+- **1.5 et 1.6** : Images, au format Memory League puis IAM.
 
 **Hors périmètre** : autres jeux d'entraînement, multi-utilisateurs, match contre soi-même, palais mentaux.
 

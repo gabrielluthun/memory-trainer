@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Settings } from '../domain/settings/settings';
 import { Format } from '../domain/format';
 import type { DisciplineName } from '../domain/disciplines/discipline';
-import { regularity, resumeTarget, weekSummary, type StatTrial } from './training-summary';
+import { bestOf, regularity, resumeTarget, weekSummary, type StatTrial } from './training-summary';
 
 const ZONE = 'Europe/Paris';
 
@@ -93,17 +93,17 @@ describe('regularity — Accueil, « Régularité »', () => {
 	// Wednesday 2026-11-18 at 12:00 in Paris.
 	const now = new Date('2026-11-18T11:00:00Z');
 
-	it('gives 56 days, from the oldest to today, with the number of trials of each', () => {
+	it('gives 105 days (15 weeks), from the oldest to today, with the number of trials of each', () => {
 		const { days } = regularity(
-			[trial('2026-11-18T08:00:00Z'), trial('2026-11-18T09:00:00Z'), trial('2026-09-24T09:00:00Z')],
+			[trial('2026-11-18T08:00:00Z'), trial('2026-11-18T09:00:00Z'), trial('2026-08-06T09:00:00Z')],
 			now,
 			ZONE
 		);
 
-		expect(days).toHaveLength(56);
-		expect(days[0]).toEqual({ date: '2026-09-24', count: 1 });
-		expect(days[55]).toEqual({ date: '2026-11-18', count: 2 });
-		expect(days[54]).toEqual({ date: '2026-11-17', count: 0 });
+		expect(days).toHaveLength(105);
+		expect(days[0]).toEqual({ date: '2026-08-06', count: 1 });
+		expect(days[104]).toEqual({ date: '2026-11-18', count: 2 });
+		expect(days[103]).toEqual({ date: '2026-11-17', count: 0 });
 	});
 
 	it('the streak still counts when nothing was done yet today', () => {
@@ -157,13 +157,13 @@ describe('regularity — Accueil, « Régularité »', () => {
 });
 
 describe('regularity — long streak', () => {
-	it('a streak is not limited to the 56 days of the calendar', () => {
+	it('a streak is not limited to the 105 days of the calendar', () => {
 		const now = new Date('2026-11-18T11:00:00Z');
-		const trials = Array.from({ length: 60 }, (_, index) =>
+		const trials = Array.from({ length: 120 }, (_, index) =>
 			trial(new Date(now.getTime() - index * 86_400_000).toISOString())
 		);
 
-		expect(regularity(trials, now, ZONE).streak).toBe(60);
+		expect(regularity(trials, now, ZONE).streak).toBe(120);
 	});
 });
 
@@ -218,5 +218,34 @@ describe('resumeTarget — Accueil, « Reprendre »', () => {
 			)
 		).toBeNull();
 		expect(asked).not.toContain('cards');
+	});
+});
+
+describe('bestOf — Accueil, « Meilleur »', () => {
+	const scored = (
+		score: number | null,
+		itemCount: number,
+		overrides: Partial<Parameters<typeof bestOf>[0][number]> = {}
+	) => ({
+		discipline: 'numbers' as DisciplineName,
+		status: 'completed' as const,
+		mode: 'standard' as const,
+		score,
+		itemCount,
+		...overrides
+	});
+
+	it('gives the best counted standard score of a discipline, none without such a trial', () => {
+		const trials = [
+			scored(40, 80),
+			scored(52, 80),
+			scored(30, 30, { mode: 'custom' }),
+			scored(null, 80, { status: 'abandoned' }),
+			scored(50, 52, { discipline: 'cards' })
+		];
+
+		expect(bestOf(trials, 'numbers')).toEqual({ score: 52, itemCount: 80 });
+		expect(bestOf(trials, 'cards')).toEqual({ score: 50, itemCount: 52 });
+		expect(bestOf(trials, 'words')).toBeNull();
 	});
 });

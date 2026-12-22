@@ -33,7 +33,7 @@ test('US01 — a standard trial: 80 digits, stops at 1 minute, scored on the dig
 	// Ten right digits, then one wrong.
 	await page.keyboard.type(digits.slice(0, 10));
 	await page.keyboard.type(String((Number(digits[10]) + 1) % 10));
-	await page.getByRole('button', { name: 'Finished' }).click();
+	await page.getByRole('button', { name: 'Terminer' }).click();
 
 	await expect(page.getByRole('heading', { name: /10\s*sur 80/ })).toBeVisible();
 	await expect(page.getByText('1:00,00')).toBeVisible();
@@ -66,7 +66,7 @@ test('US07 — arrows move through the groups, Space goes back to the start, Ent
 	await page.clock.runFor(12_340);
 	await page.keyboard.press('Enter');
 	await expect(page.getByRole('heading', { name: 'Votre rappel' })).toBeVisible();
-	await page.getByRole('button', { name: 'Finished' }).click();
+	await page.getByRole('button', { name: 'Terminer' }).click();
 	// Exact to the millisecond in the unit tests; here the fake clock also flows in real time.
 	await expect(page.getByText(/^12,\d\d s$/)).toBeVisible();
 });

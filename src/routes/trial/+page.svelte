@@ -9,6 +9,7 @@
 	import type { AbandonChoice } from '#lib/application/trial-session.svelte.ts';
 	import CardFace from '#lib/presentation/components/card-face.svelte';
 	import CorrectedCopy from '#lib/presentation/components/corrected-copy.svelte';
+	import DigitKeypad from '#lib/presentation/components/digit-keypad.svelte';
 	import FateDialog from '#lib/presentation/components/fate-dialog.svelte';
 	import MemorizationCarousel from '#lib/presentation/components/memorization-carousel.svelte';
 	import WordColumns from '#lib/presentation/components/word-columns.svelte';
@@ -16,8 +17,8 @@
 	import RecallGrid from '#lib/presentation/components/recall-grid.svelte';
 	import PlayingCard from '#lib/presentation/components/playing-card.svelte';
 	import PlacementRecall from '#lib/presentation/components/placement-recall.svelte';
+	import { correctionOf } from '#lib/domain/trial/correction.ts';
 	import { cardLabel } from '#lib/presentation/cards.ts';
-	import { lookOf } from '#lib/presentation/disciplines.ts';
 	import { viewOf } from '#lib/presentation/discipline-views.ts';
 	import TrialHeader from '#lib/presentation/components/trial-header.svelte';
 	import PauseCountdown from '#lib/presentation/components/pause-countdown.svelte';
@@ -76,6 +77,16 @@
 		};
 	});
 
+	// A phone (same width as the tab bar of the app): "Terminer" pinned at the bottom, number pad.
+	let phone = $state(false);
+	onMount(() => {
+		const query = window.matchMedia('(max-width: 760px)');
+		const update = () => (phone = query.matches);
+		update();
+		query.addEventListener('change', update);
+		return () => query.removeEventListener('change', update);
+	});
+
 	// How the answer is given (digits, placement, text) comes from the table of the disciplines.
 	const view = $derived(trial ? viewOf(trial.discipline.name) : undefined);
 	const typesDigits = $derived(view?.input === 'digits');
@@ -114,6 +125,16 @@
 		if (fitsKeyboard) measureVisible();
 	});
 
+	// With the number pad, the selected cell stays in view above it.
+	const docked = $derived(phone && typesDigits && trial?.phase === 'recalling');
+	$effect(() => {
+		void session.selected;
+		if (!docked) return;
+		void tick().then(() =>
+			document.querySelector('.cell[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' })
+		);
+	});
+
 	const language = $derived(getLocale() === 'fr' ? 'fr' : 'en');
 	/** The reserve of Cards is the deck, one suit after the other (RG03). */
 	const suits = $derived([
@@ -145,6 +166,20 @@
 
 	function onkeydown(event: KeyboardEvent) {
 		if (event.repeat && event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+		// Escape abandons, as the ✕ of the bar (prototype); not while a word is being written.
+		if (event.key === 'Escape') {
+			const writing = (event.target as HTMLElement | null)?.dataset?.textCell !== undefined;
+			const running =
+				trial?.phase === 'paused-before-memorization' ||
+				trial?.phase === 'memorizing' ||
+				trial?.phase === 'paused-before-recall' ||
+				trial?.phase === 'recalling';
+			if (running && !writing) {
+				event.preventDefault();
+				abandon();
+			}
+			return;
+		}
 		if (trial?.phase === 'paused-before-memorization' || trial?.phase === 'paused-before-recall') {
 			if (event.key === 'Enter') {
 				event.preventDefault();
@@ -218,10 +253,7 @@
 	</div>
 {/snippet}
 {#snippet cardActions()}
-	<div class="ends">
-		<button class="button button-quiet abandon" type="button" onclick={abandon}>
-			{m.abandon()}
-		</button>
+	<div class="ends pinned">
 		<button
 			class="button button-primary finished"
 			type="button"
@@ -239,7 +271,10 @@
 <svelte:window {onkeydown} />
 
 {#if trial?.phase === 'completed'}
-	<AppHeader band={lookOf(trial.discipline.name).edge} />
+	{@const correction = correctionOf(trial.results, (answer, expected) =>
+		trial.discipline.matches(answer, expected)
+	)}
+	<AppHeader />
 	<main class="result">
 		<TrialResult
 			score={trial.score}
@@ -248,10 +283,13 @@
 			recallMs={trial.recallMs}
 			mode={trial.mode}
 			discipline={trial.discipline.name}
+			{correction}
+			countUp
 			focus={trial.discipline.focus ?? null}
 		/>
 		<CorrectedCopy
 			results={trial.results}
+			statuses={correction.statuses}
 			pattern={trial.displayPattern}
 			discipline={trial.discipline.name}
 		/>
@@ -262,12 +300,9 @@
 		phase={trial.phase === 'pending-decision' ? lastStep : trial.phase}
 		mode={trial.mode}
 		compact={typesText && trial.phase === 'recalling'}
+		onabandon={trial.phase === 'pending-decision' ? undefined : abandon}
 	>
 		{#snippet status()}
-			{#if trial.phase === 'memorizing' || trial.phase === 'recalling'}
-				<!-- On a phone, abandoning is the ✕ of the header (mock-ups 04 and 05). -->
-				<button class="close" type="button" aria-label={m.abandon()} onclick={abandon}>✕</button>
-			{/if}
 			{#if trial.phase === 'memorizing'}
 				<span>
 					{m.trial_group()} <strong>{session.groupIndex + 1}</strong>
@@ -276,16 +311,20 @@
 				<span class="clock" data-testid="memorization-clock">
 					{formatClock(memorizationElapsed, getLocale())}
 				</span>
-				<span>/ {formatCountdown(trial.format.memorizationMs)}</span>
+				<span class="limit">/ {formatCountdown(trial.format.memorizationMs)}</span>
 			{:else if trial.phase === 'recalling'}
 				<span>
 					{typesText ? m.trial_word() : m.trial_cell()} <strong>{session.selected + 1}</strong>
 					{m.trial_of({ count: trial.items.length })}
 				</span>
 				<span class="clock" data-testid="recall-countdown">{formatCountdown(recallRemaining)}</span>
-				<span>{m.trial_left()}</span>
-			{:else if trial.phase === 'paused-before-memorization' || trial.phase === 'paused-before-recall'}
-				<button class="button button-quiet" type="button" onclick={abandon}>{m.abandon()}</button>
+				<span class="limit">{m.trial_left()}</span>
+			{:else if trial.phase === 'paused-before-memorization'}
+				<span class="clock">{formatClock(0, getLocale())}</span>
+				<span class="limit">/ {formatCountdown(trial.format.memorizationMs)}</span>
+			{:else if trial.phase === 'paused-before-recall'}
+				<span class="clock">{formatCountdown(trial.format.recallMs)}</span>
+				<span class="limit">{m.trial_left()}</span>
 			{/if}
 		{/snippet}
 	</TrialHeader>
@@ -293,7 +332,10 @@
 	<main
 		class="trial"
 		class:text-recall={typesText && trial.phase === 'recalling'}
-		style:--disc={lookOf(trial.discipline.name).color}
+		class:with-pinned={trial.phase === 'memorizing' || (trial.phase === 'recalling' && !typesText)}
+		class:digits-recall={typesDigits && trial.phase === 'recalling'}
+		class:memorizing={trial.phase === 'memorizing'}
+		class:docked
 	>
 		{#if trial.phase === 'memorizing'}
 			{#if placesItems}
@@ -345,26 +387,31 @@
 					→
 				</button>
 			</div>
-			<div class="actions">
-				<button class="button button-quiet abandon" type="button" onclick={abandon}>
-					{m.abandon()}
-				</button>
-				<button
-					class="button button-primary finished"
-					type="button"
-					onclick={() => session.finishMemorization()}
-				>
-					{m.finished()}
-				</button>
+			<!-- The bottom row (prototype): the keys in the middle, Terminer on the right. -->
+			<div class="bottom">
+				<p class="keys">
+					<kbd>→</kbd>
+					{m.keys_next_group()} <kbd>←</kbd>
+					{m.keys_previous()} <kbd>{m.keys_space()}</kbd>
+					{m.keys_to_start()}
+					<kbd>{m.keys_enter()}</kbd>
+					{m.keys_finish()}
+					<kbd>{m.keys_escape()}</kbd>
+					{m.keys_abandon()}
+				</p>
+				<div class="actions pinned">
+					<button
+						class="button finished"
+						class:button-primary={phone}
+						class:button-secondary={!phone}
+						type="button"
+						onclick={() => session.finishMemorization()}
+					>
+						{m.finished()}
+						{#if !phone}<kbd aria-hidden="true">{m.keys_enter()}</kbd>{/if}
+					</button>
+				</div>
 			</div>
-			<p class="keys">
-				<kbd>→</kbd>
-				{m.keys_next_group()} <kbd>←</kbd>
-				{m.keys_previous()} <kbd>{m.keys_space()}</kbd>
-				{m.keys_to_start()}
-				<kbd>{m.keys_enter()}</kbd>
-				{m.keys_finish()}
-			</p>
 		{:else if trial.phase === 'recalling'}
 			{#if placesItems}
 				<PlacementRecall
@@ -388,6 +435,7 @@
 				<section
 					class="sheet"
 					class:text={typesText}
+					class:digits={typesDigits}
 					bind:this={recallSheet}
 					style:--visible={visibleHeight === undefined ? undefined : `${visibleHeight}px`}
 					style:--sheet-top="{sheetTop}px"
@@ -413,10 +461,19 @@
 							onbackspace={() => session.backspace()}
 							oninsert={() => session.insert()}
 							onremove={() => session.remove()}
+							keypad={docked}
 						/>
 					{/if}
-					<div class="sheet-actions">
-						{#if typesDigits || typesText}
+					<div class="sheet-actions" class:dock={docked}>
+						{#if docked}
+							<DigitKeypad
+								ontype={(digit: number) => session.type(digit)}
+								onbackspace={() => session.backspace()}
+								oninsert={() => session.insert()}
+								onremove={() => session.remove()}
+								onmove={(step: 1 | -1) => session.moveSelection(step)}
+							/>
+						{:else if typesDigits || typesText}
 							<!-- pointerdown keeps the focus in the hidden field: the touch keyboard stays open. -->
 							<div class="edits">
 								<button
@@ -443,10 +500,15 @@
 								</button>
 							</div>
 						{/if}
+						{#if typesDigits && !docked}
+							<p class="bar-keys">
+								<kbd>0</kbd>–<kbd>9</kbd>
+								{m.keys_type()} <kbd>⌫</kbd>
+								{m.keys_erase()} <kbd>{m.keys_escape()}</kbd>
+								{m.keys_abandon()}
+							</p>
+						{/if}
 						<div class="ends">
-							<button class="button button-quiet abandon" type="button" onclick={abandon}>
-								{m.abandon()}
-							</button>
 							<button
 								class="button button-primary finished"
 								type="button"
@@ -458,11 +520,9 @@
 					</div>
 				</section>
 			{/if}
-			<p class="keys">
+			<p class="keys" class:hidden-keys={typesDigits}>
 				{#if typesDigits}
-					<kbd>0</kbd>–<kbd>9</kbd>
-					{m.keys_type()} <kbd>⌫</kbd>
-					{m.keys_erase()} <kbd>+</kbd>
+					<kbd>+</kbd>
 					{m.keys_insert()} <kbd>−</kbd>
 					{m.keys_remove()}
 					{m.keys_change_cell()}
@@ -504,74 +564,91 @@
 	.result {
 		max-width: 110rem;
 		margin: 0 auto;
-		padding: 0 2.5rem 3rem;
+		padding: 0 var(--s-6) var(--s-7);
 	}
 	.trial {
-		padding: 3rem 2.5rem;
 		max-width: 110rem;
 		margin: 0 auto;
+		padding: var(--s-7) var(--s-6);
 	}
+	/* The clock: the only strong figure of the tunnel. */
 	.clock {
-		/* In the black header of the trial. */
-		color: #ffffff;
-		font-size: 2.6rem;
-		font-weight: 700;
+		color: var(--text-primary);
+		font: 500 var(--chrono-size) / 1 var(--font-mono);
 		font-variant-numeric: tabular-nums;
 	}
+	.limit {
+		color: var(--text-muted);
+		font-family: var(--font-mono);
+	}
 	.hint {
+		color: var(--text-muted);
+		font-size: var(--fs-label);
 		text-align: center;
-		color: var(--ink-muted);
+	}
+	/* Memorization: the keys in the middle, Terminer on the right, at the bottom (prototype). */
+	.bottom {
+		display: grid;
+		grid-template-columns: 1fr auto 1fr;
+		align-items: center;
+		gap: var(--s-4);
+		margin-top: var(--s-8);
+	}
+	.bottom .keys {
+		grid-column: 2;
+		margin: 0;
 	}
 	.actions {
 		display: flex;
-		justify-content: center;
-		gap: 2rem;
-		margin-top: 6rem;
+		grid-column: 3;
+		justify-content: flex-end;
 	}
 	.finished {
-		min-width: 20rem;
-		min-height: 4.25rem;
-		font-size: 1.4rem;
+		min-width: 14rem;
+	}
+	.finished kbd {
+		margin-left: var(--s-1);
 	}
 	.keys {
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: center;
 		align-items: center;
-		gap: 0.5rem;
-		margin-top: 2rem;
-		color: var(--ink-muted);
+		gap: var(--s-2);
+		margin-top: var(--s-5);
+		color: var(--text-muted);
+		font-size: var(--fs-caption);
 	}
 	.touch-nav {
 		display: none;
 	}
 	.sheet {
-		padding: 2.5rem 2.75rem;
-		background: var(--sheet);
-		border: 1px solid var(--line);
-		border-radius: 1.25rem;
-		box-shadow: var(--shadow);
+		padding: var(--s-5) var(--s-6);
+		border-radius: var(--r-3);
+		background: var(--surface-elevated);
+		box-shadow: var(--elev-1);
 	}
 	.sheet-head {
 		display: flex;
 		justify-content: space-between;
 		align-items: baseline;
-		margin-bottom: 1.75rem;
-		color: var(--ink-muted);
+		margin-bottom: var(--s-5);
+		color: var(--text-secondary);
+		font-size: var(--fs-label);
 	}
 	.sheet-head h1 {
-		color: var(--ink);
-		font-size: 1.3rem;
+		color: var(--text-primary);
+		font-size: var(--fs-title);
 	}
 	.sheet-actions {
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
-		gap: 1rem;
+		gap: var(--s-4);
 		flex-wrap: wrap;
-		margin-top: 2rem;
-		padding-top: 2rem;
-		border-top: 1px solid var(--line);
+		margin-top: var(--s-5);
+		padding-top: var(--s-5);
+		border-top: 1px solid var(--border-subtle);
 	}
 	.ends {
 		margin-left: auto;
@@ -580,64 +657,105 @@
 	.ends {
 		display: flex;
 		align-items: center;
-		gap: 0.75rem;
-	}
-	.close {
-		display: none;
-		padding: 0.25rem 0.5rem;
-		border: none;
-		background: none;
-		color: #c9cde0;
-		font-size: 1.6rem;
-		cursor: pointer;
+		gap: var(--s-2);
 	}
 	/* Touch screens: navigation buttons within thumb reach (wireframes). */
 	@media (pointer: coarse) {
 		.touch-nav {
 			display: grid;
-			grid-template-columns: 1fr 1fr 1fr;
-			gap: 0.75rem;
-			margin-top: 3rem;
+			grid-template-columns: 1fr 1fr 1.4fr;
+			gap: var(--s-2);
+			margin-top: var(--s-7);
+		}
+		.touch-nav .button {
+			min-height: 3.5rem;
 		}
 		.actions {
-			margin-top: 1rem;
+			margin-top: var(--s-4);
 		}
 		.finished {
 			width: 100%;
 			min-width: 0;
 		}
-		.keys {
+		.keys,
+		.bar-keys {
 			display: none;
+		}
+		.bottom {
+			display: block;
+			margin-top: var(--s-4);
 		}
 	}
 	@media (max-width: 760px) {
 		.trial {
-			padding: 1.5rem 1rem;
+			padding: var(--s-5) var(--s-4);
+		}
+		/* No room in the bar of a phone: the clock alone says the time. */
+		.limit {
+			display: none;
 		}
 		.result {
-			padding: 0 1rem 2rem;
+			padding: 0 var(--s-4) var(--s-6);
+		}
+		/* "Terminer" pinned at the bottom of the screen, for every discipline (Words: see below). */
+		.trial.with-pinned {
+			padding-bottom: 7rem;
+		}
+		.pinned {
+			position: fixed;
+			right: 0;
+			bottom: 0;
+			left: 0;
+			z-index: 5;
+			margin: 0;
+			padding: var(--s-5) var(--s-4) calc(var(--s-3) + env(safe-area-inset-bottom));
+			background: linear-gradient(transparent, var(--surface-canvas) 30%);
+		}
+		.pinned .finished {
+			width: 100%;
+		}
+		/* Numbers: the number pad and "Terminer" form one dock; the grid scrolls above it. */
+		.trial.docked {
+			padding-bottom: 21rem;
+		}
+		.sheet-actions.dock {
+			position: fixed;
+			right: 0;
+			bottom: 0;
+			left: 0;
+			z-index: 5;
+			display: grid;
+			grid-template-columns: minmax(0, 1fr);
+			justify-content: stretch;
+			align-items: stretch;
+			gap: var(--s-2);
+			margin: 0;
+			padding: var(--s-2) var(--s-3) calc(var(--s-3) + env(safe-area-inset-bottom));
+			border-top: 1px solid var(--border-subtle);
+			background: var(--surface-canvas);
+		}
+		.dock .ends {
+			margin-left: 0;
+		}
+		.dock .finished {
+			width: 100%;
 		}
 		.trial.text-recall {
-			padding-top: 0.75rem;
+			padding-top: var(--s-3);
 			padding-bottom: 0;
 		}
-		.clock {
-			font-size: 1.6rem;
-		}
 		.sheet {
-			padding: 1.25rem 1rem;
+			padding: var(--s-4) var(--s-3);
 		}
 		/* Recall of Words: the sheet is as high as the visible screen, so the list (which scrolls),
-		   the edit buttons and "Finished" all stay above the system keyboard. */
+		   the edit buttons and "Terminer" all stay above the system keyboard. */
 		.sheet.text {
 			display: flex;
 			flex-direction: column;
 			box-sizing: border-box;
 			height: calc(var(--visible, 100dvh) - var(--sheet-top, 0px) - 0.75rem);
 			min-height: 12rem;
-		}
-		.sheet.text {
-			padding: 0.75rem 0.75rem 0.75rem;
+			padding: 0.75rem;
 		}
 		/* Kept for screen readers; the header already says "Word n of 50". */
 		.sheet.text .sheet-head {
@@ -678,14 +796,6 @@
 			font-size: 0.95rem;
 			white-space: nowrap;
 		}
-		/* On a phone, abandoning moves to the ✕ of the header (mock-ups 04 and 05). */
-		.abandon {
-			display: none;
-		}
-		.close {
-			display: inline-block;
-			margin-right: auto;
-		}
 		/* Mock-up 05 on a phone: two wide buttons, short labels. */
 		.edits {
 			flex: 1 1 100%;
@@ -694,6 +804,81 @@
 			flex: 1 1 0;
 		}
 		.long {
+			display: none;
+		}
+	}
+	/* Memorization on a computer (prototype): the strip in the middle of the screen, the keys and
+	   Terminer at its foot. */
+	@media (min-width: 761px) {
+		.trial.memorizing {
+			display: flex;
+			flex-direction: column;
+			min-height: calc(100dvh - 3.5rem - 1px);
+			padding-bottom: var(--s-5);
+		}
+		.trial.memorizing > :global(:first-child) {
+			margin-top: auto;
+		}
+		.trial.memorizing .bottom {
+			margin-top: auto;
+		}
+	}
+	/* Recall of Numbers on a computer (prototype): the grid alone across the page, the tools in a
+	   bar fixed at the bottom of the screen. */
+	@media (min-width: 761px) {
+		.trial.digits-recall {
+			padding-bottom: 7rem;
+		}
+		.sheet.digits {
+			padding: 0;
+			background: none;
+			box-shadow: none;
+		}
+		/* Kept for screen readers; the bar of the tunnel already says "Case n sur 80". */
+		.sheet.digits .sheet-head {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			margin: 0;
+		}
+		.sheet.digits .sheet-actions {
+			position: fixed;
+			right: 0;
+			bottom: 0;
+			left: 0;
+			z-index: 5;
+			flex-wrap: nowrap;
+			margin: 0;
+			padding: var(--s-3) var(--s-6);
+			border-top: 1px solid var(--border-subtle);
+			background: var(--surface-canvas);
+		}
+		.sheet.digits .edits .button {
+			min-height: 2.5rem;
+			padding: 0 var(--s-3);
+			font-size: var(--fs-label);
+		}
+		.sheet.digits .long {
+			display: none;
+		}
+		.bar-keys {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: var(--s-1) var(--s-2);
+			margin: 0;
+			color: var(--text-muted);
+			font-size: var(--fs-caption);
+		}
+		.keys.hidden-keys {
+			margin-top: var(--s-4);
+			justify-content: flex-start;
+		}
+	}
+	@media (max-width: 760px) {
+		.bar-keys {
 			display: none;
 		}
 	}

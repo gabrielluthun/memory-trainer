@@ -30,30 +30,38 @@
 <style>
 	.label {
 		display: block;
-		margin-bottom: 0.75rem;
-		font-weight: 700;
-		font-size: 1.1rem;
+		margin-bottom: var(--s-1);
+		color: var(--text-muted);
+		font-size: var(--fs-caption);
 	}
+	/* A segmented control, as the choice of the mode (prototype). */
 	.choices {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.75rem;
+		gap: 3px;
+		padding: 3px;
+		border: 1px solid var(--border-subtle);
+		border-radius: var(--r-2);
+		background: var(--surface-sunken);
 	}
 	button {
-		min-width: 4.75rem;
-		min-height: 3.25rem;
-		border: 1.5px solid var(--line);
-		border-radius: var(--radius-small);
-		background: var(--sheet);
-		color: var(--ink-muted);
-		font-family: var(--font-digits);
-		font-weight: 700;
-		font-size: 1.1rem;
+		min-width: 3.25rem;
+		min-height: 2.5rem;
+		padding: 0 var(--s-3);
+		border: 0;
+		border-radius: 4px;
+		background: transparent;
+		color: var(--text-secondary);
+		font-size: var(--fs-label);
+		font-weight: 550;
 		cursor: pointer;
 	}
+	button:hover {
+		color: var(--text-primary);
+	}
 	button.selected {
-		border-color: var(--pen);
-		background: var(--pen-wash);
-		color: var(--pen);
+		background: var(--surface-raised);
+		color: var(--text-primary);
+		box-shadow: 0 0 0 1px var(--border-strong);
 	}
 </style>

@@ -192,11 +192,10 @@
 
 <style>
 	.panel {
-		padding: 2.5rem 2.75rem;
-		background: var(--sheet);
-		border: 1px solid var(--line);
-		border-radius: 1.25rem;
-		box-shadow: var(--shadow);
+		padding: var(--s-5) var(--s-6);
+		border-radius: var(--r-3);
+		background: var(--surface-elevated);
+		box-shadow: var(--elev-1);
 	}
 	.panel + .panel {
 		margin-top: 1.5rem;
@@ -215,36 +214,36 @@
 		min-width: 0;
 		padding: 0;
 		aspect-ratio: 3 / 4;
-		border-radius: 0.45rem;
+		border-radius: var(--r-1);
 		font-size: clamp(0.8rem, 1.3vw, 1.2rem);
 		font-weight: 700;
 		white-space: nowrap;
 	}
 	.recall-cell {
-		border: 1.5px dashed var(--line);
+		border: 1px dashed var(--border-strong);
 		background: transparent;
 		cursor: pointer;
 	}
-	/* The face of a card stays white in both themes. */
+	/* The face of a card, as drawn in the memorization (two inks). */
 	.recall-cell.filled,
 	.reserve-slot {
-		border: 1px solid #c3cada;
-		background: #ffffff;
-		color: #1b2338;
+		border: 1px solid var(--card-edge);
+		background: var(--card-face);
+		color: var(--ink-black);
 	}
 	.recall-cell.selected {
-		border: 3px solid var(--pen);
-		background: var(--pen-wash);
-		box-shadow: 0 0 0 4px color-mix(in srgb, var(--pen) 18%, transparent);
+		border: 2px solid var(--accent);
+		background: var(--accent-wash);
 	}
 	.recall-cell.selected.filled {
-		background: #ffffff;
+		background: var(--card-face);
 	}
 	.number {
 		position: absolute;
 		top: 0.2rem;
 		left: 0.25rem;
-		color: var(--ink-muted);
+		color: var(--text-muted);
+		font-family: var(--font-mono);
 		font-size: 0.65rem;
 		font-weight: 400;
 	}
@@ -254,21 +253,22 @@
 		align-items: center;
 		gap: 1rem;
 		flex-wrap: wrap;
-		margin-top: 2rem;
-		padding-top: 2rem;
-		border-top: 1px solid var(--line);
+		margin-top: var(--s-5);
+		padding-top: var(--s-5);
+		border-top: 1px solid var(--border-subtle);
 	}
 	.reserve-head {
 		display: flex;
 		justify-content: space-between;
 		align-items: baseline;
 		gap: 1rem;
-		margin-bottom: 1.5rem;
-		color: var(--ink-muted);
+		margin-bottom: var(--s-4);
+		color: var(--text-secondary);
+		font-size: var(--fs-label);
 	}
 	.reserve-head h2 {
-		color: var(--ink);
-		font-size: 1.3rem;
+		color: var(--text-primary);
+		font-size: var(--fs-title);
 	}
 	.tabs {
 		display: grid;
@@ -276,24 +276,25 @@
 		gap: 0.25rem;
 		margin-bottom: 1rem;
 		padding: 0.25rem;
-		border: 1px solid var(--line);
-		border-radius: 0.9rem;
+		border: 1px solid var(--border-subtle);
+		border-radius: var(--r-2);
+		background: var(--surface-sunken);
 	}
 	.tab {
 		padding: 0.6rem;
 		border: none;
-		border-radius: 0.7rem;
+		border-radius: 4px;
 		background: transparent;
-		color: var(--ink);
+		color: var(--text-primary);
 		font-size: 1.6rem;
 		cursor: pointer;
 	}
 	.tab.red {
-		color: #c8102e;
+		color: var(--ink-red);
 	}
 	.tab[aria-selected='true'] {
-		background: var(--sheet);
-		box-shadow: var(--shadow);
+		background: var(--surface-raised);
+		box-shadow: 0 0 0 1px var(--border-strong);
 	}
 	.sections {
 		display: flex;
@@ -313,7 +314,7 @@
 		font-size: clamp(0.9rem, 1.6vw, 1.5rem);
 	}
 	.reserve-slot.empty {
-		border: 1px dashed var(--line);
+		border: 1px dashed var(--border-subtle);
 		background: transparent;
 		cursor: default;
 	}
