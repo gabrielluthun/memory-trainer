@@ -228,7 +228,7 @@
 	"words_copy_column_mark": "Column {column}: {right} out of {total}",
 
 	"history_discipline": "Discipline",
-	"history_all_disciplines": "All disciplines",
+	"history_all_disciplines": "All",
 	"history_mode": "Mode",
 	"history_all_modes": "All modes",
 	"history_empty": "No trial yet.",
@@ -237,11 +237,14 @@
 	"history_score": "Score",
 	"history_status": "Status",
 	"history_trials": "Trials",
+	"history_count_one": "{count} trial",
+	"history_count": "{count} trials",
 	"history_custom": "Custom, {count}",
 	"status_completed": "Counted",
 	"status_abandoned": "Abandoned",
 	"status_external_error": "External error",
 	"detail_missing": "This trial is not on this device.",
+	"detail_played_on": "{discipline} · played on {date}",
 	"detail_abandoned": "Abandoned trial, kept out of statistics: it was not marked.",
 	"detail_interrupted": "Interrupted trial, kept out of statistics: it was not marked.",
 
