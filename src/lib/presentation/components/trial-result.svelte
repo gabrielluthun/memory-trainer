@@ -123,7 +123,7 @@
 		</div>
 		<ul class="keys" aria-hidden="true">
 			{#each parts as { status, label } (status)}
-				<li><span class="swatch {status}"></span>{label()} <b>{correction.counts[status]}</b></li>
+				<li><span class="sample {status}"></span>{label()} <b>{correction.counts[status]}</b></li>
 			{/each}
 		</ul>
 	</div>
@@ -257,21 +257,41 @@
 		font-family: var(--font-mono);
 		font-weight: 500;
 	}
-	.swatch {
-		width: 0.8rem;
-		height: 0.8rem;
+	/* A small cell in the colours of the corrected copy (prototype). */
+	.sample {
+		width: 0.85rem;
+		height: 1.1rem;
 		border-radius: 2px;
 	}
-	.right {
+	.sample.right {
+		background: var(--wash-correct);
+		box-shadow: inset 0 0 0 1.5px var(--status-correct);
+	}
+	.sample.wrong {
+		background: var(--wash-error);
+		box-shadow: inset 0 0 0 1.5px var(--status-error);
+	}
+	.sample.missed {
+		background: var(--wash-omitted);
+		outline: 1.5px dashed var(--status-omitted);
+		outline-offset: -1.5px;
+	}
+	.sample.shifted {
+		background:
+			repeating-linear-gradient(135deg, var(--wash-shifted) 0 3px, transparent 3px 5px),
+			var(--surface-raised);
+		box-shadow: inset 0 0 0 1.5px var(--status-shifted);
+	}
+	.bar .right {
 		background: var(--status-correct);
 	}
-	.wrong {
+	.bar .wrong {
 		background: var(--status-error);
 	}
-	.missed {
+	.bar .missed {
 		background: var(--status-omitted);
 	}
-	.shifted {
+	.bar .shifted {
 		background: var(--status-shifted);
 	}
 	.insight {
