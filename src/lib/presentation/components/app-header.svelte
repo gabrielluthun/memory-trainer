@@ -238,6 +238,12 @@
 			display: none;
 		}
 	}
+	/* Wide screen: "Mon espace" is written, its icon is not needed (prototype). */
+	@media (min-width: 1001px) {
+		.person {
+			display: none;
+		}
+	}
 	/* Between the phone and the wide screen (iPad in portrait): a tighter header, and the texts of the
 	   status and the account kept for screen readers only, so the header fits without scrolling. */
 	@media (min-width: 761px) and (max-width: 1000px) {
