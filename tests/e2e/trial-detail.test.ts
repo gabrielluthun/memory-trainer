@@ -23,6 +23,6 @@ test('US11 CA1 — the result shows each expected digit next to the answer, erro
 	await expect(page.getByLabel(`Case 1 : ${digits[0]}, juste`)).toBeVisible();
 	await expect(page.getByLabel(`Case 11 : ${wrong} au lieu de ${digits[10]}`)).toBeVisible();
 	await expect(page.getByLabel(`Case 12 : vide, attendu ${digits[11]}`)).toBeVisible();
-	// 20 cells per row on a computer, 10 on a phone.
-	await expect(page.getByLabel(/^Ligne 1 : 10 sur (20|10)$/)).toBeVisible();
+	// No row mark nor legend (prototype): the breakdown of the result gives the counts.
+	await expect(page.getByRole('list', { name: 'Légende' })).toHaveCount(0);
 });
