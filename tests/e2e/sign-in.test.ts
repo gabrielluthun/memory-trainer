@@ -75,11 +75,12 @@ test.describe('without a session', () => {
 	});
 });
 
-test('ES03 — signing out from the settings ends the session, without asking to sign in again', async ({
+test('ES03 — signing out from My space ends the session, without asking to sign in again', async ({
 	page
 }) => {
 	await page.goto('/settings');
 	await expect(page.getByText('Connecté avec une passkey')).toBeVisible();
+	await page.getByRole('main').getByRole('link', { name: 'Mon espace' }).click();
 
 	await page.getByRole('button', { name: 'Se déconnecter' }).click();
 
