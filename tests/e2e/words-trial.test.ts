@@ -453,6 +453,9 @@ test('mobile — zooming with two fingers at the recall does not bring the page 
 }) => {
 	test.skip(!isPhone(page), 'Only the phone zooms with a pinch.');
 	await startRecall(page);
+	// The first word field takes the focus once the recall opens: let it settle before scrolling.
+	await expect(wordField(page, 1)).toBeFocused();
+	await page.waitForTimeout(200);
 	await page.evaluate(() => {
 		const spacer = document.createElement('div');
 		spacer.style.height = '3000px';
@@ -623,13 +626,9 @@ test('US04 CA3, CA5 — the result counts the right words, foret ≈ forêt stay
 	await expect(blank.locator('.expected')).toHaveText(words[3]);
 	await expect(blank).toHaveClass(/\bblank\b/);
 
-	// The legend is the one of Words, not the one of the digits (a phone has none, mock-up 07).
+	// No legend (prototype): the breakdown of the result gives the colours; columns keep their mark.
 	expect(await page.getByLabel(/^Ligne \d/).count()).toBe(0);
-	if (isPhone(page)) return;
-	const legend = page.getByRole('list', { name: 'Légende' });
-	await expect(legend).toContainText('Note de la colonne');
-	await expect(legend).toContainText('Juste, accents et majuscules ignorés');
-	await expect(legend).not.toContainText('Note de la ligne');
+	await expect(page.getByRole('list', { name: 'Légende' })).toHaveCount(0);
 });
 
 test('US04 — Rejouer starts Words again, in the action colour (events have no colour)', async ({
