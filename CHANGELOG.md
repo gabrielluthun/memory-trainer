@@ -2,6 +2,40 @@
 
 Ce qui change pour le pratiquant, version par version. Chaque section est recopiée dans la release GitHub de la version.
 
+## 0.2.3 — Refonte « Chronographe »
+
+Toute l'interface est redessinée : un style sobre, inspiré de l'horlogerie, où la couleur ne sert plus qu'à signaler (l'action, le juste, le faux, l'omis, le décalé). Les essais, l'historique et les réglages ne changent pas.
+
+### Partout
+
+- **Nouvelles polices** : Instrument Sans pour l'interface, IBM Plex Mono pour tout ce qui se compte (chiffres, chronos, scores).
+- **Thème clair et thème sombre**, qui suivent le réglage de l'appareil.
+- **Les épreuves n'ont plus de couleur** : un glyphe les distingue (0–9, A♠, Aa…).
+- **En-tête** en texte seul ; le menu déroulant des épreuves disparaît (la page Disciplines et « Reprendre » y mènent).
+
+### Accueil et lancement
+
+- **Accueil** : la carte « Reprendre » montre le format du prochain essai (éléments, mémorisation, rappel, motif), votre meilleur score et le dernier essai, avec « Jouer », « Mode personnalisé » et « Changer d'épreuve ». Nouvelle carte « Série », régularité sur 15 semaines, derniers essais avec une jauge, carte « Bientôt ».
+- **Page Disciplines** : filtre Toutes / Memory League / IAM, et les épreuves IAM annoncées.
+- **Écran de lancement** : les réglages dans une carte, les champs du mode personnalisé seulement en mode personnalisé, « Commencer » dans le Déroulé.
+
+### Pendant l'essai
+
+- **Barre discrète** : un seul ✕ pour abandonner, et la touche **Échap** fait de même.
+- **« Terminer »** remplace « Finished ». Sur téléphone, il reste collé en bas de l'écran.
+- **Pavé numérique** pour le rappel de Numbers sur téléphone : le clavier du système ne cache plus la grille.
+- **Mémorisation** : les groupes voisins sont atténués ; la pause affiche un compte à rebours et une barre.
+- **Rappel de Numbers** sur ordinateur : la grille sur toute la largeur, les outils dans une barre en bas.
+- **Cartes à jouer** dessinées en deux encres (♠ ♣ noir, ♥ ♦ rouge), lisibles hors ligne sans rien charger.
+
+### Résultat et historique
+
+- **Résultat** : score, temps et répartition des réponses d'un coup d'œil (justes, faux, omis, décalés), avec une courte animation.
+- **Statut « décalé »** : quand un élément a été sauté ou ajouté, les réponses qui suivent sont marquées décalées, et un encart dit ce qu'un + ou un − aurait rendu (« score possible 19 sur 80 »).
+- **Copie corrigée** : le juste encadré en vert, le faux en rouge, l'omis en pointillés, l'attendu sous la case ; filtre « Erreurs seulement ».
+- **Historique** : filtres en pastilles (Words y apparaît enfin), nombre d'essais, tableau simple ; un essai ouvert depuis l'historique dit quand il a été joué et ramène à la liste.
+- **Paramètres et Mon espace** redessinés ; « Se déconnecter » passe dans Mon espace.
+
 ## 0.2.2 — L'application s'appelle Mnemora
 
 - **Nouveau nom** : l'application s'appelle désormais **Mnemora**, dans l'en-tête, les titres des onglets, l'écran de connexion et l'application installée. Sur un appareil où elle est déjà installée, le nouveau nom peut n'apparaître sous l'icône qu'après une réinstallation.
