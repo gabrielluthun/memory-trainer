@@ -103,8 +103,7 @@ test('the general settings page keeps only the common settings', async ({ page }
 	await page.goto('/settings');
 
 	await expect(page.getByRole('radio', { name: 'English' })).toBeVisible();
-	await expect(page.getByRole('heading', { name: 'Synchronisation' })).toHaveCount(0);
-	await expect(page.getByText('Synchronisation', { exact: true })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Synchronisation' })).toBeVisible();
 	await expect(page.getByLabel('Groupe 1')).toHaveCount(0);
 	await expect(page.getByLabel('Aperçu')).toHaveCount(0);
 	await expect(page.getByText(/Motif d'affichage|Pauses de préparation/)).toHaveCount(0);
