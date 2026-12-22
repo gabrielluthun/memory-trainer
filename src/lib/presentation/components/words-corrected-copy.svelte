@@ -55,22 +55,6 @@
 		<h2 id="copy-title">{m.copy_title()}</h2>
 		<CopyFilter bind:errorsOnly />
 	</div>
-	<ul class="legend" aria-label={m.copy_legend()}>
-		<li>
-			<span class="sample right">foret <small>≈ forêt</small></span>
-			{m.words_copy_legend_right()}
-		</li>
-		<li>
-			<span class="sample wrong"><s>loup</s> <span class="correction">renard</span></span>
-			{m.copy_legend_wrong()}
-		</li>
-		<li><span class="sample blank"></span> {m.copy_legend_blank()}</li>
-		<li><span class="sample shifted">↔</span> {m.copy_legend_shifted()}</li>
-		<li>
-			<span class="mark">14<small>/15</small></span>
-			{m.words_copy_legend_column_mark()}
-		</li>
-	</ul>
 
 	<div class="columns" class:errors-only={errorsOnly}>
 		{#each columns as column, columnIndex (columnIndex)}
@@ -121,11 +105,9 @@
 </section>
 
 <style>
+	/* No sheet nor legend (prototype): the breakdown of the result says the colours. */
 	.sheet {
-		padding: var(--s-5) var(--s-6);
-		border-radius: var(--r-3);
-		background: var(--surface-elevated);
-		box-shadow: var(--elev-1);
+		display: grid;
 	}
 	.sheet-head {
 		display: flex;
@@ -139,54 +121,6 @@
 		margin: 0;
 		color: var(--text-primary);
 		font-size: var(--fs-title);
-	}
-	.legend {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-2) var(--s-5);
-		margin: 0 0 var(--s-5);
-		padding: 0;
-		list-style: none;
-		color: var(--text-secondary);
-		font-size: var(--fs-label);
-	}
-	.legend li {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-	}
-	.sample {
-		display: inline-flex;
-		align-items: baseline;
-		gap: 0.4rem;
-		padding: 0.1rem 0.4rem;
-		border-radius: var(--cell-radius);
-		color: var(--text-primary);
-		font-weight: 550;
-	}
-	.sample small {
-		color: var(--text-muted);
-		font-weight: 400;
-	}
-	.sample.wrong s {
-		color: var(--text-secondary);
-		text-decoration-color: var(--status-error);
-		text-decoration-thickness: 2px;
-	}
-	.sample .correction {
-		color: var(--status-error);
-		font-weight: 600;
-	}
-	.sample.blank {
-		width: 2.4rem;
-		height: 1.8rem;
-		outline: 1.5px dashed var(--status-omitted);
-		outline-offset: -1.5px;
-		background: var(--wash-omitted);
-	}
-	.sample.shifted {
-		color: var(--status-shifted);
-		font-family: var(--font-mono);
 	}
 	/* As many columns as fit, each wide enough for the longest word of the list (18 letters). */
 	.columns {
@@ -214,18 +148,15 @@
 		transition: opacity var(--t-fast) var(--ease-snap);
 	}
 	/* The statuses (0.2.3): the frame and the wash say the status, the text says the word. */
-	.right,
-	.sample.right {
+	.right {
 		outline: 1.5px solid var(--status-correct);
 		outline-offset: -1.5px;
 		background: var(--wash-correct);
 	}
-	.wrong,
-	.sample.wrong {
+	.wrong {
 		background: var(--wash-error);
 	}
-	.shifted,
-	.sample.shifted {
+	.shifted {
 		background:
 			repeating-linear-gradient(135deg, var(--wash-shifted) 0 5px, transparent 5px 9px),
 			var(--surface-raised);
@@ -299,26 +230,13 @@
 		font-weight: 600;
 		white-space: nowrap;
 	}
-	.legend .mark {
-		display: inline;
-		margin: 0;
-		padding: 0;
-		border: 0;
-		font-size: 1rem;
-	}
 	.mark small {
 		color: var(--text-muted);
 		font-size: 0.8em;
 		font-weight: 400;
 	}
 	@media (max-width: 760px) {
-		.sheet {
-			padding: var(--s-4) var(--s-3);
-		}
-		/* Mock-up 07 on a phone: no legend, two columns side by side, one when a word is long. */
-		.legend {
-			display: none;
-		}
+		/* Mock-up 07 on a phone: two columns side by side, one when a word is long. */
 		.columns {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 			gap: 1.25rem 1rem;
