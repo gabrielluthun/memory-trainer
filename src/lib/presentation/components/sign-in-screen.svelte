@@ -43,11 +43,10 @@
 	}
 	.card {
 		width: min(100%, 34rem);
-		padding: 2.75rem 2.5rem 2rem;
-		background: var(--sheet);
-		border: 1px solid var(--line);
-		border-radius: 1.25rem;
-		box-shadow: var(--shadow);
+		padding: var(--s-7) var(--s-6) var(--s-6);
+		border-radius: var(--r-3);
+		background: var(--surface-elevated);
+		box-shadow: var(--elev-2);
 	}
 	.key {
 		display: grid;
@@ -55,9 +54,9 @@
 		width: 4.25rem;
 		height: 4.25rem;
 		margin: 0 auto 1.25rem;
-		border-radius: 1rem;
-		background: var(--pen-wash);
-		color: var(--pen);
+		border-radius: var(--r-2);
+		background: var(--accent-wash);
+		color: var(--accent);
 	}
 	.key svg {
 		width: 1.75rem;
@@ -68,28 +67,27 @@
 		stroke-linecap: round;
 	}
 	h1 {
-		margin: 0 0 1rem;
-		font-size: 2.1rem;
+		margin: 0 0 var(--s-3);
+		font-size: var(--fs-display-m);
 	}
 	.lead {
 		margin: 0 0 1.5rem;
-		color: var(--ink-muted);
-		font-size: 1.15rem;
+		color: var(--text-secondary);
 	}
 	/* Hanko's element, in the colours of the app (variables of hanko-elements). */
 	hanko-auth {
 		--font-family: var(--font-ui);
-		--font-size: 1.05rem;
-		--font-weight: 700;
-		--color: var(--ink);
-		--color-shade-1: var(--ink-muted);
-		--color-shade-2: var(--line);
-		--brand-color: var(--ink);
-		--brand-contrast-color: var(--sheet);
-		--background-color: var(--sheet);
-		--error-color: var(--correction);
-		--link-color: var(--pen);
-		--border-radius: var(--radius);
+		--font-size: 1rem;
+		--font-weight: 600;
+		--color: var(--text-primary);
+		--color-shade-1: var(--text-secondary);
+		--color-shade-2: var(--border-subtle);
+		--brand-color: var(--text-primary);
+		--brand-contrast-color: var(--surface-elevated);
+		--background-color: var(--surface-elevated);
+		--error-color: var(--status-error);
+		--link-color: var(--accent);
+		--border-radius: var(--r-2);
 		--item-height: 3.5rem;
 		--container-padding: 0;
 		--container-max-width: 100%;
@@ -101,7 +99,7 @@
 	}
 	.hint {
 		margin: 1rem 0 0;
-		color: var(--ink-faint);
+		color: var(--text-muted);
 		font-size: 0.95rem;
 	}
 	.offline {
@@ -109,16 +107,15 @@
 		padding: 0.5rem 1rem;
 		border: 0;
 		background: none;
-		color: var(--ink-muted);
+		color: var(--text-secondary);
 		font: inherit;
-		font-weight: 700;
-		font-size: 1.15rem;
+		font-weight: 600;
 		cursor: pointer;
 	}
 	.note {
 		max-width: 30rem;
 		margin: 1.5rem 0 0;
-		color: var(--ink-muted);
+		color: var(--text-secondary);
 	}
 	@media (max-width: 760px) {
 		.sign-in {

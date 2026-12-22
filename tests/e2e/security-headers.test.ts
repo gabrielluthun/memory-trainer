@@ -66,7 +66,7 @@ test('ES13 — a trial, the history and the settings run under the CSP, without 
 	await expect(page.getByText(/^Groupe \d+ sur \d+$/)).toBeVisible();
 	await page.keyboard.press('Enter');
 	await expect(page.getByRole('heading', { name: 'Votre rappel' })).toBeVisible();
-	await page.getByRole('button', { name: 'Finished' }).click();
+	await page.getByRole('button', { name: 'Terminer' }).click();
 	await expect(page.getByRole('heading', { name: /sur 80/ })).toBeVisible();
 	await page.getByRole('link', { name: 'Historique' }).first().click();
 	await expect(page.getByRole('list', { name: 'Essais' }).getByRole('link')).toHaveCount(1);

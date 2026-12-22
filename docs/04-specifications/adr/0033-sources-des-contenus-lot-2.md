@@ -76,3 +76,8 @@ Au lot 2 : Numbers, Images et Words par IA (Words retouchée), Cards par une gra
 - Aucune mention de la source dans l'application, à la demande du développeur.
 
 > Hypothèse à valider : la liste est libre de droits, selon le développeur (confirmé par un champion de France). Aucune licence écrite n'a été trouvée ; à confirmer par une source d'IAM avant la release 0.2.0 (LIC01, LIC02).
+
+## Complément : cartes dessinées en CSS (version 0.2.3)
+
+- Avec la refonte « Chronographe », les cartes sont **dessinées en CSS** (index et grande enseigne, en deux encres : ♠ ♣ en noir, ♥ ♦ en rouge). Le jeu de Heratexx (SVG) et son script d'import sont retirés : ce complément remplace la ligne **Cartes** de la décision.
+- Aucune attribution ni fichier à charger : les cartes s'affichent aussi hors ligne sans rien mettre en cache.

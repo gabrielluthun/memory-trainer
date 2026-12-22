@@ -44,7 +44,7 @@ test('US20 CA1 — without network, the app opens and a whole trial can be playe
 	await expect(page.getByText(/^Groupe \d+ sur \d+$/)).toBeVisible();
 	await page.keyboard.press('Enter');
 	await expect(page.getByRole('heading', { name: 'Votre rappel' })).toBeVisible();
-	await page.getByRole('button', { name: 'Finished' }).click();
+	await page.getByRole('button', { name: 'Terminer' }).click();
 	await expect(page.getByRole('heading', { name: /sur 80/ })).toBeVisible();
 
 	await page.getByRole('link', { name: 'Historique' }).first().click();
@@ -76,7 +76,7 @@ test('US20 CA2 — back online, the trial is sent once, with its original date',
 	await expect(page.getByText(/^Groupe \d+ sur \d+$/)).toBeVisible();
 	const startedBefore = Date.now();
 	await page.keyboard.press('Enter');
-	await page.getByRole('button', { name: 'Finished' }).click();
+	await page.getByRole('button', { name: 'Terminer' }).click();
 	await expect(page.getByRole('heading', { name: /sur 80/ })).toBeVisible();
 	expect(trialCalls(dataApi)).toHaveLength(0);
 
@@ -119,7 +119,10 @@ test('US20 CA1 — a two-level address of Numbers opened cold offline gets the a
 	await expect(page.getByRole('heading', { name: 'Lancer un essai de Numbers' })).toBeVisible();
 });
 
-test('a Cards trial is done offline, its cards come from the cache', async ({ page, context }) => {
+test('a Cards trial is done offline, its cards drawn without any request', async ({
+	page,
+	context
+}) => {
 	await installed(page);
 	await context.setOffline(true);
 	const failed: string[] = [];
@@ -131,33 +134,21 @@ test('a Cards trial is done offline, its cards come from the cache', async ({ pa
 	await page.getByRole('button', { name: 'Commencer' }).click();
 	await expect(page.getByText('Groupe 1 sur 18')).toBeVisible();
 
-	// Every card of the group is an image that loaded, from the cache.
-	const cards = page.locator('.track li.current img');
+	// The cards are drawn in CSS: nothing to fetch, they show offline (0.2.3).
+	const cards = page.locator('.track li.current .card');
 	await expect(cards).toHaveCount(3);
-	await expect
-		.poll(() =>
-			cards.evaluateAll((images) =>
-				images.every((image) => (image as HTMLImageElement).naturalWidth > 0)
-			)
-		)
-		.toBe(true);
+	await expect(cards.first()).toHaveAttribute('aria-label', / de /);
 	await page.keyboard.press('ArrowRight');
 	await expect(page.getByText('Groupe 2 sur 18')).toBeVisible();
-	await expect
-		.poll(() =>
-			page
-				.locator('.track li.current img')
-				.evaluateAll((images) =>
-					images.every((image) => (image as HTMLImageElement).naturalWidth > 0)
-				)
-		)
-		.toBe(true);
+	await expect(page.locator('.track li.current .card')).toHaveCount(3);
 
 	await page.keyboard.press('Enter');
 	await expect(page.getByRole('heading', { name: 'Votre rappel' })).toBeVisible();
-	await page.getByRole('button', { name: 'Finished' }).click();
+	await page.getByRole('button', { name: 'Terminer' }).click();
 	await expect(page.getByRole('heading', { name: /sur 52/ })).toBeVisible();
-	expect(failed.filter((url) => url.includes('/content/cards/'))).toEqual([]);
+	// Nothing of the app itself failed to load (the services outside are offline, as expected).
+	const origin = new URL(page.url()).origin;
+	expect(failed.filter((url) => url.startsWith(origin))).toEqual([]);
 });
 
 test('a Words trial is done offline, its words are embedded and the trial is sent back online', async ({
@@ -192,7 +183,7 @@ test('a Words trial is done offline, its words are embedded and the trial is sen
 		await page.keyboard.type(word);
 		await page.keyboard.press('Enter');
 	}
-	await page.getByRole('button', { name: 'Finished' }).click();
+	await page.getByRole('button', { name: 'Terminer' }).click();
 	await expect(page.getByRole('heading', { name: /3\s*sur 50/ })).toBeVisible();
 	expect(trialCalls(dataApi)).toHaveLength(0);
 

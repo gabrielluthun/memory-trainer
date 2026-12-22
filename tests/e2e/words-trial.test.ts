@@ -291,7 +291,7 @@ test('US04 CA4 — at 834 px (iPad in portrait), the longest word stays in its f
 
 async function startRecall(page: Page) {
 	await launch(page);
-	await page.getByRole('button', { name: 'Finished' }).click();
+	await page.getByRole('button', { name: 'Terminer' }).click();
 	await expect(page.getByRole('heading', { name: 'Votre rappel' })).toBeAttached();
 }
 
@@ -453,6 +453,9 @@ test('mobile — zooming with two fingers at the recall does not bring the page 
 }) => {
 	test.skip(!isPhone(page), 'Only the phone zooms with a pinch.');
 	await startRecall(page);
+	// The first word field takes the focus once the recall opens: let it settle before scrolling.
+	await expect(wordField(page, 1)).toBeFocused();
+	await page.waitForTimeout(200);
 	await page.evaluate(() => {
 		const spacer = document.createElement('div');
 		spacer.style.height = '3000px';
@@ -499,8 +502,8 @@ test('mobile — the recall fits above the system keyboard, buttons included', a
 	expect(listHeight).toBeGreaterThanOrEqual(120);
 	await visible(page.getByRole('button', { name: 'Insérer' }));
 	await visible(page.getByRole('button', { name: 'Supprimer' }));
-	await visible(page.getByRole('button', { name: 'Finished' }));
-	const right = await page.getByRole('button', { name: 'Finished' }).boundingBox();
+	await visible(page.getByRole('button', { name: 'Terminer' }));
+	const right = await page.getByRole('button', { name: 'Terminer' }).boundingBox();
 	expect(right!.x + right!.width).toBeLessThanOrEqual(size.width);
 
 	// Down to the 15th word, then Enter: column 2, its first field visible.
@@ -510,7 +513,7 @@ test('mobile — the recall fits above the system keyboard, buttons included', a
 	await expect(page.getByText('Colonne 2 sur 4')).toBeVisible();
 	await expect(wordField(page, 16)).toBeFocused();
 	await visible(wordField(page, 16));
-	await visible(page.getByRole('button', { name: 'Finished' }));
+	await visible(page.getByRole('button', { name: 'Terminer' }));
 	// The list scrolls in its own frame.
 	const frame = page.locator('.text-recall .columns');
 	expect(await frame.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
@@ -569,7 +572,7 @@ async function finishWithEveryCase(
 		if (word !== '') await page.keyboard.type(word);
 		await page.keyboard.press('Enter');
 	}
-	await page.getByRole('button', { name: 'Finished' }).click();
+	await page.getByRole('button', { name: 'Terminer' }).click();
 	return words;
 }
 
@@ -623,16 +626,12 @@ test('US04 CA3, CA5 — the result counts the right words, foret ≈ forêt stay
 	await expect(blank.locator('.expected')).toHaveText(words[3]);
 	await expect(blank).toHaveClass(/\bblank\b/);
 
-	// The legend is the one of Words, not the one of the digits (a phone has none, mock-up 07).
+	// No legend (prototype): the breakdown of the result gives the colours; columns keep their mark.
 	expect(await page.getByLabel(/^Ligne \d/).count()).toBe(0);
-	if (isPhone(page)) return;
-	const legend = page.getByRole('list', { name: 'Légende' });
-	await expect(legend).toContainText('Note de la colonne');
-	await expect(legend).toContainText('Juste, accents et majuscules ignorés');
-	await expect(legend).not.toContainText('Note de la ligne');
+	await expect(page.getByRole('list', { name: 'Légende' })).toHaveCount(0);
 });
 
-test('US04 — Rejouer starts Words again, and its result is in the colour of Words', async ({
+test('US04 — Rejouer starts Words again, in the action colour (events have no colour)', async ({
 	page
 }) => {
 	await finishWithEveryCase(page);
@@ -641,7 +640,7 @@ test('US04 — Rejouer starts Words again, and its result is in the colour of Wo
 		.or(page.getByRole('button', { name: /Rejouer/ }))
 		.first()
 		.evaluate((element) => getComputedStyle(element).backgroundColor);
-	expect(color).toBe('rgb(168, 90, 20)');
+	expect(color).toBe('rgb(36, 70, 211)');
 	await page
 		.getByRole('link', { name: /Rejouer/ })
 		.or(page.getByRole('button', { name: /Rejouer/ }))

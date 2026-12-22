@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { getApp } from '#lib/app-container.ts';
 	import AppHeader from '#lib/presentation/components/app-header.svelte';
 	import type { Language } from '#lib/domain/settings/settings.ts';
@@ -48,148 +49,141 @@
 <main class="settings">
 	<h1>{m.settings_title()}</h1>
 
-	<div class="card">
-		<div class="row">
-			<div>
-				<span id="language-title" class="title">{m.settings_language()}</span>
-				<p class="hint">{m.settings_language_hint()}</p>
-			</div>
-			<div class="languages" role="radiogroup" aria-labelledby="language-title">
-				{#each languages as option (option.value)}
-					<button
-						type="button"
-						role="radio"
-						lang={option.value}
-						aria-label={option.name}
-						aria-checked={language === option.value}
-						class:selected={language === option.value}
-						onclick={() => save(() => app.settings.setLanguage(option.value))}
-					>
-						{option.short}
-					</button>
-				{/each}
-			</div>
-		</div>
-	</div>
-
-	<div class="card">
-		<div class="row">
-			<div>
-				<span class="title">{m.settings_account()}</span>
-				<p class="hint">
-					{connection.status === 'signed-in'
-						? m.settings_signed_in()
-						: connection.status === 'signed-out'
-							? m.settings_signed_out()
-							: m.settings_connection_unknown()}
-				</p>
-			</div>
-			{#if connection.status === 'signed-in'}
-				<button class="button button-secondary" type="button" onclick={() => connection.signOut()}>
-					{m.settings_sign_out()}
+	<!-- Sections stacked as the prototype: a title, a text, then the choice or the action. -->
+	<section class="card" aria-labelledby="language-title">
+		<h2 id="language-title">{m.settings_language()}</h2>
+		<p class="hint">{m.settings_language_hint()}</p>
+		<div class="languages" role="radiogroup" aria-labelledby="language-title">
+			{#each languages as option (option.value)}
+				<button
+					type="button"
+					role="radio"
+					lang={option.value}
+					aria-checked={language === option.value}
+					class:selected={language === option.value}
+					onclick={() => save(() => app.settings.setLanguage(option.value))}
+				>
+					{option.name}
 				</button>
-			{:else if connection.status === 'signed-out'}
-				<button class="button button-secondary" type="button" onclick={() => connection.ask()}>
-					{m.sign_in_title()}
-				</button>
-			{/if}
+			{/each}
 		</div>
+	</section>
 
-		<div class="row">
-			<div>
-				<span class="title">{m.settings_sync()}</span>
-				<p class="hint">{lastSync}</p>
-			</div>
-			<button
-				class="button button-secondary"
-				type="button"
-				disabled={connection.status !== 'signed-in' || app.sync.state === 'running'}
-				onclick={() => app.sync.sync()}
-			>
-				{m.settings_sync_now()}
+	<section class="card" aria-labelledby="account-title">
+		<h2 id="account-title">{m.settings_account()}</h2>
+		<p class="hint">
+			{connection.status === 'signed-in'
+				? m.settings_signed_in()
+				: connection.status === 'signed-out'
+					? m.settings_signed_out()
+					: m.settings_connection_unknown()}
+		</p>
+		{#if connection.status === 'signed-out'}
+			<button class="button button-primary" type="button" onclick={() => connection.ask()}>
+				{m.sign_in_title()}
 			</button>
-		</div>
-	</div>
+		{:else}
+			<a class="button button-secondary" href={resolve('/account')}>{m.my_space()}</a>
+		{/if}
+	</section>
+
+	<section class="card" aria-labelledby="sync-title">
+		<h2 id="sync-title">{m.settings_sync()}</h2>
+		<p class="hint">{lastSync}</p>
+		<button
+			class="button button-secondary"
+			type="button"
+			disabled={connection.status !== 'signed-in' || app.sync.state === 'running'}
+			onclick={() => app.sync.sync()}
+		>
+			{m.settings_sync_now()}
+		</button>
+	</section>
 
 	<p class="status" role="status">{saved ? m.settings_saved() : ''}</p>
 </main>
 
 <style>
 	.settings {
-		max-width: 60rem;
-		padding: 3rem 2.5rem;
+		display: grid;
+		gap: var(--s-4);
+		max-width: 44rem;
+		margin: 0 auto;
+		padding: var(--s-7) var(--s-6);
 	}
 	h1 {
-		font-size: 3rem;
-		margin-bottom: 2rem;
+		margin-bottom: var(--s-2);
+		font-size: var(--fs-display-m);
 	}
 	.card {
-		padding: 0.5rem 2rem;
-		background: var(--sheet);
-		border: 1px solid var(--line);
-		border-radius: 1.25rem;
+		display: grid;
+		justify-items: start;
+		gap: var(--s-2);
+		padding: var(--s-5);
+		border-radius: var(--r-3);
+		background: var(--surface-elevated);
+		box-shadow: var(--elev-1);
 	}
-	.card + .card {
-		margin-top: 1.5rem;
-	}
-	.row {
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		gap: 2rem;
-		padding: 1.5rem 0;
-	}
-	.row + .row {
-		border-top: 1px solid var(--line);
-	}
-	.title {
-		display: block;
-		font-weight: 700;
-		font-size: 1.2rem;
+	h2 {
+		margin: 0;
+		font-family: var(--font-ui);
+		font-size: var(--fs-body);
+		font-weight: 600;
+		font-stretch: 100%;
 	}
 	.hint {
-		margin: 0.25rem 0 0;
-		color: var(--ink-muted);
+		margin: 0;
+		color: var(--text-secondary);
+		font-size: var(--fs-label);
 	}
+	.card .button {
+		min-height: 2.5rem;
+		margin-top: var(--s-1);
+		padding: 0 var(--s-4);
+		font-size: var(--fs-label);
+	}
+	/* The same segmented control as the filters of the app, across the card. */
 	.languages {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		min-width: 14rem;
-		padding: 0.35rem;
-		border: 1px solid var(--line);
-		border-radius: var(--radius);
-		background: var(--paper);
+		display: flex;
+		justify-self: stretch;
+		gap: 3px;
+		padding: 3px;
+		border: 1px solid var(--border-subtle);
+		border-radius: var(--r-2);
+		background: var(--surface-sunken);
 	}
 	.languages button {
-		min-height: 3.25rem;
+		min-height: 2.5rem;
+		padding: 0 var(--s-3);
 		border: 0;
-		border-radius: var(--radius-small);
+		border-radius: 4px;
 		background: transparent;
-		color: var(--ink-muted);
+		color: var(--text-secondary);
 		font: inherit;
-		font-weight: 700;
-		font-size: 1.15rem;
+		font-size: var(--fs-label);
+		font-weight: 550;
 		cursor: pointer;
 	}
+	.languages button:hover {
+		color: var(--text-primary);
+	}
 	.languages button.selected {
-		background: var(--sheet);
-		color: var(--ink);
-		box-shadow: var(--shadow);
+		background: var(--surface-raised);
+		color: var(--text-primary);
+		box-shadow: 0 0 0 1px var(--border-strong);
 	}
 	.status {
 		min-height: 1.5rem;
-		margin: 1rem 0 0;
-		color: var(--right);
+		margin: 0;
+		color: var(--status-correct);
+		font-size: var(--fs-label);
 	}
 	@media (max-width: 760px) {
 		.settings {
-			padding: 2rem 1rem;
-		}
-		h1 {
-			font-size: 2.25rem;
+			padding: var(--s-5) var(--s-4);
 		}
 		.card {
-			padding: 0.5rem 1.25rem;
+			padding: var(--s-4);
 		}
 	}
 </style>

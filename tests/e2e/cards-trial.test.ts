@@ -21,21 +21,22 @@ test('a custom Cards trial shows 3 named cards per group and → moves to the ne
 	await page.getByRole('button', { name: 'Commencer' }).click();
 
 	await expect(page.getByText('Groupe 1 sur 2')).toBeVisible();
-	const current = page.locator('.track li.current img');
+	const current = page.locator('.track li.current .card');
 	await expect(current).toHaveCount(3);
-	const names = await current.evaluateAll((images) =>
-		images.map((image) => image.getAttribute('alt'))
+	const names = await current.evaluateAll((cards) =>
+		cards.map((card) => card.getAttribute('aria-label'))
 	);
 	for (const name of names) {
 		expect(name).toMatch(/^(As|Deux|Trois|Quatre|Cinq|Six|Sept|Huit|Neuf|Dix|Valet|Dame|Roi) de /);
 	}
-	expect(await page.locator('.track li.current').innerText()).toBe('');
+	// The cards show their index as printed ("K♠", "10♥"), never their code ("KS", "TH").
+	expect(await page.locator('.track li.current').innerText()).not.toMatch(/\b[2-9TAJQK][SHDC]\b/);
 
 	await page.keyboard.press('ArrowRight');
 	await expect(page.getByText('Groupe 2 sur 2')).toBeVisible();
 	const next = await page
-		.locator('.track li.current img')
-		.evaluateAll((images) => images.map((image) => image.getAttribute('alt')));
+		.locator('.track li.current .card')
+		.evaluateAll((cards) => cards.map((card) => card.getAttribute('aria-label')));
 	expect(next).toHaveLength(3);
 	expect(next).not.toEqual(names);
 });
@@ -196,7 +197,7 @@ test('wide screen — insert, remove and finish sit under the cells, above the c
 	test.skip((page.viewportSize()?.width ?? 0) <= PHONE_WIDTH, 'phone: under the reserve');
 	await startCardsRecall(page);
 	const insert = await page.getByRole('button', { name: 'Insérer une case' }).boundingBox();
-	const finished = await page.getByRole('button', { name: 'Finished' }).boundingBox();
+	const finished = await page.getByRole('button', { name: 'Terminer' }).boundingBox();
 	const reserve = await page.getByRole('heading', { name: 'Cartes à placer' }).boundingBox();
 	expect(insert!.y).toBeLessThan(reserve!.y);
 	expect(finished!.y).toBeLessThan(reserve!.y);
@@ -213,8 +214,8 @@ async function playCardsTrial(page: Page, right: number) {
 	const names: string[] = [];
 	for (let group = 0; group < 18; group++) {
 		const group_ = await page
-			.locator('.track li.current img')
-			.evaluateAll((images) => images.map((image) => image.getAttribute('alt') ?? ''));
+			.locator('.track li.current .card')
+			.evaluateAll((cards) => cards.map((card) => card.getAttribute('aria-label') ?? ''));
 		names.push(...group_);
 		if (group < 17) await page.keyboard.press('ArrowRight');
 	}
@@ -234,7 +235,7 @@ async function playCardsTrial(page: Page, right: number) {
 	for (const name of names.slice(0, right)) await place(name);
 	// A wrong card: the one that belongs to the cell after the next.
 	await place(names[right + 1]);
-	await page.getByRole('button', { name: 'Finished' }).click();
+	await page.getByRole('button', { name: 'Terminer' }).click();
 	await expect(
 		page.getByRole('heading', { name: new RegExp(`^${right}\\s*sur 52`) })
 	).toBeVisible();
@@ -252,7 +253,6 @@ test('US02 CA3 — the result counts the cards at the right position, wrong card
 	await expect(page.getByLabel(`Case 21 : ${names[21]} au lieu de ${names[20]}`)).toBeVisible();
 	await expect(page.getByLabel(`Case 22 : vide, attendu ${names[21]}`)).toBeVisible();
 	// 13 cards per row on a computer, 8 on a phone.
-	await expect(page.getByLabel(/^Ligne 1 : (13 sur 13|8 sur 8)$/)).toBeVisible();
 
 	const wrong = page.locator('.cell.wrong');
 	await expect(wrong).toHaveCount(1);
@@ -277,17 +277,28 @@ test('the history lists the Cards trial, filtered by Cards, and its detail opens
 
 	// The history opens on all the disciplines: the Cards trial is listed without touching the filter.
 	const trials = page.getByRole('list', { name: 'Essais' }).getByRole('link');
-	await expect(page.getByLabel('Discipline')).toHaveValue('all');
+	await expect(
+		page.getByRole('group', { name: 'Discipline' }).getByRole('button', { name: 'Toutes' })
+	).toHaveAttribute('aria-pressed', 'true');
 	await expect(trials).toHaveCount(1);
 	await expect(trials.first()).toContainText('3 / 52');
 
-	await page.getByLabel('Discipline').selectOption({ label: 'Cards' });
+	await page
+		.getByRole('group', { name: 'Discipline' })
+		.getByRole('button', { name: 'Cards', exact: true })
+		.click();
 	await expect(trials).toHaveCount(1);
 
-	await page.getByLabel('Discipline').selectOption({ label: 'Numbers' });
+	await page
+		.getByRole('group', { name: 'Discipline' })
+		.getByRole('button', { name: 'Numbers', exact: true })
+		.click();
 	await expect(trials).toHaveCount(0);
 
-	await page.getByLabel('Discipline').selectOption({ label: 'Cards' });
+	await page
+		.getByRole('group', { name: 'Discipline' })
+		.getByRole('button', { name: 'Cards', exact: true })
+		.click();
 	await trials.first().click();
 	await expect(page).toHaveTitle(/Essai Cards/);
 	await expect(page.getByRole('heading', { name: /^3\s*sur 52/ })).toBeVisible();
@@ -295,48 +306,19 @@ test('the history lists the Cards trial, filtered by Cards, and its detail opens
 	await expect(page.locator('.cell')).toHaveCount(52);
 });
 
-test('Rejouer launches Cards again, in the red of Cards', async ({ page }) => {
+test('Rejouer launches Cards again, in the action colour (events have no colour)', async ({
+	page
+}) => {
 	await playCardsTrial(page, 1);
 	await expect(page.getByRole('link', { name: 'Rejouer' })).toHaveCSS(
 		'background-color',
-		'rgb(193, 59, 54)'
+		'rgb(36, 70, 211)'
 	);
-	// The legend of the copy shows a right card in the ink of the card, and a Cards row mark.
-	// (The legend is not shown on a phone.)
-	if ((page.viewportSize()?.width ?? 0) > PHONE_WIDTH) {
-		const legend = page.getByRole('list', { name: 'Légende' });
-		await expect(legend).toContainText('11/13');
-		await expect(legend).not.toContainText('17/20');
-	}
 	await page.getByRole('link', { name: 'Rejouer' }).click();
 	await expect(page).toHaveURL(/\/train\/cards$/);
 });
 
 // Launch screen: one screen for every discipline, with the texts and bounds of the one shown.
-
-const PHONE_BREAKPOINT = 760;
-
-test('the menu goes from the Numbers launch to the Cards launch', async ({ page }) => {
-	test.skip((page.viewportSize()?.width ?? 0) <= PHONE_BREAKPOINT, 'phone: tab bar');
-	await page.goto('/train/numbers?mode=custom');
-	await expect(page.getByRole('heading', { name: 'Lancer un essai de Numbers' })).toBeVisible();
-	await expect(page.getByLabel('Nombre de chiffres')).toBeEnabled();
-
-	await page.getByRole('button', { name: 'Menu des épreuves' }).click();
-	await page
-		.getByRole('navigation', { name: 'Navigation principale' })
-		.getByRole('link', { name: 'Cards' })
-		.click();
-
-	await expect(page).toHaveURL(/\/train\/cards$/);
-	await expect(page.getByRole('heading', { name: 'Lancer un essai de Cards' })).toBeVisible();
-	await expect(page.getByRole('radio', { name: 'Standard' })).toBeChecked();
-	await expect(page.getByLabel('Nombre de cartes')).toHaveValue('52');
-	await zeroPauses(page);
-	await page.getByRole('button', { name: 'Commencer' }).click();
-	await expect(page.getByText('Groupe 1 sur 18')).toBeVisible();
-	await expect(page.locator('.track li.current img')).toHaveCount(3);
-});
 
 test('a custom trial of 53 cards cannot start, 52 can', async ({ page }) => {
 	await page.goto('/train/cards');

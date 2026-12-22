@@ -65,7 +65,7 @@ test('US19 CA2 — in English, times use a decimal point and the history says "T
 	await expect(page.getByText(/^Group \d+ of \d+$/)).toBeVisible();
 	await page.keyboard.press('Enter');
 	await expect(page.getByRole('heading', { name: 'Your recall' })).toBeVisible();
-	await page.getByRole('button', { name: 'Finished' }).click();
+	await page.getByRole('button', { name: 'Finish' }).click();
 
 	await expect(page.getByRole('heading', { name: /^0\s*out of 80/ })).toBeVisible();
 	await expect(page.locator('.times dd').first()).toHaveText(/^\d+\.\d\d s$/);

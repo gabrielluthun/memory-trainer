@@ -106,3 +106,12 @@ describe('CardsDiscipline — focused training on suits', () => {
 		expect(new CardsDiscipline().focus).toBeNull();
 	});
 });
+
+describe('CardsDiscipline — matches', () => {
+	it('matches an answer only with the same card (the shifts of the corrected copy)', () => {
+		const cards = new CardsDiscipline();
+
+		expect(cards.matches('KS', 'KS')).toBe(true);
+		expect(cards.matches('KS', 'KH')).toBe(false);
+	});
+});

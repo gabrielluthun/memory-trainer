@@ -77,11 +77,12 @@ export class WordsDiscipline implements Discipline<string, string> {
 	score(items: string[], answers: (string | null)[]): ItemResult<string, string>[] {
 		return items.map((expected, index) => {
 			const answer = answers[index] ?? null;
-			const correct =
-				answer !== null &&
-				normalizeWord(answer) !== '' &&
-				normalizeWord(answer) === normalizeWord(expected);
+			const correct = answer !== null && this.matches(answer, expected);
 			return { position: index + 1, expected, answer, correct };
 		});
+	}
+
+	matches(answer: string, expected: string): boolean {
+		return normalizeWord(answer) !== '' && normalizeWord(answer) === normalizeWord(expected);
 	}
 }

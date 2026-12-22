@@ -1,6 +1,6 @@
 {
 	"name": "memory-trainer",
-	"version": "0.2.2",
+	"version": "0.2.3",
 	"private": true,
 	"type": "module",
 	"engines": {
@@ -15,7 +15,6 @@
 		"build": "vite build && node scripts/write-security-headers.ts",
 		"preview": "vite preview",
 		"prepare": "npm run i18n; svelte-kit sync || echo ''; git config core.hooksPath .githooks 2>/dev/null || true",
-		"import:cards": "node scripts/import-cards.ts",
 		"import:words": "node scripts/import-words.ts",
 		"i18n": "paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide --strategy custom-settings baseLocale",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",

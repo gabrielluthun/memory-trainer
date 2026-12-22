@@ -38,6 +38,8 @@ export interface Discipline<Item, Answer> {
 	/** The empty answer input of a recall of `itemCount` items, shaped for the display pattern. */
 	createRecall(itemCount: number, pattern: DisplayPattern): RecallInput<Answer>;
 	score(items: Item[], answers: (Answer | null)[]): ItemResult<Item, Answer>[];
+	/** Whether an answer is right for an item, as `score` judges it (and the shifts are found). */
+	matches(answer: Answer, expected: Item): boolean;
 	/** The focus of this discipline, null for a whole one. Only disciplines that offer it. */
 	readonly focus?: Focus | null;
 	/** The same discipline limited to a part of its items; throws a RangeError for a wrong focus. */

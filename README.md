@@ -6,23 +6,23 @@ Train the Memory League disciplines, keep a full history of every attempt, analy
 
 **Live:** <https://memory-trainer-34d.pages.dev>
 
-The repository, the address and the technical identifiers (local database, backup Worker) keep the former name, `memory-trainer`.
+The address and the technical identifiers (local database, backup Worker) keep the former name, `memory-trainer`; the repository is now `mnemora`.
 
 ## Status
 
-**Version 0.2.0 is in production: Numbers, Cards and Words. Version 0.2.1 adds focused training.** What changes from one version to the next is in the [changelog](CHANGELOG.md). (in French)
+**Version 0.2.0 is in production: Numbers, Cards and Words. Version 0.2.1 adds focused training, version 0.2.3 redesigns the whole interface (« Chronographe »).** What changes from one version to the next is in the [changelog](CHANGELOG.md). (in French)
 
 | Batch | Content | Status |
 |---|---|---|
 | 0.1 | Foundation and Numbers, offline and sync | Delivered |
-| 0.2 | Cards, Words; then focused training (0.2.1) | In production |
+| 0.2 | Cards, Words; then focused training (0.2.1) and the redesign (0.2.3) | In production |
 | 0.3 to 1.0 | Names, statistics and errors, mnemonic systems, exercises, IAM points | Planned |
 | 1.1 to 1.4 | Desktop app, IAM events, Spoken Numbers | After 1.0 |
 | 1.5 and 1.6 | Images, in the Memory League then the IAM format | End of the project |
 
 See the [scope](docs/02-projet/perimetre.md) for the details of each batch.
 
-## Features (0.2.1)
+## Features (0.2.3)
 
 - **Numbers** in the Memory League format: 80 digits in 1 minute, recall in 4 minutes, score and time to the hundredth of a second.
 - **Cards**: one shuffled deck of 52 cards in 1 minute; recall by placing each card in its slot.
@@ -31,7 +31,8 @@ See the [scope](docs/02-projet/perimetre.md) for the details of each batch.
 - **Preparation pauses** before memorisation and recall, keyboard navigation, display pattern (« 2 2 », « 2 3 »…), recall input with insert and delete.
 - **Custom mode**: number of items and memorisation time; the last settings are offered again, on every device.
 - **Abandon** with three choices; a trial interrupted by an outside incident is offered again at the next opening.
-- **Result and history** with the corrected copy, item by item (a mark per row, or per column for Words); finished trials can never be changed.
+- **Result and history** with the corrected copy, item by item: right framed in green, wrong in red, missed dashed, and **shifted** answers (a skipped or added item) with what one + or − would have given back; « Errors only » filter; finished trials can never be changed.
+- **Interface « Chronographe »**: Instrument Sans and IBM Plex Mono, light and dark themes, colour kept for signals (the disciplines are told apart by a glyph), playing cards drawn in CSS in two inks, a number pad and a pinned « Terminer » on a phone, Escape to abandon.
 - **Offline**: the app opens and a trial runs without network; trials are sent when the network comes back, once.
 - **Sync** across devices, after signing in with a passkey.
 - **Updates** offered outside a trial, never during one; installation reminder on iPhone and iPad.

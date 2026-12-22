@@ -116,9 +116,10 @@
 		display: inline-block;
 		margin-bottom: 1.25rem;
 		padding: 0.35rem 0.75rem;
-		border-radius: 0.5rem;
-		background: color-mix(in srgb, var(--waiting) 14%, transparent);
-		color: var(--waiting);
-		font-weight: 700;
+		border: 0;
+		border-radius: var(--r-pill);
+		background: var(--wash-omitted);
+		color: var(--status-omitted);
+		font-weight: 600;
 	}
 </style>

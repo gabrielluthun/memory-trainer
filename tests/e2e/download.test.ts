@@ -46,7 +46,7 @@ async function playTrial(page: Page) {
 	await expect(page.getByText(/^Groupe \d+ sur \d+$/)).toBeVisible();
 	await page.keyboard.press('Enter');
 	await expect(page.getByRole('heading', { name: 'Votre rappel' })).toBeVisible();
-	await page.getByRole('button', { name: 'Finished' }).click();
+	await page.getByRole('button', { name: 'Terminer' }).click();
 	await expect(page.getByRole('heading', { name: /sur 80/ })).toBeVisible();
 }
 
@@ -122,7 +122,7 @@ test('CU17 — a trial made offline is sent when the network comes back', async 
 	await page.keyboard.press('Enter');
 	await expect(page.getByRole('heading', { name: 'Votre rappel' })).toBeVisible();
 	await context.setOffline(true);
-	await page.getByRole('button', { name: 'Finished' }).click();
+	await page.getByRole('button', { name: 'Terminer' }).click();
 	await expect(page.getByRole('status').filter({ hasText: 'Hors connexion' })).toBeVisible();
 	expect(trialCalls(dataApi)).toHaveLength(0);
 

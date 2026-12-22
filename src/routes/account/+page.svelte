@@ -49,95 +49,105 @@
 <main class="account">
 	<h1>{m.my_space()}</h1>
 
+	<!-- Sections stacked as the prototype: a title, a text, then the action under it. -->
 	<section class="card" aria-labelledby="account-title">
-		<div class="row">
-			<div>
-				<h2 id="account-title" class="title">{m.settings_account()}</h2>
-				<p class="hint">
-					{connection.status === 'signed-in'
-						? m.settings_signed_in()
-						: connection.status === 'signed-out'
-							? m.settings_signed_out()
-							: m.settings_connection_unknown()}
-				</p>
-			</div>
-			{#if connection.status === 'signed-in'}
-				<button class="button button-secondary" type="button" onclick={() => connection.signOut()}>
-					{m.settings_sign_out()}
-				</button>
-			{:else if connection.status === 'signed-out'}
-				<button class="button" type="button" onclick={() => connection.ask()}>
-					{m.sign_in_title()}
-				</button>
-			{/if}
-		</div>
+		<h2 id="account-title">{m.settings_account()}</h2>
+		<p class="hint">
+			{connection.status === 'signed-in'
+				? m.settings_signed_in()
+				: connection.status === 'signed-out'
+					? m.settings_signed_out()
+					: m.settings_connection_unknown()}
+		</p>
+		{#if connection.status === 'signed-out'}
+			<button class="button button-primary" type="button" onclick={() => connection.ask()}>
+				{m.sign_in_title()}
+			</button>
+		{/if}
 	</section>
 
 	<section class="card" aria-labelledby="sync-title">
-		<div class="row">
-			<div>
-				<h2 id="sync-title" class="title">{m.settings_sync()}</h2>
-				<p class="state" role="status">{status?.label ?? ''}</p>
-				<p class="hint">{lastSync}</p>
-			</div>
-			<button
-				class="button"
-				type="button"
-				disabled={connection.status !== 'signed-in' || !online || app.sync.state === 'running'}
-				onclick={() => app.sync.sync()}
-			>
-				{m.account_sync_now()}
-			</button>
-		</div>
+		<h2 id="sync-title">{m.settings_sync()}</h2>
+		<p class="state" role="status">{status?.label ?? ''}</p>
+		<p class="hint">{lastSync}</p>
+		<button
+			class="button button-secondary"
+			type="button"
+			disabled={connection.status !== 'signed-in' || !online || app.sync.state === 'running'}
+			onclick={() => app.sync.sync()}
+		>
+			{m.account_sync_now()}
+		</button>
 	</section>
+
+	{#if connection.status === 'signed-in'}
+		<button class="button sign-out" type="button" onclick={() => connection.signOut()}>
+			{m.settings_sign_out()}
+		</button>
+	{/if}
 </main>
 
 <style>
 	.account {
-		max-width: 60rem;
-		padding: 3rem 2.5rem;
+		display: grid;
+		gap: var(--s-4);
+		max-width: 44rem;
+		margin: 0 auto;
+		padding: var(--s-7) var(--s-6);
 	}
 	h1 {
-		font-size: 3rem;
-		margin-bottom: 2rem;
+		margin-bottom: var(--s-2);
+		font-size: var(--fs-display-m);
 	}
 	.card {
-		padding: 0.5rem 2rem;
-		background: var(--sheet);
-		border: 1px solid var(--line);
-		border-radius: 1.25rem;
+		display: grid;
+		justify-items: start;
+		gap: var(--s-2);
+		padding: var(--s-5);
+		border-radius: var(--r-3);
+		background: var(--surface-elevated);
+		box-shadow: var(--elev-1);
 	}
-	.card + .card {
-		margin-top: 1.5rem;
-	}
-	.row {
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		gap: 2rem;
-		padding: 1.5rem 0;
-	}
-	.title {
+	h2 {
 		margin: 0;
-		font-size: 1.2rem;
+		font-family: var(--font-ui);
+		font-size: var(--fs-body);
+		font-weight: 600;
+		font-stretch: 100%;
 	}
 	.state {
-		margin: 0.25rem 0 0;
-		font-weight: 700;
+		margin: 0;
+		font-size: var(--fs-label);
+		font-weight: 600;
 	}
 	.hint {
-		margin: 0.25rem 0 0;
-		color: var(--ink-muted);
+		margin: 0;
+		color: var(--text-secondary);
+		font-size: var(--fs-label);
+	}
+	.card .button {
+		min-height: 2.5rem;
+		margin-top: var(--s-1);
+		padding: 0 var(--s-4);
+		font-size: var(--fs-label);
+	}
+	/* Signing out, set apart in the error colour (prototype). */
+	.sign-out {
+		justify-self: start;
+		min-height: 2.75rem;
+		border-color: var(--status-error);
+		background: transparent;
+		color: var(--status-error);
+	}
+	.sign-out:hover {
+		background: var(--wash-error);
 	}
 	@media (max-width: 760px) {
 		.account {
-			padding: 2rem 1rem;
-		}
-		h1 {
-			font-size: 2.25rem;
+			padding: var(--s-5) var(--s-4);
 		}
 		.card {
-			padding: 0.5rem 1.25rem;
+			padding: var(--s-4);
 		}
 	}
 </style>

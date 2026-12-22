@@ -59,7 +59,16 @@ export class CardsDiscipline implements Discipline<Card, Card> {
 	score(items: Card[], answers: (Card | null)[]): ItemResult<Card, Card>[] {
 		return items.map((expected, index) => {
 			const answer = answers[index] ?? null;
-			return { position: index + 1, expected, answer, correct: answer === expected };
+			return {
+				position: index + 1,
+				expected,
+				answer,
+				correct: answer !== null && this.matches(answer, expected)
+			};
 		});
+	}
+
+	matches(answer: Card, expected: Card): boolean {
+		return answer === expected;
 	}
 }

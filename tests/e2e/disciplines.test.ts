@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures';
 
-test('the Disciplines page shows 6 cards, Numbers, Cards and Words playable, the others "Bientôt"', async ({
+test('the Disciplines page shows 6 Memory League cards, Numbers, Cards and Words playable, the others "Bientôt"', async ({
 	page
 }) => {
 	await page.goto('/disciplines');
@@ -8,21 +8,22 @@ test('the Disciplines page shows 6 cards, Numbers, Cards and Words playable, the
 	await expect(page.getByRole('heading', { level: 1, name: 'Disciplines' })).toBeVisible();
 	const names = ['Numbers', 'Cards', 'Words', 'Images', 'Names', 'International Names'];
 	for (const name of names) {
-		await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeVisible();
+		await expect(page.getByRole('heading', { level: 3, name, exact: true })).toBeVisible();
 	}
 	// What is playable comes first: Words before Images.
-	const titles = (await page.getByRole('heading', { level: 2 }).allTextContents()).map((title) =>
+	const titles = (await page.getByRole('heading', { level: 3 }).allTextContents()).map((title) =>
 		title.trim()
 	);
 	expect(titles.filter((title) => names.includes(title))).toEqual(names);
-	await expect(page.getByRole('link', { name: /JOUER/ })).toHaveCount(3);
-	await expect(page.getByText('Bientôt', { exact: true })).toHaveCount(3);
+	await expect(page.getByRole('link', { name: 'Jouer', exact: true })).toHaveCount(3);
+	// Images, Names and International Names, then the 9 IAM events.
+	await expect(page.getByText('Bientôt', { exact: true })).toHaveCount(12);
 	await expect(page.getByRole('link', { name: 'Mode personnalisé' })).toHaveCount(3);
 });
 
-test('JOUER on Numbers opens its launch screen', async ({ page }) => {
+test('Jouer on Numbers opens its launch screen', async ({ page }) => {
 	await page.goto('/disciplines');
-	await page.getByRole('link', { name: /JOUER/ }).first().click();
+	await page.getByRole('link', { name: 'Jouer', exact: true }).first().click();
 
 	await expect(page).toHaveURL(/\/train\/numbers$/);
 	await expect(
@@ -34,8 +35,8 @@ test('Words is playable from the Disciplines page, without a language choice', a
 	await page.goto('/disciplines');
 	await page
 		.locator('article')
-		.filter({ has: page.getByRole('heading', { level: 2, name: 'Words', exact: true }) })
-		.getByRole('link', { name: /JOUER/ })
+		.filter({ has: page.getByRole('heading', { level: 3, name: 'Words', exact: true }) })
+		.getByRole('link', { name: 'Jouer', exact: true })
 		.click();
 
 	await expect(page).toHaveURL(/\/train\/words$/);
@@ -70,12 +71,26 @@ test('/train/unknown goes back to the Disciplines page', async ({ page }) => {
 	await expect(page.getByRole('heading', { level: 1, name: 'Disciplines' })).toBeVisible();
 });
 
-test('the Disciplines band stands still when the user reduces motion', async ({ page }) => {
-	await page.emulateMedia({ reducedMotion: 'reduce' });
+test('the format filter shows Memory League or IAM only', async ({ page }) => {
 	await page.goto('/disciplines');
+	const filter = page.getByRole('group', { name: 'Format' });
+	const memoryLeague = page.getByRole('heading', { level: 2, name: /^Memory League/ });
+	const iam = page.getByRole('heading', { level: 2, name: /^IAM/ });
 
-	const track = page.locator('.track').first();
-	await expect(track).toHaveCSS('animation-name', 'none');
+	await expect(filter.getByRole('button', { name: 'Toutes' })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
+	await expect(memoryLeague).toBeVisible();
+	await expect(iam).toBeVisible();
+
+	await filter.getByRole('button', { name: 'IAM' }).click();
+	await expect(memoryLeague).toHaveCount(0);
+	await expect(page.getByText('Binary Digits')).toBeVisible();
+
+	await filter.getByRole('button', { name: 'Memory League' }).click();
+	await expect(iam).toHaveCount(0);
+	await expect(page.getByRole('link', { name: 'Jouer', exact: true })).toHaveCount(3);
 });
 
 test('"Mode personnalisé" on Numbers opens its launch screen in custom mode', async ({ page }) => {

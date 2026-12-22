@@ -44,22 +44,21 @@
 		gap: 1rem;
 		max-width: min(34rem, calc(100vw - 2rem));
 		padding: 1rem 1rem 1rem 1.4rem;
-		background: var(--sheet);
-		border: 1px solid var(--line);
-		border-radius: var(--radius);
-		box-shadow: var(--shadow);
+		border-radius: var(--r-3);
+		background: var(--surface-raised);
+		box-shadow: var(--elev-3);
 	}
 	.text {
 		flex: 1;
 	}
 	.title {
 		margin: 0;
-		font-weight: 700;
+		font-weight: 600;
 	}
 	.hint {
 		margin: 0.2rem 0 0;
-		color: var(--waiting);
-		font-size: 0.95rem;
+		color: var(--status-omitted);
+		font-size: var(--fs-label);
 	}
 	.button {
 		min-height: 2.75rem;
@@ -71,7 +70,7 @@
 		padding: 0.25rem 0.4rem;
 		border: 0;
 		background: none;
-		color: var(--ink-muted);
+		color: var(--text-secondary);
 		font: inherit;
 		cursor: pointer;
 	}

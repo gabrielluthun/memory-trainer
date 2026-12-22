@@ -22,8 +22,8 @@
 	} = $props();
 
 	const seconds = $derived(Math.ceil(remainingMs / 1_000));
-	const progress = $derived(durationMs > 0 ? remainingMs / durationMs : 0);
-	const circumference = 2 * Math.PI * 90;
+	// The bar fills as the pause runs out (prototype).
+	const elapsed = $derived(durationMs > 0 ? 1 - remainingMs / durationMs : 1);
 </script>
 
 <section class="pause" aria-labelledby="pause-title">
@@ -31,19 +31,11 @@
 		{next === 'memorization' ? m.pause_memorization_starts_in() : m.pause_recall_starts_in()}
 	</h1>
 
-	<div class="ring" role="timer" aria-live="polite" aria-label={m.pause_seconds({ seconds })}>
-		<svg viewBox="0 0 200 200" aria-hidden="true">
-			<circle class="ring-background" cx="100" cy="100" r="90" />
-			<circle
-				class="left"
-				cx="100"
-				cy="100"
-				r="90"
-				stroke-dasharray={circumference}
-				stroke-dashoffset={circumference * (1 - progress)}
-			/>
-		</svg>
+	<div class="count" role="timer" aria-live="polite" aria-label={m.pause_seconds({ seconds })}>
 		<strong>{seconds}</strong>
+		<span class="bar" aria-hidden="true">
+			<i style:width="{Math.min(100, elapsed * 100)}%"></i>
+		</span>
 	</div>
 
 	<p class="hint">
@@ -63,57 +55,53 @@
 	.pause {
 		display: grid;
 		justify-items: center;
-		gap: 2rem;
-		padding: 4rem 1rem;
-	}
-	h1 {
-		color: var(--ink-muted);
-		font-size: 2rem;
-		font-weight: 500;
+		align-content: center;
+		gap: var(--s-4);
+		min-height: 60vh;
+		padding: var(--s-7) var(--s-4);
 		text-align: center;
 	}
-	.ring {
-		position: relative;
+	h1 {
+		margin: 0;
+		color: var(--text-secondary);
+		font-family: var(--font-ui);
+		font-size: var(--fs-body);
+		font-weight: 400;
+		font-stretch: 100%;
+	}
+	.count {
 		display: grid;
-		place-items: center;
-		width: min(20rem, 70vw);
-		aspect-ratio: 1;
-	}
-	svg {
-		position: absolute;
-		inset: 0;
-		transform: rotate(-90deg);
-	}
-	circle {
-		fill: none;
-		stroke-width: 10;
-	}
-	.ring-background {
-		stroke: var(--line);
-	}
-	.left {
-		stroke: var(--pen);
-		stroke-linecap: round;
-		transition: stroke-dashoffset 120ms linear;
+		justify-items: center;
+		gap: var(--s-3);
 	}
 	strong {
-		font-size: clamp(5rem, 18vw, 9rem);
+		font-family: var(--font-ui);
+		font-size: clamp(5rem, 14vw, 8rem);
+		font-weight: 500;
+		font-variant-numeric: tabular-nums;
 		line-height: 1;
+	}
+	.bar {
+		display: block;
+		width: min(20rem, 70vw);
+		height: 3px;
+		overflow: hidden;
+		border-radius: 2px;
+		background: var(--border-subtle);
+	}
+	.bar i {
+		display: block;
+		height: 100%;
+		background: var(--text-primary);
 	}
 	.hint {
 		margin: 0;
-		color: var(--ink-muted);
-		text-align: center;
-	}
-	.skip {
-		min-width: 22rem;
-		min-height: 4.25rem;
-		font-size: 1.3rem;
+		color: var(--text-muted);
+		font-size: var(--fs-label);
 	}
 	@media (max-width: 760px) {
 		.skip {
 			width: 100%;
-			min-width: 0;
 		}
 	}
 </style>

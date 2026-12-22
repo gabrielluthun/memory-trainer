@@ -55,14 +55,14 @@
 		margin: 0;
 		padding: 1rem 1.5rem calc(1.5rem + env(safe-area-inset-bottom));
 		border: 0;
-		border-top: 1px solid var(--line);
-		border-radius: 1.5rem 1.5rem 0 0;
-		background: var(--sheet);
-		color: var(--ink);
-		box-shadow: var(--shadow);
+		border-top: 1px solid var(--border-subtle);
+		border-radius: var(--r-3) var(--r-3) 0 0;
+		background: var(--surface-elevated);
+		color: var(--text-primary);
+		box-shadow: var(--elev-3);
 	}
 	.sheet::backdrop {
-		background: rgb(27 42 74 / 45%);
+		background: color-mix(in srgb, var(--gr-900) 45%, transparent);
 	}
 	.content {
 		display: flex;
@@ -76,15 +76,15 @@
 		height: 0.3rem;
 		margin-bottom: 1.25rem;
 		border-radius: 999px;
-		background: var(--line);
+		background: var(--border-subtle);
 	}
 	h2 {
-		margin: 0 0 1rem;
-		font-size: 1.6rem;
+		margin: 0 0 var(--s-3);
+		font-size: var(--fs-title);
 	}
 	.why {
 		margin: 0 0 1.25rem;
-		color: var(--ink-muted);
+		color: var(--text-secondary);
 		line-height: 1.5;
 	}
 	ol {
@@ -109,15 +109,16 @@
 		width: 2.4rem;
 		height: 2.4rem;
 		border-radius: 50%;
-		background: var(--pen-wash);
-		color: var(--pen);
-		font-weight: 700;
+		background: var(--accent-wash);
+		color: var(--accent);
+		font-family: var(--font-mono);
+		font-weight: 600;
 	}
 	.share {
 		width: 1.5rem;
 		height: 1.5rem;
 		fill: none;
-		stroke: var(--pen);
+		stroke: var(--accent);
 		stroke-width: 1.8;
 		stroke-linecap: round;
 		stroke-linejoin: round;
