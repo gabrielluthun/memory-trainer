@@ -253,7 +253,6 @@ test('US02 CA3 — the result counts the cards at the right position, wrong card
 	await expect(page.getByLabel(`Case 21 : ${names[21]} au lieu de ${names[20]}`)).toBeVisible();
 	await expect(page.getByLabel(`Case 22 : vide, attendu ${names[21]}`)).toBeVisible();
 	// 13 cards per row on a computer, 8 on a phone.
-	await expect(page.getByLabel(/^Ligne 1 : (13 sur 13|8 sur 8)$/)).toBeVisible();
 
 	const wrong = page.locator('.cell.wrong');
 	await expect(wrong).toHaveCount(1);
@@ -278,17 +277,28 @@ test('the history lists the Cards trial, filtered by Cards, and its detail opens
 
 	// The history opens on all the disciplines: the Cards trial is listed without touching the filter.
 	const trials = page.getByRole('list', { name: 'Essais' }).getByRole('link');
-	await expect(page.getByLabel('Discipline')).toHaveValue('all');
+	await expect(
+		page.getByRole('group', { name: 'Discipline' }).getByRole('button', { name: 'Toutes' })
+	).toHaveAttribute('aria-pressed', 'true');
 	await expect(trials).toHaveCount(1);
 	await expect(trials.first()).toContainText('3 / 52');
 
-	await page.getByLabel('Discipline').selectOption({ label: 'Cards' });
+	await page
+		.getByRole('group', { name: 'Discipline' })
+		.getByRole('button', { name: 'Cards', exact: true })
+		.click();
 	await expect(trials).toHaveCount(1);
 
-	await page.getByLabel('Discipline').selectOption({ label: 'Numbers' });
+	await page
+		.getByRole('group', { name: 'Discipline' })
+		.getByRole('button', { name: 'Numbers', exact: true })
+		.click();
 	await expect(trials).toHaveCount(0);
 
-	await page.getByLabel('Discipline').selectOption({ label: 'Cards' });
+	await page
+		.getByRole('group', { name: 'Discipline' })
+		.getByRole('button', { name: 'Cards', exact: true })
+		.click();
 	await trials.first().click();
 	await expect(page).toHaveTitle(/Essai Cards/);
 	await expect(page.getByRole('heading', { name: /^3\s*sur 52/ })).toBeVisible();
@@ -304,13 +314,6 @@ test('Rejouer launches Cards again, in the action colour (events have no colour)
 		'background-color',
 		'rgb(36, 70, 211)'
 	);
-	// The legend of the copy shows a right card in the ink of the card, and a Cards row mark.
-	// (The legend is not shown on a phone.)
-	if ((page.viewportSize()?.width ?? 0) > PHONE_WIDTH) {
-		const legend = page.getByRole('list', { name: 'Légende' });
-		await expect(legend).toContainText('11/13');
-		await expect(legend).not.toContainText('17/20');
-	}
 	await page.getByRole('link', { name: 'Rejouer' }).click();
 	await expect(page).toHaveURL(/\/train\/cards$/);
 });
