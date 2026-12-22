@@ -43,12 +43,20 @@ test('US12 CA1, CA2 — lists the trials most recent first, and opens one on its
 test('US12 CA1 — opens on all the disciplines, and filters by discipline', async ({ page }) => {
 	await playTrial(page, 2);
 	await page.goto('/history');
-	await expect(page.getByLabel('Discipline')).toHaveValue('all');
+	await expect(
+		page.getByRole('group', { name: 'Discipline' }).getByRole('button', { name: 'Toutes' })
+	).toHaveAttribute('aria-pressed', 'true');
 	await expect(trials(page)).toHaveCount(1);
 
-	await page.getByLabel('Discipline').selectOption({ label: 'Cards' });
+	await page
+		.getByRole('group', { name: 'Discipline' })
+		.getByRole('button', { name: 'Cards', exact: true })
+		.click();
 	await expect(trials(page)).toHaveCount(0);
-	await page.getByLabel('Discipline').selectOption({ label: 'Numbers' });
+	await page
+		.getByRole('group', { name: 'Discipline' })
+		.getByRole('button', { name: 'Numbers', exact: true })
+		.click();
 	await expect(trials(page)).toHaveCount(1);
 });
 
@@ -57,11 +65,17 @@ test('US12 CA1 — filters by mode', async ({ page }) => {
 	await page.goto('/history');
 	await expect(trials(page)).toHaveCount(1);
 
-	await page.getByLabel('Mode').selectOption({ label: 'Personnalisé' });
+	await page
+		.getByRole('group', { name: 'Mode' })
+		.getByRole('button', { name: 'Personnalisé', exact: true })
+		.click();
 	await expect(trials(page)).toHaveCount(0);
 	await expect(page.getByText('Aucun essai pour ces filtres.')).toBeVisible();
 
-	await page.getByLabel('Mode').selectOption({ label: 'Tous les modes' });
+	await page
+		.getByRole('group', { name: 'Mode' })
+		.getByRole('button', { name: 'Tous les modes', exact: true })
+		.click();
 	await expect(trials(page)).toHaveCount(1);
 });
 
@@ -92,7 +106,7 @@ async function playCardsTrial(page: Page) {
 	await expect(page.getByRole('heading', { name: /sur 5/ })).toBeVisible();
 }
 
-test('each trial names its discipline with its glyph, without a colour (Chronographe)', async ({
+test('each trial names its discipline in a plain table, without a colour (prototype)', async ({
 	page
 }) => {
 	await playTrial(page, 1);
@@ -100,18 +114,12 @@ test('each trial names its discipline with its glyph, without a colour (Chronogr
 	await page.goto('/history');
 
 	await expect(trials(page)).toHaveCount(2);
-	// Most recent first: Cards, then Numbers. Events have no colour: a glyph and the name.
-	const expected = [
-		{ name: 'Cards', glyph: 'A♠' },
-		{ name: 'Numbers', glyph: '0–9' }
-	];
-	for (const [index, { name, glyph }] of expected.entries()) {
-		const row = trials(page).nth(index);
-		const discipline = row.locator('.discipline');
-		await expect(discipline).toContainText(name);
-		await expect(discipline.locator('i')).toHaveText(glyph);
+	await expect(page.getByText('2 essais')).toBeVisible();
+	// Most recent first: Cards, then Numbers. Events have no colour: the name alone.
+	for (const [index, name] of ['Cards', 'Numbers'].entries()) {
+		const discipline = trials(page).nth(index).locator('.discipline');
+		await expect(discipline).toHaveText(name);
 		await expect(discipline).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-		await expect(row).toHaveCSS('border-left-width', '0px');
 	}
 });
 
@@ -121,9 +129,15 @@ test('the discipline filter offers Words, and a trial opened from the history le
 	await playTrial(page, 1);
 	await page.goto('/history');
 
-	await page.getByLabel('Discipline').selectOption({ label: 'Words' });
+	await page
+		.getByRole('group', { name: 'Discipline' })
+		.getByRole('button', { name: 'Words', exact: true })
+		.click();
 	await expect(page.getByText('Aucun essai pour ces filtres.')).toBeVisible();
-	await page.getByLabel('Discipline').selectOption({ label: 'Numbers' });
+	await page
+		.getByRole('group', { name: 'Discipline' })
+		.getByRole('button', { name: 'Numbers', exact: true })
+		.click();
 	await trials(page).first().click();
 	await expect(page.getByRole('heading', { name: /^1\s*sur 80/ })).toBeVisible();
 
