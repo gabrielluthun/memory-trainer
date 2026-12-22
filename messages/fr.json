@@ -228,7 +228,7 @@
 	"words_copy_column_mark": "Colonne {column} : {right} sur {total}",
 
 	"history_discipline": "Discipline",
-	"history_all_disciplines": "Toutes les disciplines",
+	"history_all_disciplines": "Toutes",
 	"history_mode": "Mode",
 	"history_all_modes": "Tous les modes",
 	"history_empty": "Aucun essai pour le moment.",
@@ -237,11 +237,14 @@
 	"history_score": "Score",
 	"history_status": "Statut",
 	"history_trials": "Essais",
+	"history_count_one": "{count} essai",
+	"history_count": "{count} essais",
 	"history_custom": "Personnalisé, {count}",
 	"status_completed": "Compté",
 	"status_abandoned": "Abandonné",
 	"status_external_error": "Erreur externe",
 	"detail_missing": "Cet essai n'est pas sur cet appareil.",
+	"detail_played_on": "{discipline} · joué le {date}",
 	"detail_abandoned": "Essai abandonné, gardé hors statistiques : il n'a pas été corrigé.",
 	"detail_interrupted": "Essai interrompu, gardé hors statistiques : il n'a pas été corrigé.",
 
